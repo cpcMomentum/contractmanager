@@ -55,7 +55,7 @@ npm-debug.log*
 .env
 .env.local
 
-# Claude Code: lokale, ungetrackte Settings (u.a. NC_APPSTORE_TOKEN), siehe .claude/techstack.md
+# Claude Code: lokale, ungetrackte Settings (u.a. NC_APPSTORE_TOKEN)
 .claude/settings.local.json
 
 # Composer: composer.lock wird committet, die Release-Pruefung vergleicht vendor/ dagegen
@@ -83,3 +83,6 @@ docs/*
 # App-eigene Ergaenzungen zum Design-System der Flotte (nc-design-check)
 !docs/design-system.md
 sessions/
+
+# Claude Code: Tech-Stack-Beschreibung, lokal mit der gemeinsamen Datei aller Apps verlinkt
+.claude/techstack.md
