@@ -2,12 +2,26 @@
 
 ## 1. Technology Stack
 
-**Siehe `techstack.md` für den vollständigen, standardmäßig zu verwendenden TechStack.**
+**Siehe `techstack.md` für den vollständigen TechStack.** Die Datei ist nicht im Repo: Lokal verweist `.claude/techstack.md` auf die gemeinsame Tech-Stack-Datei aller cpcMomentum-Nextcloud-Apps.
 
 Wichtigste Prinzipien:
-- Containerisierung (Docker) ist EMPFOHLEN, aber nicht fuer alle Projekte zwingend (siehe techstack.md Sektion "Infrastruktur")
+- Containerisierung (Docker) ist EMPFOHLEN, aber nicht fuer alle Projekte zwingend (siehe techstack.md Abschnitt "Build & Deployment")
 - Dependency Versions muessen immer gepinned sein (NO `:latest` tags)
 - State-of-the-art Libraries fuer Auth verwenden (NO custom auth logic)
+
+### Ausgelieferte Build-Artefakte (App-spezifisch, #245/#249)
+
+Drei Artefakte muessen in den Release-Tarball und sind deshalb getrackt:
+
+| Artefakt | In Git | Warum |
+|----------|--------|-------|
+| `js/contractmanager-main.js` | getrackt | kompiliertes Frontend |
+| `css/contractmanager-main.css` | getrackt (`!css/contractmanager-main.css`) | #245: die gitignorierte CSS fiel aus dem Release, ungestylte UI. Seit #246 getrackt |
+| `vendor/` Runtime-Pakete (smalot/pdfparser, symfony/polyfill-mbstring, tecnickcom/tcpdf, composer/) | getrackt ueber die Whitelist in `.gitignore` | #245/#249: ohne vendor/ ist die PDF-Textextraktion kaputt |
+
+`vendor/` Dev-Pakete (phpunit, nextcloud/ocp, symfony/console, symfony/http-foundation) bleiben gitignored. Vor dem Committen
+von vendor-Aenderungen `composer install --no-dev` sicherstellen. Der Skill `release`
+prueft CSS und vendor/ im Tarball zusaetzlich hart (nc-release-check).
 
 ## 2. Development Guidelines
 
@@ -20,7 +34,7 @@ Wichtigste Prinzipien:
 
 ### Plugins (Anthropic Marketplace)
 
-Diese Plugins werden bei `/ai-first-dev:setup` installiert. Welche Plugins benoetigt werden, haengt vom **Tech-Stack** ab (siehe `techstack.md` Sektion "Plugins").
+Diese Plugins werden bei `/ai-first-dev:setup` installiert. Welche Plugins benoetigt werden, haengt vom **Tech-Stack** ab.
 
 **Core-Plugins (immer):**
 
