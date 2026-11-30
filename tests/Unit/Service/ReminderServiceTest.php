@@ -606,16 +606,15 @@ class ReminderServiceTest extends TestCase {
 	}
 
 	public function testGetReminderDeadlineForAutoRenewalReturnsCancellationDeadline(): void {
-		$endDate = new DateTime('+6 months');
+		$today = new DateTime('2026-11-30');
+		$endDate = new DateTime('2027-05-30');
 		$contract = $this->createContract($endDate, '3 months', 'auto_renewal', '12 months');
 
-		$result = $this->service->getReminderDeadline($contract);
+		$result = $this->service->getReminderDeadline($contract, null, $today);
 
-		// Should be endDate minus 3 months (cancellation deadline)
-		$expected = clone $endDate;
-		$expected->modify('-3 months');
+		// Feb 30 does not exist, so the deadline clamps to the month end.
 		$this->assertInstanceOf(DateTime::class, $result);
-		$this->assertEquals($expected->format('Y-m-d'), $result->format('Y-m-d'));
+		$this->assertEquals('2027-02-28', $result->format('Y-m-d'));
 	}
 
 	public function testShouldSendFirstReminderForFixedWithoutCancellationPeriod(): void {
