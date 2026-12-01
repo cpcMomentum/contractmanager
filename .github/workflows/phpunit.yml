@@ -73,7 +73,7 @@ jobs:
       # (nc-app-tooling#28). Ausgaben unveraendert: steps.derive.outputs.ocp
       # und .uebersprungen.
       - name: NC-Versionen aus info.xml ableiten
-        uses: cpcMomentum/nc-app-tooling/.github/actions/ocp-versionen@v1.17.0
+        uses: cpcMomentum/nc-app-tooling/.github/actions/ocp-versionen@v1.25.0
         id: derive
         with:
           php-version: ${{ matrix.php-version }}
