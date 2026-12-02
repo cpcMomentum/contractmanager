@@ -6,7 +6,10 @@ namespace OCA\ContractManager\Tests\Unit\Service;
 
 use OCA\ContractManager\Service\AiExtractionService;
 use OCA\ContractManager\Service\SettingsService;
+use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
+use OCP\Http\Client\IResponse;
+use OCP\Security\IRemoteHostValidator;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -15,6 +18,7 @@ class AiExtractionServiceTest extends TestCase {
 	private SettingsService $settingsService;
 	private IClientService $clientService;
 	private LoggerInterface $logger;
+	private IRemoteHostValidator $remoteHostValidator;
 	private AiExtractionService $service;
 
 	protected function setUp(): void {
@@ -22,10 +26,12 @@ class AiExtractionServiceTest extends TestCase {
 		$this->settingsService = $this->createMock(SettingsService::class);
 		$this->clientService = $this->createMock(IClientService::class);
 		$this->logger = $this->createMock(LoggerInterface::class);
+		$this->remoteHostValidator = $this->createMock(IRemoteHostValidator::class);
 		$this->service = new AiExtractionService(
 			$this->settingsService,
 			$this->clientService,
 			$this->logger,
+			$this->remoteHostValidator,
 		);
 	}
 
@@ -100,5 +106,86 @@ class AiExtractionServiceTest extends TestCase {
 
 		$this->assertStringContainsString('<document>', $result);
 		$this->assertStringContainsString('</document>', $result);
+	}
+
+	private const LAN_URL = 'http://192.168.10.63:1234/v1';
+
+	private function captureRequestOptions(string $provider, string $key, string $url, string $body, array $localHosts = ['192.168.10.63']): array {
+		$custom = !in_array($url, ['https://api.openai.com/v1', 'https://api.anthropic.com'], true);
+		$this->settingsService->method('getAiProvider')->willReturn($provider);
+		$this->settingsService->method('getAiApiKey')->willReturn($key);
+		$this->settingsService->method('getAiModel')->willReturn('local-model');
+		$this->settingsService->method('getAiApiUrl')->willReturn($url);
+		$this->settingsService->method('usesCustomAiApiUrl')->willReturn($custom);
+		$this->remoteHostValidator->method('isValid')->willReturnCallback(
+			static fn (string $host): bool => !in_array($host, $localHosts, true)
+		);
+
+		$response = $this->createMock(IResponse::class);
+		$response->method('getBody')->willReturn($body);
+		$captured = [];
+		$client = $this->createMock(IClient::class);
+		$client->expects($this->once())->method('post')->willReturnCallback(
+			function (string $uri, array $options) use (&$captured, $response) {
+				$captured = $options;
+				return $response;
+			}
+		);
+		$this->clientService->method('newClient')->willReturn($client);
+
+		$this->service->extract('Vertrag', false);
+		return $captured;
+	}
+
+	private static function openAiBody(): string {
+		return json_encode(['choices' => [['message' => ['content' => '{"name":"Mobilfunk","vendor":"ACME"}']]]]);
+	}
+
+	private static function claudeBody(): string {
+		return json_encode(['content' => [['text' => '{"name":"Mobilfunk","vendor":"ACME"}']]]);
+	}
+
+	public function testLanServerAllowsLocalAddressWithoutRedirects(): void {
+		$options = $this->captureRequestOptions('openai_compatible', '', self::LAN_URL, self::openAiBody());
+		$this->assertTrue($options['nextcloud']['allow_local_address'] ?? false);
+		$this->assertFalse($options['allow_redirects'] ?? true);
+	}
+
+	public function testHostnameResolvingToLanAllowsLocalAddress(): void {
+		$options = $this->captureRequestOptions('openai_compatible', '', 'http://localhost:1234/v1', self::openAiBody(), ['127.0.0.1']);
+		$this->assertTrue($options['nextcloud']['allow_local_address'] ?? false);
+	}
+
+	public function testCustomPublicServerKeepsLocalAddressBlocked(): void {
+		$options = $this->captureRequestOptions('openai_compatible', 'sk-test', 'https://203.0.113.10/v1', self::openAiBody());
+		$this->assertArrayNotHasKey('nextcloud', $options);
+		$this->assertArrayNotHasKey('allow_redirects', $options);
+	}
+
+	public function testProviderDefaultKeepsLocalAddressBlocked(): void {
+		$options = $this->captureRequestOptions('openai_compatible', 'sk-test', 'https://api.openai.com/v1', self::openAiBody());
+		$this->assertArrayNotHasKey('nextcloud', $options);
+	}
+
+	public function testOpenAiCompatibleWithoutKeySendsNoAuthorization(): void {
+		$options = $this->captureRequestOptions('openai_compatible', '', self::LAN_URL, self::openAiBody());
+		$this->assertArrayNotHasKey('Authorization', $options['headers']);
+	}
+
+	public function testOpenAiCompatibleWithKeySendsBearer(): void {
+		$options = $this->captureRequestOptions('openai_compatible', 'sk-test', self::LAN_URL, self::openAiBody());
+		$this->assertSame('Bearer sk-test', $options['headers']['Authorization']);
+	}
+
+	public function testClaudeWithoutKeySendsNoApiKeyHeader(): void {
+		$options = $this->captureRequestOptions('claude', '', self::LAN_URL, self::claudeBody());
+		$this->assertArrayNotHasKey('x-api-key', $options['headers']);
+		$this->assertTrue($options['nextcloud']['allow_local_address'] ?? false);
+	}
+
+	public function testClaudeWithKeySendsApiKeyHeader(): void {
+		$options = $this->captureRequestOptions('claude', 'sk-ant', 'https://api.anthropic.com', self::claudeBody());
+		$this->assertSame('sk-ant', $options['headers']['x-api-key']);
+		$this->assertArrayNotHasKey('nextcloud', $options);
 	}
 }

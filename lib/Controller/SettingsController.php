@@ -355,6 +355,11 @@ class SettingsController extends Controller {
 		?string $aiModel = null,
 		?string $deletionSuccessor = null,
 	): JSONResponse {
+		$aiApiUrl = $aiApiUrl === null ? null : trim($aiApiUrl);
+		if ($aiApiUrl !== null && $aiApiUrl !== '' && !$this->settingsService->isValidAiApiUrl($aiApiUrl)) {
+			return new JSONResponse(['error' => $this->l->t('Die API-URL ist ungültig. Erwartet wird eine Adresse wie http://192.168.1.10:1234/v1 oder https://….')], 400);
+		}
+
 		if ($reminderDays1 !== null) {
 			$this->settingsService->setReminderDays1($reminderDays1);
 		}

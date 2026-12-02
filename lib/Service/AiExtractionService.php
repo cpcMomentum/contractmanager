@@ -6,6 +6,7 @@ namespace OCA\ContractManager\Service;
 
 use OCA\ContractManager\AppInfo\Application;
 use OCP\Http\Client\IClientService;
+use OCP\Security\IRemoteHostValidator;
 use Psr\Log\LoggerInterface;
 
 class AiExtractionService {
@@ -112,6 +113,7 @@ PROMPT;
 		private SettingsService $settingsService,
 		private IClientService $clientService,
 		private LoggerInterface $logger,
+		private IRemoteHostValidator $remoteHostValidator,
 	) {
 	}
 
@@ -171,16 +173,16 @@ PROMPT;
 			],
 		];
 
+		$headers = [
+			'anthropic-version' => '2023-06-01',
+			'Content-Type' => 'application/json',
+		];
+		if ($apiKey !== '') {
+			$headers['x-api-key'] = $apiKey;
+		}
+
 		$client = $this->clientService->newClient();
-		$response = $client->post($apiUrl . '/v1/messages', [
-			'headers' => [
-				'x-api-key' => $apiKey,
-				'anthropic-version' => '2023-06-01',
-				'Content-Type' => 'application/json',
-			],
-			'body' => json_encode($body),
-			'timeout' => 60,
-		]);
+		$response = $client->post($apiUrl . '/v1/messages', $this->requestOptions($headers, $body));
 
 		$result = json_decode($response->getBody(), true);
 
@@ -233,16 +235,14 @@ PROMPT;
 		];
 
 		$headers = [
-			'Authorization' => 'Bearer ' . $apiKey,
 			'Content-Type' => 'application/json',
 		];
+		if ($apiKey !== '') {
+			$headers['Authorization'] = 'Bearer ' . $apiKey;
+		}
 
 		$client = $this->clientService->newClient();
-		$response = $client->post($apiUrl . '/chat/completions', [
-			'headers' => $headers,
-			'body' => json_encode($body),
-			'timeout' => 60,
-		]);
+		$response = $client->post($apiUrl . '/chat/completions', $this->requestOptions($headers, $body));
 
 		$result = json_decode($response->getBody(), true);
 
@@ -267,6 +267,42 @@ PROMPT;
 			. self::DOCUMENT_OPEN_TAG . "\n"
 			. $sanitised . "\n"
 			. self::DOCUMENT_CLOSE_TAG;
+	}
+
+	private function requestOptions(array $headers, array $body): array {
+		$options = [
+			'headers' => $headers,
+			'body' => json_encode($body),
+			'timeout' => 60,
+		];
+		// Own AI servers live in the LAN, which the Nextcloud client blocks; redirects off so a server cannot bounce elsewhere.
+		if ($this->targetsLocalServer($this->settingsService->getAiApiUrl())) {
+			$options['nextcloud'] = ['allow_local_address' => true];
+			$options['allow_redirects'] = false;
+		}
+		return $options;
+	}
+
+	private function targetsLocalServer(string $url): bool {
+		if (!$this->settingsService->usesCustomAiApiUrl()) {
+			return false;
+		}
+		$host = trim((string)parse_url($url, PHP_URL_HOST), '[]');
+		if ($host === '') {
+			return false;
+		}
+		if (!$this->remoteHostValidator->isValid($host)) {
+			return true;
+		}
+		if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
+			return false;
+		}
+		foreach (gethostbynamel($host) ?: [] as $ip) {
+			if (!$this->remoteHostValidator->isValid($ip)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

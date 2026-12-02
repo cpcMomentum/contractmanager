@@ -290,9 +290,12 @@ class SettingsServiceTest extends TestCase {
 		$this->assertTrue($this->service->isValidAiApiUrl('http://server.localhost'));
 	}
 
-	public function testIsValidAiApiUrlRejectsHttpForRemoteHosts(): void {
-		$this->assertFalse($this->service->isValidAiApiUrl('http://api.openai.com'));
-		$this->assertFalse($this->service->isValidAiApiUrl('http://example.com'));
+	public function testIsValidAiApiUrlAcceptsHttpForLanHosts(): void {
+		$this->assertTrue($this->service->isValidAiApiUrl('http://192.168.10.63:1234'));
+		$this->assertTrue($this->service->isValidAiApiUrl('http://10.0.0.5:11434/v1'));
+		$this->assertTrue($this->service->isValidAiApiUrl('http://172.16.4.2:1234/v1'));
+		$this->assertTrue($this->service->isValidAiApiUrl('http://lmstudio:1234/v1'));
+		$this->assertTrue($this->service->isValidAiApiUrl('http://ki.firma.intern/v1'));
 	}
 
 	public function testIsValidAiApiUrlRejectsOtherSchemes(): void {
@@ -339,11 +342,12 @@ class SettingsServiceTest extends TestCase {
 		$this->service->setAiApiUrl('file:///etc/passwd');
 	}
 
-	public function testSetAiApiUrlIgnoresHttpForRemote(): void {
-		$this->config->expects($this->never())
-			->method('setAppValue');
+	public function testSetAiApiUrlSavesLanHttp(): void {
+		$this->config->expects($this->once())
+			->method('setAppValue')
+			->with(Application::APP_ID, 'ai_api_url', 'http://192.168.10.63:1234/v1');
 
-		$this->service->setAiApiUrl('http://api.openai.com');
+		$this->service->setAiApiUrl('http://192.168.10.63:1234/v1');
 	}
 
 	public function testSetAiApiUrlIgnoresMalformed(): void {
@@ -777,5 +781,63 @@ class SettingsServiceTest extends TestCase {
 		$this->config->expects($this->never())->method('setUserValue');
 
 		$this->service->setUserDefaultCurrency('testuser', 'chf');
+	}
+
+	private function stubAiConfig(string $provider, string $key, string $url): void {
+		$this->config->method('getAppValue')->willReturnCallback(
+			static fn (string $app, string $k, string $default = '') => match ($k) {
+				'ai_provider' => $provider,
+				'ai_api_key' => $key,
+				'ai_api_url' => $url,
+				default => $default,
+			}
+		);
+	}
+
+	public function testUsesCustomAiApiUrlFalseWithoutStoredUrl(): void {
+		$this->stubAiConfig('openai_compatible', '', '');
+		$this->assertFalse($this->service->usesCustomAiApiUrl());
+	}
+
+	public function testUsesCustomAiApiUrlFalseForProviderDefault(): void {
+		$this->stubAiConfig('openai_compatible', '', 'https://api.openai.com/v1/');
+		$this->assertFalse($this->service->usesCustomAiApiUrl());
+	}
+
+	public function testUsesCustomAiApiUrlTrueForOwnServer(): void {
+		$this->stubAiConfig('openai_compatible', '', 'http://192.168.10.63:1234/v1');
+		$this->assertTrue($this->service->usesCustomAiApiUrl());
+	}
+
+	public function testIsAiConfiguredWithoutKeyForOwnServer(): void {
+		$this->stubAiConfig('openai_compatible', '', 'http://192.168.10.63:1234/v1');
+		$this->assertTrue($this->service->isAiConfigured());
+	}
+
+	public function testIsAiConfiguredRequiresKeyForProviderDefault(): void {
+		$this->stubAiConfig('openai_compatible', '', '');
+		$this->assertFalse($this->service->isAiConfigured());
+	}
+
+	public function testIsAiConfiguredRequiresKeyForClaudeDefault(): void {
+		$this->stubAiConfig('claude', '', '');
+		$this->assertFalse($this->service->isAiConfigured());
+	}
+
+	public function testIsAiConfiguredWithKey(): void {
+		$this->stubAiConfig('claude', 'sk-test', '');
+		$this->assertTrue($this->service->isAiConfigured());
+	}
+
+	public function testIsAiConfiguredFalseWithoutProvider(): void {
+		$this->stubAiConfig('', '', 'http://192.168.10.63:1234/v1');
+		$this->assertFalse($this->service->isAiConfigured());
+	}
+
+	// AiSettings test in src/utils checks the frontend list against the same file.
+	public function testDefaultAiUrlsMatchSharedFixture(): void {
+		$fixture = json_decode((string)file_get_contents(__DIR__ . '/../../fixtures/ai-default-urls.json'), true);
+		$constant = (new \ReflectionClassConstant(SettingsService::class, 'DEFAULT_AI_URLS'))->getValue();
+		$this->assertSame($fixture, $constant);
 	}
 }

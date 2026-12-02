@@ -5,17 +5,30 @@
 export interface AiSettingsLike {
 	aiProvider?: string | null
 	aiApiKey?: string | null
+	aiApiUrl?: string | null
 }
 
-/**
- * Whether the AI contract analysis is actually ready to run.
- *
- * It needs BOTH a chosen provider AND a stored API key. The key arrives from
- * the server masked (a non-empty placeholder) when one is stored, and as the
- * entered clear text before saving — both count as "present". A chosen provider
- * without a key looks configured (URL/model placeholders appear) but cannot
- * analyse anything, so it is reported as inactive rather than active.
- */
+export const AI_DEFAULT_URLS: Record<string, string> = {
+	claude: 'https://api.anthropic.com',
+	openai_compatible: 'https://api.openai.com/v1',
+}
+
+function isDefaultUrl(url: string, provider: string): boolean {
+	const fallback = AI_DEFAULT_URLS[provider] ?? ''
+	return fallback !== '' && url.replace(/\/+$/, '') === fallback.replace(/\/+$/, '')
+}
+
+function usesCustomUrl(settings: AiSettingsLike): boolean {
+	const url = settings.aiApiUrl ?? ''
+	return url !== '' && !isDefaultUrl(url, settings.aiProvider ?? '')
+}
+
+// The previous provider's default URL must not stick after a switch, or it counts as an own server.
+export function urlAfterProviderSwitch(url: string, previousProvider: string): string {
+	return isDefaultUrl(url, previousProvider) ? '' : url
+}
+
+// Mirrors SettingsService::isAiConfigured(): provider plus key, or provider plus own server URL.
 export function isAiActive(settings: AiSettingsLike): boolean {
-	return !!settings.aiProvider && (settings.aiApiKey ?? '') !== ''
+	return !!settings.aiProvider && ((settings.aiApiKey ?? '') !== '' || usesCustomUrl(settings))
 }

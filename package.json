@@ -1,6 +1,6 @@
 {
     "name": "contractmanager",
-    "version": "1.14.0",
+    "version": "1.14.1",
     "description": "Nextcloud App zur Vertragsverwaltung mit Kündigungserinnerungen",
     "main": "src/main.ts",
     "scripts": {
@@ -40,17 +40,17 @@
         "@nextcloud/router": "^3.2.0",
         "@nextcloud/vue": "^9.14.1",
         "pinia": "^2.3.1",
-        "vue": "^3.5.45",
+        "vue": "^3.5.46",
         "vue-material-design-icons": "^5.4.0"
     },
     "devDependencies": {
         "@nextcloud/eslint-config": "^8.4.1",
         "@vitejs/plugin-vue": "^6.0.11",
-        "@vue/test-utils": "^2.5.1",
+        "@vue/test-utils": "^2.6.0",
         "@vue/tsconfig": "^0.9.1",
         "eslint": "^8.57.0",
         "happy-dom": "^21.0.4",
-        "nc-app-tooling": "github:cpcMomentum/nc-app-tooling#v1.23.0",
+        "nc-app-tooling": "github:cpcMomentum/nc-app-tooling#v1.25.0",
         "sass": "^1.108.1",
         "typescript": "^5.7.2",
         "vite": "^7.3.8",

@@ -301,7 +301,7 @@
 						<div class="settings-item">
 							<label class="settings-label">{{ t('contractmanager', 'API URL') }}</label>
 							<p class="settings-description">
-								{{ t('contractmanager', 'Standard-URL wird automatisch gesetzt. Für Ollama z.B. http://localhost:11434/v1') }}
+								{{ t('contractmanager', 'Standard-URL wird automatisch gesetzt. Für einen eigenen Server (Ollama, LM Studio) z.B. http://192.168.1.10:1234/v1, dort ist der API Key optional.') }}
 							</p>
 							<NcTextField v-model="adminSettings.aiApiUrl"
 								:placeholder="aiDefaultUrl"
@@ -451,7 +451,7 @@ import { useCategoriesStore } from '../store/categories'
 import SettingsService from '../services/SettingsService'
 import ContractService from '../services/ContractService'
 import WerkPlusSettings from '../components/WerkPlusSettings.vue'
-import { isAiActive } from '../utils/aiSettings'
+import { AI_DEFAULT_URLS, isAiActive, urlAfterProviderSwitch } from '../utils/aiSettings'
 import { resolveCustomFieldEnabled, customFieldEnabledKey } from '../utils/customFields'
 
 // App-weite Verwaltung, nur fuer Nextcloud-Admins (App.vue blendet den Punkt sonst aus).
@@ -565,16 +565,12 @@ export default {
 			]
 		},
 		aiDefaultUrl() {
-			if (this.adminSettings.aiProvider === 'claude') return 'https://api.anthropic.com'
-			return 'https://api.openai.com/v1'
+			return AI_DEFAULT_URLS[this.adminSettings.aiProvider] ?? AI_DEFAULT_URLS.openai_compatible
 		},
 		aiDefaultModel() {
 			if (this.adminSettings.aiProvider === 'claude') return 'claude-sonnet-4-6'
 			return 'gpt-4o'
 		},
-		// KI ist erst "aktiv", wenn ein Provider gewählt UND ein API-Key
-		// gespeichert ist. Der Key kommt vom Server maskiert zurück (nicht-leer),
-		// ein frisch eingegebener Key ist der Klartext — beides zählt als gesetzt.
 		aiActive() {
 			return isAiActive(this.adminSettings)
 		},
@@ -596,6 +592,13 @@ export default {
 		reminderLinkCommand() {
 			const host = this.safeAccessHost || 'deine-domain.tld'
 			return `sudo -u www-data php occ config:system:set overwrite.cli.url --value="https://${host}"`
+		},
+	},
+	watch: {
+		'adminSettings.aiProvider'(provider, previous) {
+			if (previous && provider !== previous) {
+				this.adminSettings.aiApiUrl = urlAfterProviderSwitch(this.adminSettings.aiApiUrl || '', previous)
+			}
 		},
 	},
 	async created() {
@@ -820,7 +823,7 @@ export default {
 				showSuccess(t('contractmanager', 'KI-Einstellungen gespeichert'))
 			} catch (error) {
 				console.error('Failed to save AI settings:', error)
-				showError(t('contractmanager', 'Fehler beim Speichern der KI-Einstellungen'))
+				showError(error?.response?.data?.error || t('contractmanager', 'Fehler beim Speichern der KI-Einstellungen'))
 			} finally {
 				this.savingAi = false
 			}

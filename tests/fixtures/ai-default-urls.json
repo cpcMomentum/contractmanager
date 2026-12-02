@@ -1,0 +1,4 @@
+{
+	"claude": "https://api.anthropic.com",
+	"openai_compatible": "https://api.openai.com/v1"
+}
