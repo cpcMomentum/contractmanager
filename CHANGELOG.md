@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.1] - 2026-12-02
+
+### Security
+- PDF-Textauslesung (smalot/pdfparser) auf 2.14.0 aktualisiert. Die Vorversion ließ sich mit einer präparierten PDF-Datei lahmlegen (GHSA-4w9h-57gf-h3px)
+
+### Fixed
+- **Eigener KI-Server im lokalen Netz**: Eine API-URL mit lokaler Adresse (z. B. `http://192.168.1.10:1234/v1` für LM Studio oder Ollama) wurde beim Speichern still durch die Vorgabe ersetzt und wäre ohnehin vom Nextcloud-HTTP-Client blockiert worden. Sie wird jetzt gespeichert und erreicht. Lokaler Zugriff gilt nur für tatsächlich lokale Ziele und dann ohne Weiterleitungen. Bei eigener URL ist der API-Schlüssel optional, ohne Schlüssel wird kein Auth-Header gesendet. Eine ungültige URL meldet die Verwaltung mit einem Hinweis, statt sie zu verwerfen (#544)
+- Erinnerungen zum WerkPlus-Testzeitraum verschwinden, sobald sie überholt sind: „7 Tage vorher“ ab der 1-Tag-Stufe, beide nach Testende oder wenn ein gekaufter Schlüssel aktiv ist (#532)
+
+### Changed
+- Wartung: vue 3.5.46, nc-app-tooling 1.25.0, GitHub Actions aktualisiert; Tests zu Erinnerungen und Kalenderfristen laufen mit festem Stichtag
+
 ## [1.14.0] - 2026-11-18
 
 ### Added
@@ -566,7 +578,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - German date format (DD.MM.YYYY)
 - Structured cancellation period input
 
-[Unreleased]: https://github.com/cpcMomentum/contractmanager/compare/v1.14.0...HEAD
+[Unreleased]: https://github.com/cpcMomentum/contractmanager/compare/v1.14.1...HEAD
+[1.14.1]: https://github.com/cpcMomentum/contractmanager/compare/v1.14.0...v1.14.1
 [1.14.0]: https://github.com/cpcMomentum/contractmanager/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/cpcMomentum/contractmanager/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/cpcMomentum/contractmanager/compare/v1.11.1...v1.12.0
