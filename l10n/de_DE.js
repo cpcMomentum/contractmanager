@@ -218,7 +218,6 @@ OC.L10N.register(
     "PDF-Vertrag auswählen" : "PDF-Vertrag auswählen",
     "Quartalsweise" : "Quartalsweise",
     "Schließen" : "Schließen",
-    "Standard-URL wird automatisch gesetzt. Für Ollama z.B. http://localhost:11434/v1" : "Standard-URL wird automatisch gesetzt. Für Ollama z.B. http://localhost:11434/v1",
     "Unbefristet" : "Unbefristet",
     "Verlängerung" : "Verlängerung",
     "Vertrag archivieren" : "Vertrag archivieren",
@@ -514,6 +513,8 @@ OC.L10N.register(
     "Danach läuft VertragsWerk im freien Umfang weiter, deine Daten bleiben erhalten." : "Danach läuft VertragsWerk im freien Umfang weiter, Ihre Daten bleiben erhalten.",
     "WerkPlus – Testzeitraum" : "WerkPlus – Testzeitraum",
     "Leitwährung" : "Leitwährung",
-    "Neue Verträge starten mit dieser Währung, und die Kachel „Monatliche Kosten“ summiert in ihr. Verträge in anderen Währungen werden nicht umgerechnet, sondern gesondert gezählt." : "Neue Verträge starten mit dieser Währung, und die Kachel „Monatliche Kosten“ summiert in ihr. Verträge in anderen Währungen werden nicht umgerechnet, sondern gesondert gezählt."
+    "Neue Verträge starten mit dieser Währung, und die Kachel „Monatliche Kosten“ summiert in ihr. Verträge in anderen Währungen werden nicht umgerechnet, sondern gesondert gezählt." : "Neue Verträge starten mit dieser Währung, und die Kachel „Monatliche Kosten“ summiert in ihr. Verträge in anderen Währungen werden nicht umgerechnet, sondern gesondert gezählt.",
+    "Standard-URL wird automatisch gesetzt. Für einen eigenen Server (Ollama, LM Studio) z.B. http://192.168.1.10:1234/v1, dort ist der API Key optional." : "Standard-URL wird automatisch gesetzt. Für einen eigenen Server (Ollama, LM Studio) z.B. http://192.168.1.10:1234/v1, dort ist der API Key optional.",
+    "Die API-URL ist ungültig. Erwartet wird eine Adresse wie http://192.168.1.10:1234/v1 oder https://…." : "Die API-URL ist ungültig. Erwartet wird eine Adresse wie http://192.168.1.10:1234/v1 oder https://…."
 },
 "nplurals=2; plural=(n != 1);");

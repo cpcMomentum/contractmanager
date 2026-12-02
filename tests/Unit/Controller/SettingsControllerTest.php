@@ -349,4 +349,49 @@ class SettingsControllerTest extends TestCase {
 
 		$this->controller->update(defaultAmountType: 'brutto');
 	}
+
+	public function testUpdateAdminRejectsInvalidAiUrlWithoutSavingAiFields(): void {
+		$this->settingsService->method('isValidAiApiUrl')->willReturn(false);
+		$this->settingsService->expects($this->never())->method('setAiProvider');
+		$this->settingsService->expects($this->never())->method('setAiApiKey');
+		$this->settingsService->expects($this->never())->method('setAiApiUrl');
+		$this->settingsService->expects($this->never())->method('setAiModel');
+
+		$response = $this->controller->updateAdmin(
+			aiProvider: 'openai_compatible',
+			aiApiKey: 'sk-x',
+			aiApiUrl: 'ftp://example.com',
+			aiModel: 'm',
+		);
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertArrayHasKey('error', $response->getData());
+	}
+
+	public function testUpdateAdminSavesValidAiUrl(): void {
+		$this->settingsService->method('isValidAiApiUrl')->willReturn(true);
+		$this->settingsService->expects($this->once())->method('setAiApiUrl')->with('http://192.168.10.63:1234/v1');
+
+		$response = $this->controller->updateAdmin(aiApiUrl: 'http://192.168.10.63:1234/v1');
+
+		$this->assertSame(200, $response->getStatus());
+	}
+
+	public function testUpdateAdminAcceptsEmptyAiUrlToReset(): void {
+		$this->settingsService->method('isValidAiApiUrl')->willReturn(false);
+		$this->settingsService->expects($this->once())->method('setAiApiUrl')->with('');
+
+		$response = $this->controller->updateAdmin(aiApiUrl: '');
+
+		$this->assertSame(200, $response->getStatus());
+	}
+
+	public function testUpdateAdminTrimsAiUrlBeforeValidating(): void {
+		$this->settingsService->expects($this->once())->method('isValidAiApiUrl')->with('http://192.168.10.63:1234/v1')->willReturn(true);
+		$this->settingsService->expects($this->once())->method('setAiApiUrl')->with('http://192.168.10.63:1234/v1');
+
+		$response = $this->controller->updateAdmin(aiApiUrl: "  http://192.168.10.63:1234/v1 \n");
+
+		$this->assertSame(200, $response->getStatus());
+	}
 }
