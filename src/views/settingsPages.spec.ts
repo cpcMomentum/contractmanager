@@ -4,9 +4,12 @@
  */
 
 import { describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { translate, translatePlural } from '@nextcloud/l10n'
+import { showError } from '@nextcloud/dialogs'
+import SettingsService from '../services/SettingsService'
 import AdminView from './AdminView.vue'
 import SettingsView from './SettingsView.vue'
 
@@ -32,6 +35,7 @@ vi.mock('../services/SettingsService', () => ({
 		getAdminSettings: vi.fn().mockResolvedValue({}),
 		getPermissionSettings: vi.fn().mockResolvedValue({ editors: [], viewers: [] }),
 		searchUsersAndGroups: vi.fn().mockResolvedValue([]),
+		updateAdminSettings: vi.fn(),
 	},
 }))
 
@@ -120,5 +124,44 @@ describe('Einstellungen (SettingsView)', () => {
 		for (const { label, titles } of await visiblePerItem(wrapper)) {
 			expect(titles).toEqual([label])
 		}
+	})
+})
+
+describe('KI-Einstellungen speichern', () => {
+	it('zeigt die Fehlermeldung des Servers', async () => {
+		vi.mocked(SettingsService.updateAdminSettings).mockRejectedValueOnce({ response: { data: { error: 'Die API-URL ist ungültig.' } } })
+		const wrapper = await mountPage(AdminView)
+
+		await (wrapper.vm as unknown as { saveAiSettings: () => Promise<void> }).saveAiSettings()
+
+		expect(showError).toHaveBeenLastCalledWith('Die API-URL ist ungültig.')
+	})
+
+	it('fällt ohne Servermeldung auf den allgemeinen Text zurück', async () => {
+		vi.mocked(SettingsService.updateAdminSettings).mockRejectedValueOnce(new Error('network'))
+		const wrapper = await mountPage(AdminView)
+
+		await (wrapper.vm as unknown as { saveAiSettings: () => Promise<void> }).saveAiSettings()
+
+		expect(showError).toHaveBeenLastCalledWith('Fehler beim Speichern der KI-Einstellungen')
+	})
+})
+
+describe('KI-Anbieter wechseln', () => {
+	async function switchProvider(url: string) {
+		vi.mocked(SettingsService.getAdminSettings).mockResolvedValueOnce({ aiProvider: 'openai_compatible', aiApiUrl: url })
+		const wrapper = await mountPage(AdminView)
+		const vm = wrapper.vm as unknown as { adminSettings: { aiProvider: string, aiApiUrl: string } }
+		vm.adminSettings.aiProvider = 'claude'
+		await nextTick()
+		return vm.adminSettings.aiApiUrl
+	}
+
+	it('leert die Standard-URL des vorigen Anbieters', async () => {
+		expect(await switchProvider('https://api.openai.com/v1')).toBe('')
+	})
+
+	it('behält die URL eines eigenen Servers', async () => {
+		expect(await switchProvider('http://192.168.10.63:1234/v1')).toBe('http://192.168.10.63:1234/v1')
 	})
 })

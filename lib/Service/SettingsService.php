@@ -796,34 +796,23 @@ class SettingsService {
 	}
 
 	/**
-	 * Validate AI API URL: must be https, or http only for local hosts (Ollama).
-	 * Used as defense-in-depth — only admins reach this path in normal flow.
+	 * Only admins set this URL; own AI servers in the local network (Ollama, LM Studio) use plain http.
 	 */
 	public function isValidAiApiUrl(string $url): bool {
 		if (filter_var($url, FILTER_VALIDATE_URL) === false) {
 			return false;
 		}
 		$scheme = strtolower((string)parse_url($url, PHP_URL_SCHEME));
-		if ($scheme === 'https') {
-			return true;
-		}
-		if ($scheme !== 'http') {
+		return in_array($scheme, ['http', 'https'], true);
+	}
+
+	public function usesCustomAiApiUrl(): bool {
+		$url = $this->config->getAppValue(Application::APP_ID, self::KEY_AI_API_URL, '');
+		if ($url === '') {
 			return false;
 		}
-		$host = strtolower((string)parse_url($url, PHP_URL_HOST));
-		// parse_url liefert IPv6-Hosts geklammert zurueck (z.B. "[::1]") — Klammern
-		// fuer den Loopback-Vergleich normalisieren.
-		$host = trim($host, '[]');
-		if ($host === '') {
-			return false;
-		}
-		if ($host === 'localhost' || $host === '127.0.0.1' || $host === '::1') {
-			return true;
-		}
-		if (str_ends_with($host, '.local') || str_ends_with($host, '.localhost')) {
-			return true;
-		}
-		return false;
+		$default = self::DEFAULT_AI_URLS[$this->getAiProvider()] ?? '';
+		return rtrim($url, '/') !== rtrim($default, '/');
 	}
 
 	public function getAiModel(): string {
@@ -844,7 +833,10 @@ class SettingsService {
 	}
 
 	public function isAiConfigured(): bool {
-		return $this->getAiProvider() !== '' && $this->getAiApiKey() !== '';
+		if ($this->getAiProvider() === '') {
+			return false;
+		}
+		return $this->getAiApiKey() !== '' || $this->usesCustomAiApiUrl();
 	}
 
 }

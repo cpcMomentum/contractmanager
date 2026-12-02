@@ -217,7 +217,6 @@
 		"PDF-Vertrag auswählen": "Select PDF contract",
 		"Quartalsweise": "Quarterly",
 		"Schließen": "Close",
-		"Standard-URL wird automatisch gesetzt. Für Ollama z.B. http://localhost:11434/v1": "Default URL is set automatically. For Ollama e.g. http://localhost:11434/v1",
 		"Unbefristet": "Unlimited",
 		"Verlängerung": "Renewal",
 		"Vertrag archivieren": "Archive contract",
@@ -549,7 +548,9 @@
 		"Danach läuft VertragsWerk im freien Umfang weiter, deine Daten bleiben erhalten.": "After that VertragsWerk keeps working with the free features, your data stays as it is.",
 		"WerkPlus – Testzeitraum": "WerkPlus – trial",
 		"Leitwährung": "Lead currency",
-		"Neue Verträge starten mit dieser Währung, und die Kachel „Monatliche Kosten“ summiert in ihr. Verträge in anderen Währungen werden nicht umgerechnet, sondern gesondert gezählt.": "New contracts start with this currency, and the “Monthly cost” tile adds up in it. Contracts in other currencies are not converted but counted separately."
+		"Neue Verträge starten mit dieser Währung, und die Kachel „Monatliche Kosten“ summiert in ihr. Verträge in anderen Währungen werden nicht umgerechnet, sondern gesondert gezählt.": "New contracts start with this currency, and the “Monthly cost” tile adds up in it. Contracts in other currencies are not converted but counted separately.",
+		"Standard-URL wird automatisch gesetzt. Für einen eigenen Server (Ollama, LM Studio) z.B. http://192.168.1.10:1234/v1, dort ist der API Key optional.": "Default URL is set automatically. For your own server (Ollama, LM Studio) e.g. http://192.168.1.10:1234/v1, where the API key is optional.",
+		"Die API-URL ist ungültig. Erwartet wird eine Adresse wie http://192.168.1.10:1234/v1 oder https://….": "The API URL is invalid. Expected an address like http://192.168.1.10:1234/v1 or https://…."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }
