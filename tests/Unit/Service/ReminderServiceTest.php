@@ -35,6 +35,10 @@ class ReminderServiceTest extends TestCase {
 	private ReminderOptOutMapper $optOutMapper;
 	private ReminderService $service;
 
+	private const BEFORE_DECEMBER_DEADLINE = '2026-11-15 12:00:00';
+	private const FIRST_WINDOW_DAY = '2026-06-20 12:00:00';
+	private const FINAL_WINDOW_DAY = '2026-06-28 12:00:00';
+
 	/** Fixed clock in UTC ("Y-m-d H:i:s"); null = real clock. */
 	private ?string $clockUtc = null;
 	/** Default timezone of every user. */
@@ -302,35 +306,41 @@ class ReminderServiceTest extends TestCase {
 	// shouldSendFirstReminder Tests
 	// ========================================
 
-	public function testShouldSendFirstReminderReturnsFalseForInactiveContract(): void {
+	private function openReminderWindow(string $clockUtc): Contract {
+		$this->clockUtc = $clockUtc;
+		$this->settingsService->method('getReminderDays1')->willReturn(14);
+		$this->settingsService->method('getReminderDays2')->willReturn(3);
+		$this->reminderSentMapper->method('hasBeenSent')->willReturn(false);
 		$contract = $this->createContract(new DateTime('2026-06-30'), '1 month');
+		$contract->setId(1);
+		return $contract;
+	}
+
+	public function testShouldSendFirstReminderReturnsTrueInsideTheWindow(): void {
+		$contract = $this->openReminderWindow(self::FIRST_WINDOW_DAY);
+
+		$this->assertTrue($this->service->shouldSendFirstReminder($contract, self::TEST_USER));
+	}
+
+	public function testShouldSendFirstReminderReturnsFalseForInactiveContract(): void {
+		$contract = $this->openReminderWindow(self::FIRST_WINDOW_DAY);
 		$contract->setStatus(Contract::STATUS_CANCELLED);
-		$contract->setReminderEnabled(1);
 
-		$result = $this->service->shouldSendFirstReminder($contract, self::TEST_USER);
-
-		$this->assertFalse($result);
+		$this->assertFalse($this->service->shouldSendFirstReminder($contract, self::TEST_USER));
 	}
 
 	public function testShouldSendFirstReminderReturnsFalseWhenReminderDisabled(): void {
-		$contract = $this->createContract(new DateTime('2026-06-30'), '1 month');
-		$contract->setStatus(Contract::STATUS_ACTIVE);
+		$contract = $this->openReminderWindow(self::FIRST_WINDOW_DAY);
 		$contract->setReminderEnabled(0);
 
-		$result = $this->service->shouldSendFirstReminder($contract, self::TEST_USER);
-
-		$this->assertFalse($result);
+		$this->assertFalse($this->service->shouldSendFirstReminder($contract, self::TEST_USER));
 	}
 
 	public function testShouldSendFirstReminderReturnsFalseForArchivedContract(): void {
-		$contract = $this->createContract(new DateTime('2026-06-30'), '1 month');
-		$contract->setStatus(Contract::STATUS_ACTIVE);
-		$contract->setReminderEnabled(1);
+		$contract = $this->openReminderWindow(self::FIRST_WINDOW_DAY);
 		$contract->setArchived(1);
 
-		$result = $this->service->shouldSendFirstReminder($contract, self::TEST_USER);
-
-		$this->assertFalse($result);
+		$this->assertFalse($this->service->shouldSendFirstReminder($contract, self::TEST_USER));
 	}
 
 	public function testShouldSendFirstReminderReturnsFalseWhenAlreadySent(): void {
@@ -354,14 +364,17 @@ class ReminderServiceTest extends TestCase {
 	// shouldSendFinalReminder Tests
 	// ========================================
 
+	public function testShouldSendFinalReminderReturnsTrueInsideTheWindow(): void {
+		$contract = $this->openReminderWindow(self::FINAL_WINDOW_DAY);
+
+		$this->assertTrue($this->service->shouldSendFinalReminder($contract, self::TEST_USER));
+	}
+
 	public function testShouldSendFinalReminderReturnsFalseForInactiveContract(): void {
-		$contract = $this->createContract(new DateTime('2026-06-30'), '1 month');
+		$contract = $this->openReminderWindow(self::FINAL_WINDOW_DAY);
 		$contract->setStatus(Contract::STATUS_CANCELLED);
-		$contract->setReminderEnabled(1);
 
-		$result = $this->service->shouldSendFinalReminder($contract, self::TEST_USER);
-
-		$this->assertFalse($result);
+		$this->assertFalse($this->service->shouldSendFinalReminder($contract, self::TEST_USER));
 	}
 
 	public function testShouldSendFinalReminderReturnsFalseWhenAlreadySent(): void {
@@ -821,6 +834,7 @@ class ReminderServiceTest extends TestCase {
 	// ========================================
 
 	public function testGetUpcomingDeadlinesReturnsEligibleContractWithDeadline(): void {
+		$this->clockUtc = self::BEFORE_DECEMBER_DEADLINE;
 		$endDate = new DateTime('2026-12-01');
 		$contract = $this->createContract($endDate, '', 'fixed');
 		$contract->setId(1);
@@ -840,6 +854,7 @@ class ReminderServiceTest extends TestCase {
 	}
 
 	public function testGetUpcomingDeadlinesExcludesContractWithRemindersDisabled(): void {
+		$this->clockUtc = self::BEFORE_DECEMBER_DEADLINE;
 		$contract = $this->createContract(new DateTime('2026-12-01'), '', 'fixed');
 		$contract->setId(1);
 		$contract->setReminderEnabled(0);
@@ -854,6 +869,7 @@ class ReminderServiceTest extends TestCase {
 	}
 
 	public function testGetUpcomingDeadlinesExcludesUserWithModeNone(): void {
+		$this->clockUtc = self::BEFORE_DECEMBER_DEADLINE;
 		$contract = $this->createContract(new DateTime('2026-12-01'), '', 'fixed');
 		$contract->setId(1);
 
