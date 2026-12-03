@@ -74,8 +74,9 @@ class SettingsService {
 		'claude' => 'https://api.anthropic.com',
 		'openai_compatible' => 'https://api.openai.com/v1',
 	];
+	// Platzhalter in der Verwaltung: src/utils/aiSettings.ts, beide gegen tests/fixtures/ai-default-models.json geprüft.
 	private const DEFAULT_AI_MODELS = [
-		'claude' => 'claude-sonnet-4-5-20250514',
+		'claude' => 'claude-sonnet-5-5',
 		'openai_compatible' => 'gpt-4o',
 	];
 

@@ -79,5 +79,13 @@ return [
         ['name' => 'license#trial',    'url' => '/api/license/trial',   'verb' => 'POST'],
         ['name' => 'license#refresh',  'url' => '/api/license/refresh', 'verb' => 'POST'],
         ['name' => 'license#destroy',  'url' => '/api/license',         'verb' => 'DELETE'],
+
+        // KI-Zugriff über MCP (WerkPlus vw_mcp). Bearer-Token statt Sitzung, keine OCS-Route.
+        ['name' => 'mcp#handle', 'url' => '/mcp', 'verb' => 'POST'],
+        ['name' => 'mcp#methodNotAllowed', 'url' => '/mcp', 'verb' => 'GET'],
+        ['name' => 'mcp#methodNotAllowed', 'url' => '/mcp', 'verb' => 'DELETE', 'postfix' => 'delete'],
+        ['name' => 'mcpMetadata#protectedResource', 'url' => '/mcp/oauth-protected-resource', 'verb' => 'GET'],
+        ['name' => 'mcpSettings#show', 'url' => '/api/settings/mcp', 'verb' => 'GET'],
+        ['name' => 'mcpSettings#update', 'url' => '/api/settings/mcp', 'verb' => 'PUT'],
     ]
 ];

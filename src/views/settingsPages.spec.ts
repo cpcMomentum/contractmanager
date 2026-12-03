@@ -26,6 +26,7 @@ vi.mock('@nextcloud/vue/components/NcSelect', () => stub('NcSelect'))
 vi.mock('@nextcloud/dialogs', () => ({ getFilePickerBuilder: vi.fn(), showSuccess: vi.fn(), showError: vi.fn() }))
 vi.mock('@nextcloud/dialogs/style.css', () => ({}))
 vi.mock('../components/WerkPlusSettings.vue', () => ({ default: { name: 'WerkPlusSettings', template: '<div class="stub-werkplus" />' } }))
+vi.mock('../components/McpSettings.vue', () => ({ default: { name: 'McpSettings', template: '<div class="stub-mcp" />' } }))
 vi.mock('../services/CategoryService', () => ({ default: { getAll: vi.fn().mockResolvedValue([]) } }))
 vi.mock('../services/ImportService', () => ({ default: {} }))
 vi.mock('../services/ContractService', () => ({ default: { searchUsers: vi.fn().mockResolvedValue([]) } }))
@@ -39,7 +40,7 @@ vi.mock('../services/SettingsService', () => ({
 	},
 }))
 
-const ADMIN_KEYS = ['permissions', 'transfer', 'general', 'customFields', 'ai', 'categories', 'werkplus']
+const ADMIN_KEYS = ['permissions', 'transfer', 'mcp', 'general', 'customFields', 'ai', 'categories', 'werkplus']
 
 async function mountPage(component: object) {
 	const wrapper = mount(component, {
@@ -76,7 +77,7 @@ describe('Verwaltung (AdminView)', () => {
 
 		expect(wrapper.find('h2').text()).toBe('Verwaltung')
 		expect(navModel(wrapper).map((g) => [g.label, g.items.map((i) => i.label)])).toEqual([
-			['Zugriff', ['Berechtigungen', 'Verträge übertragen']],
+			['Zugriff', ['Berechtigungen', 'Verträge übertragen', 'KI-Zugriff über MCP']],
 			['Verträge', ['Allgemein', 'Zusatzfelder', 'KI-Vertragsanalyse', 'Kategorien']],
 			['Lizenz', ['WerkPlus']],
 		])

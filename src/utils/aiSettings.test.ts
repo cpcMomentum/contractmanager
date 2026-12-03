@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import defaultUrls from '../../tests/fixtures/ai-default-urls.json'
-import { AI_DEFAULT_URLS, isAiActive, urlAfterProviderSwitch } from './aiSettings'
+import defaultModels from '../../tests/fixtures/ai-default-models.json'
+import { AI_DEFAULT_MODELS, AI_DEFAULT_URLS, isAiActive, urlAfterProviderSwitch } from './aiSettings'
 
 describe('isAiActive (#151)', () => {
 	it('is inactive without a provider', () => {
@@ -63,5 +64,12 @@ describe('urlAfterProviderSwitch (#544)', () => {
 describe('AI default URLs', () => {
 	it('match the shared fixture', () => {
 		expect(AI_DEFAULT_URLS).toEqual(defaultUrls)
+	})
+})
+
+// SettingsServiceTest checks the PHP list against the same file.
+describe('AI default models', () => {
+	it('match the shared fixture', () => {
+		expect(AI_DEFAULT_MODELS).toEqual(defaultModels)
 	})
 })

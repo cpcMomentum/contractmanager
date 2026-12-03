@@ -395,6 +395,11 @@
 					</div>
 				</div>
 
+				<div v-show="activeSection === 'mcp'" class="settings-section">
+					<h3>{{ t('contractmanager', 'KI-Zugriff über MCP') }}</h3>
+					<McpSettings />
+				</div>
+
 				<!-- WerkPlus: eigene Knoepfe, deshalb ohne gemeinsamen Speichern-Knopf -->
 				<div v-show="activeSection === 'werkplus'" class="settings-section">
 					<h3>{{ t('contractmanager', 'WerkPlus') }}</h3>
@@ -431,6 +436,7 @@ import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
 import AccountGroupIcon from 'vue-material-design-icons/AccountGroup.vue'
+import ApiIcon from 'vue-material-design-icons/Api.vue'
 import AccountIcon from 'vue-material-design-icons/Account.vue'
 import CheckIcon from 'vue-material-design-icons/Check.vue'
 import ChevronDownIcon from 'vue-material-design-icons/ChevronDown.vue'
@@ -450,8 +456,9 @@ import TagIcon from 'vue-material-design-icons/Tag.vue'
 import { useCategoriesStore } from '../store/categories'
 import SettingsService from '../services/SettingsService'
 import ContractService from '../services/ContractService'
+import McpSettings from '../components/McpSettings.vue'
 import WerkPlusSettings from '../components/WerkPlusSettings.vue'
-import { AI_DEFAULT_URLS, isAiActive, urlAfterProviderSwitch } from '../utils/aiSettings'
+import { AI_DEFAULT_MODELS, AI_DEFAULT_URLS, isAiActive, urlAfterProviderSwitch } from '../utils/aiSettings'
 import { resolveCustomFieldEnabled, customFieldEnabledKey } from '../utils/customFields'
 
 // App-weite Verwaltung, nur fuer Nextcloud-Admins (App.vue blendet den Punkt sonst aus).
@@ -474,6 +481,7 @@ export default {
 		InformationOutlineIcon,
 		PencilIcon,
 		PlusIcon,
+		McpSettings,
 		WerkPlusSettings,
 	},
 	data() {
@@ -529,6 +537,7 @@ export default {
 					items: [
 						{ key: 'permissions', label: t('contractmanager', 'Berechtigungen'), icon: markRaw(ShieldIcon) },
 						{ key: 'transfer', label: t('contractmanager', 'Verträge übertragen'), icon: markRaw(SwapHorizontalIcon) },
+						{ key: 'mcp', label: t('contractmanager', 'KI-Zugriff über MCP'), icon: markRaw(ApiIcon) },
 					],
 				},
 				{
@@ -568,8 +577,7 @@ export default {
 			return AI_DEFAULT_URLS[this.adminSettings.aiProvider] ?? AI_DEFAULT_URLS.openai_compatible
 		},
 		aiDefaultModel() {
-			if (this.adminSettings.aiProvider === 'claude') return 'claude-sonnet-4-6'
-			return 'gpt-4o'
+			return AI_DEFAULT_MODELS[this.adminSettings.aiProvider] ?? AI_DEFAULT_MODELS.openai_compatible
 		},
 		aiActive() {
 			return isAiActive(this.adminSettings)

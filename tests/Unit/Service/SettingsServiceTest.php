@@ -840,4 +840,12 @@ class SettingsServiceTest extends TestCase {
 		$constant = (new \ReflectionClassConstant(SettingsService::class, 'DEFAULT_AI_URLS'))->getValue();
 		$this->assertSame($fixture, $constant);
 	}
+
+	// Der Platzhalter in der Verwaltung (src/utils/aiSettings.ts) prüft gegen dieselbe Datei.
+	public function testDefaultAiModelsMatchSharedFixture(): void {
+		$fixture = json_decode((string)file_get_contents(__DIR__ . '/../../fixtures/ai-default-models.json'), true);
+		$constant = (new \ReflectionClassConstant(SettingsService::class, 'DEFAULT_AI_MODELS'))->getValue();
+		$this->assertSame($fixture, $constant);
+		$this->assertSame('claude-sonnet-5-5', $fixture['claude']);
+	}
 }

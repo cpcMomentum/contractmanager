@@ -163,7 +163,8 @@ PROMPT;
 
 		$body = [
 			'model' => $model,
-			'max_tokens' => 2048,
+			// Neuere Modelle denken vor der Antwort; das zählt gegen max_tokens.
+			'max_tokens' => 16000,
 			'system' => self::SYSTEM_PROMPT,
 			'messages' => [
 				[
@@ -181,17 +182,42 @@ PROMPT;
 			$headers['x-api-key'] = $apiKey;
 		}
 
+		$options = $this->requestOptions($headers, $body);
+		// HTTP-Fehlerstatus selbst auswerten, statt sie als Ausnahme des HTTP-Clients mit URL im Text weiterzugeben.
+		$options['http_errors'] = false;
+		// Denkt das Modell vor der Antwort, reichen 60 Sekunden nicht immer.
+		$options['timeout'] = 120;
 		$client = $this->clientService->newClient();
-		$response = $client->post($apiUrl . '/v1/messages', $this->requestOptions($headers, $body));
+		$response = $client->post($apiUrl . '/v1/messages', $options);
 
-		$result = json_decode($response->getBody(), true);
+		$result = json_decode((string)$response->getBody(), true);
+		$result = is_array($result) ? $result : [];
+		$status = $response->getStatusCode();
 
-		if (!isset($result['content'][0]['text'])) {
-			throw new \Exception('Unexpected Claude API response format');
+		if ($status >= 400) {
+			$error = is_array($result['error'] ?? null) ? $result['error'] : [];
+			$message = is_string($error['message'] ?? null) ? $error['message'] : 'HTTP ' . $status;
+			if ($status === 404 && ($error['type'] ?? null) === 'not_found_error') {
+				throw new AiExtractionException(AiExtractionException::MODEL_UNKNOWN, $message, $model);
+			}
+			throw new AiExtractionException(AiExtractionException::PROVIDER_ERROR, $message);
 		}
 
-		$responseText = $result['content'][0]['text'];
-		return $this->parseJsonResponse($responseText);
+		$stopReason = $result['stop_reason'] ?? null;
+		if ($stopReason === 'refusal') {
+			throw new AiExtractionException(AiExtractionException::REFUSED);
+		}
+		if ($stopReason === 'max_tokens') {
+			throw new AiExtractionException(AiExtractionException::TRUNCATED);
+		}
+
+		foreach (is_array($result['content'] ?? null) ? $result['content'] : [] as $block) {
+			if (is_array($block) && ($block['type'] ?? 'text') === 'text' && is_string($block['text'] ?? null)) {
+				return $this->parseJsonResponse($block['text']);
+			}
+		}
+
+		throw new \Exception('Unexpected Claude API response format');
 	}
 
 	private function extractWithOpenAiCompatible(string $text, bool $isScanned, string $rawContent): array {

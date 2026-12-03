@@ -184,6 +184,22 @@ class EntitlementServiceTest extends TestCase {
         $this->assertFalse($service->hasFeature('vw_reports'));
     }
 
+    public function testMcpFlagHoldsThroughGraceAndOnlyWhenTheTokenCarriesIt(): void {
+        $this->storeToken(['features' => ['vw_reports']]);
+        $this->assertFalse($this->service()->hasFeature('vw_mcp'));
+
+        $this->storeToken(['features' => ['vw_mcp']]);
+        $this->assertTrue($this->service()->hasFeature('vw_mcp'));
+
+        $this->now = self::NOW + 31 * 86400;
+        $service = $this->service();
+        $this->assertSame('grace', $service->state());
+        $this->assertTrue($service->hasFeature('vw_mcp'));
+
+        $this->now = self::NOW + 45 * 86400;
+        $this->assertFalse($this->service()->hasFeature('vw_mcp'));
+    }
+
     public function testStateIsRecomputedOnEveryCallInALongRunningProcess(): void {
         $this->storeToken();
         $service = $this->service();

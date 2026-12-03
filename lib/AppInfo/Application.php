@@ -5,8 +5,15 @@ declare(strict_types=1);
 namespace OCA\ContractManager\AppInfo;
 
 use OCA\ContractManager\Listener\UserDeletedListener;
+use OCA\ContractManager\Mcp\Core\McpApp;
+use OCA\ContractManager\Mcp\Core\OidcTokenValidator;
+use OCA\ContractManager\Mcp\Core\TokenValidator;
+use OCA\ContractManager\Mcp\Core\ToolProvider;
+use OCA\ContractManager\Mcp\VertragsWerkMcp;
+use OCA\ContractManager\Mcp\VertragsWerkTools;
 use OCA\ContractManager\Notification\Notifier;
 use OCA\ContractManager\Search\ContractSearchProvider;
+use OCA\ContractManager\SetupCheck\McpSetupCheck;
 use OCA\ContractManager\UserMigration\ContractMigrator;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
@@ -32,6 +39,10 @@ class Application extends App implements IBootstrap {
         $context->registerUserMigrator(ContractMigrator::class);
         $context->registerEventListener(UserDeletedEvent::class, UserDeletedListener::class);
         $context->registerNotifierService(Notifier::class);
+        $context->registerSetupCheck(McpSetupCheck::class);
+        $context->registerServiceAlias(McpApp::class, VertragsWerkMcp::class);
+        $context->registerServiceAlias(ToolProvider::class, VertragsWerkTools::class);
+        $context->registerServiceAlias(TokenValidator::class, OidcTokenValidator::class);
     }
 
     public function boot(IBootContext $context): void {
