@@ -13,6 +13,12 @@ export const AI_DEFAULT_URLS: Record<string, string> = {
 	openai_compatible: 'https://api.openai.com/v1',
 }
 
+// Must match SettingsService::DEFAULT_AI_MODELS; both are tested against tests/fixtures/ai-default-models.json.
+export const AI_DEFAULT_MODELS: Record<string, string> = {
+	claude: 'claude-sonnet-5-5',
+	openai_compatible: 'gpt-4o',
+}
+
 function isDefaultUrl(url: string, provider: string): boolean {
 	const fallback = AI_DEFAULT_URLS[provider] ?? ''
 	return fallback !== '' && url.replace(/\/+$/, '') === fallback.replace(/\/+$/, '')
