@@ -1,0 +1,30 @@
+{
+	"kit": "nc-app-tooling",
+	"version": "1.25.0",
+	"namespace": "OCA\\ContractManager\\Mcp\\Core",
+	"files": {
+		"AuthenticatedCaller.php": "04f8641ce5000c1b7aa2d5c5b7d1da0775e62197be71773cbab9851c5d9654e2",
+		"BearerAuthenticator.php": "9f7fe4105c5da52b5e332bbc9652cbcf07a38554705de0f1f0e4fecf7da8d724",
+		"Cursor.php": "f0f6878c0f1c0551eda223de3ffae72681a734d03bcfd0132c1dcf3076002090",
+		"DateArgument.php": "1109b21d6dd5c59a7e99009b44636b6a4343c9c79337086939e74dcd0556a1d9",
+		"EndpointResponse.php": "52258fd7982d6c6e2ca08e4554587aaad07caab2567e8cda6b171c80ae9014a3",
+		"JsonRpcDispatcher.php": "898beaf9345e268907051b4883ec5e1125e04ed49a7ca18d9bb2520853fa2695",
+		"McpApp.php": "15ef8e6d96b09d3b36bac1e4d3de756610a3532edad9f75d13a45d4b25f80c1f",
+		"McpAudit.php": "f2ce9345a97dc52b5a64417f262d94184aad3a1f4546f526e2d4b7e066729881",
+		"McpAuthException.php": "8bc67e0d65d6d112e54e30445d7e70b24a57bd5fd5c83cdf61433430b0f4c579",
+		"McpDiagnosis.php": "a5ae46611b8436ec42abd8bb2b2f2342a5f62e7177f27c3f0002500d2c4e0d64",
+		"McpEndpoint.php": "706c0472b4066a0ae758de3981d43fb0be15d85d0fba7af8ca401dfe467456d9",
+		"McpRateLimiter.php": "ee9fa21edaac9d9cbce45c448055e2afa40997ea778ed1a05d97a02a822460a3",
+		"McpResponse.php": "0bbd8c2d22af04f064a4ee146f6d8f44a3259d3b1bfa8ba24b742ffabc8a7917",
+		"McpSettings.php": "733c5d2d8c37ae24cb4a258f61edc9fec0cc8e374701f50ef644a2d1297851cb",
+		"OidcTokenValidator.php": "5ef7cf3ce3acc5b51665165172c46282ba5276d159c2627d3cae2f19ba00352b",
+		"ProtectedResourceMetadata.php": "714ab00ffc9d2eb91dce274265988fcc4d6abc1140f005b4213f33330e0ca61c",
+		"RequestBody.php": "bff05d69881bc41c96fed8f593919a27a5f9c2d5f7b44e5fce864771732073e3",
+		"SchemaValidator.php": "0f8b27152aae25b6fa98e01d0d6e8e720ba14d2bcf6847f30563c4d55b086835",
+		"TokenValidator.php": "50f12e835f369f81165410927d434347155eacc420be8912964df3127b3dab63",
+		"Tool.php": "de6aa0d90538a0d0e4bded9581865f37b7b615a0a0393dd504590ba89770ac42",
+		"ToolProvider.php": "f3acf9b30a0450eb960f3440cbfa11e9913b94e06ead50e48fcd644794fa1393",
+		"ToolRegistry.php": "3e5ad14668378f3cf85c9dd7162dda27f2ad63c4bea09a1eaa8ee0a7ad361be7",
+		"ToolResult.php": "77cba722643e50d00b9d70939354ab67f7fa0ca421a8a604b646306aace2f369"
+	}
+}
