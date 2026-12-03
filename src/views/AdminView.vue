@@ -458,7 +458,7 @@ import SettingsService from '../services/SettingsService'
 import ContractService from '../services/ContractService'
 import McpSettings from '../components/McpSettings.vue'
 import WerkPlusSettings from '../components/WerkPlusSettings.vue'
-import { AI_DEFAULT_URLS, isAiActive, urlAfterProviderSwitch } from '../utils/aiSettings'
+import { AI_DEFAULT_MODELS, AI_DEFAULT_URLS, isAiActive, urlAfterProviderSwitch } from '../utils/aiSettings'
 import { resolveCustomFieldEnabled, customFieldEnabledKey } from '../utils/customFields'
 
 // App-weite Verwaltung, nur fuer Nextcloud-Admins (App.vue blendet den Punkt sonst aus).
@@ -577,8 +577,7 @@ export default {
 			return AI_DEFAULT_URLS[this.adminSettings.aiProvider] ?? AI_DEFAULT_URLS.openai_compatible
 		},
 		aiDefaultModel() {
-			if (this.adminSettings.aiProvider === 'claude') return 'claude-sonnet-4-6'
-			return 'gpt-4o'
+			return AI_DEFAULT_MODELS[this.adminSettings.aiProvider] ?? AI_DEFAULT_MODELS.openai_compatible
 		},
 		aiActive() {
 			return isAiActive(this.adminSettings)

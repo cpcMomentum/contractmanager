@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\ContractManager\Tests\Unit\Service;
 
+use OCA\ContractManager\Service\AiExtractionException;
 use OCA\ContractManager\Service\AiExtractionService;
 use OCA\ContractManager\Service\SettingsService;
 use OCP\Http\Client\IClient;
@@ -187,5 +188,111 @@ class AiExtractionServiceTest extends TestCase {
 		$options = $this->captureRequestOptions('claude', 'sk-ant', 'https://api.anthropic.com', self::claudeBody());
 		$this->assertSame('sk-ant', $options['headers']['x-api-key']);
 		$this->assertArrayNotHasKey('nextcloud', $options);
+	}
+
+	/**
+	 * @param array<string, mixed>|string $body
+	 * @return array{0: array<string, mixed>|null, 1: ?AiExtractionException, 2: array<string, mixed>}
+	 */
+	private function claudeCall(array|string $body, int $status = 200, string $model = 'claude-sonnet-5-5'): array {
+		$this->settingsService->method('getAiProvider')->willReturn('claude');
+		$this->settingsService->method('getAiApiKey')->willReturn('sk-ant');
+		$this->settingsService->method('getAiModel')->willReturn($model);
+		$this->settingsService->method('getAiApiUrl')->willReturn('https://api.anthropic.com');
+		$this->settingsService->method('usesCustomAiApiUrl')->willReturn(false);
+
+		$response = $this->createMock(IResponse::class);
+		$response->method('getBody')->willReturn(is_string($body) ? $body : (string)json_encode($body));
+		$response->method('getStatusCode')->willReturn($status);
+		$sent = [];
+		$client = $this->createMock(IClient::class);
+		$client->method('post')->willReturnCallback(function (string $uri, array $options) use (&$sent, $response) {
+			$sent = $options;
+			return $response;
+		});
+		$this->clientService->method('newClient')->willReturn($client);
+
+		try {
+			return [$this->service->extract('Vertrag', false), null, $sent];
+		} catch (AiExtractionException $e) {
+			return [null, $e, $sent];
+		}
+	}
+
+	public function testThinkingBlockBeforeTheAnswerIsSkipped(): void {
+		[$data, $error] = $this->claudeCall([
+			'stop_reason' => 'end_turn',
+			'content' => [
+				['type' => 'thinking', 'thinking' => '', 'signature' => 'x'],
+				['type' => 'text', 'text' => '{"name":"Mobilfunk","vendor":"ACME"}'],
+			],
+		]);
+
+		$this->assertNull($error);
+		$this->assertSame('ACME', $data['vendor']);
+	}
+
+	public function testRequestLeavesRoomForThinking(): void {
+		[, , $sent] = $this->claudeCall(['stop_reason' => 'end_turn', 'content' => [['type' => 'text', 'text' => '{"name":"a","vendor":"b"}']]]);
+
+		$this->assertGreaterThanOrEqual(16000, json_decode($sent['body'], true)['max_tokens']);
+		$this->assertFalse($sent['http_errors'] ?? true, 'Fehlerantworten müssen auswertbar ankommen');
+	}
+
+	public function testUnknownModelIsNamedAsSuch(): void {
+		[, $error] = $this->claudeCall(
+			['type' => 'error', 'error' => ['type' => 'not_found_error', 'message' => 'model: claude-sonnet-4-5-20250514']],
+			404,
+			'claude-sonnet-4-5-20250514',
+		);
+
+		$this->assertSame(AiExtractionException::MODEL_UNKNOWN, $error?->reason);
+		$this->assertSame('claude-sonnet-4-5-20250514', $error?->model);
+	}
+
+	public function testRefusalIsNamedAsSuch(): void {
+		[, $error] = $this->claudeCall(['stop_reason' => 'refusal', 'content' => [], 'stop_details' => ['type' => 'refusal', 'category' => null]]);
+
+		$this->assertSame(AiExtractionException::REFUSED, $error?->reason);
+	}
+
+	public function testCutOffAnswerIsNamedAsSuch(): void {
+		[, $error] = $this->claudeCall(['stop_reason' => 'max_tokens', 'content' => [['type' => 'text', 'text' => '{"name":"Mobil']]]);
+
+		$this->assertSame(AiExtractionException::TRUNCATED, $error?->reason);
+	}
+
+	public function testOtherApiErrorsKeepTheProviderMessage(): void {
+		[, $error] = $this->claudeCall(['type' => 'error', 'error' => ['type' => 'authentication_error', 'message' => 'invalid x-api-key']], 401);
+
+		$this->assertSame(AiExtractionException::PROVIDER_ERROR, $error?->reason);
+		$this->assertStringContainsString('invalid x-api-key', (string)$error?->getMessage());
+	}
+
+	public function testHtmlErrorPageFromAProxyIsAProviderError(): void {
+		[, $error] = $this->claudeCall('<html>Bad Gateway</html>', 502);
+
+		$this->assertSame(AiExtractionException::PROVIDER_ERROR, $error?->reason);
+		$this->assertSame('HTTP 502', $error?->getMessage());
+	}
+
+	public function testNotFoundWithoutModelErrorIsNoModelHint(): void {
+		[, $error] = $this->claudeCall('<html>Not Found</html>', 404);
+
+		$this->assertSame(AiExtractionException::PROVIDER_ERROR, $error?->reason);
+	}
+
+	public function testOpenAiCompatiblePathIsUnchanged(): void {
+		$options = $this->captureRequestOptions('openai_compatible', 'sk-test', 'https://api.openai.com/v1', self::openAiBody());
+
+		$this->assertSame(2048, json_decode($options['body'], true)['max_tokens']);
+		$this->assertArrayNotHasKey('http_errors', $options);
+		$this->assertSame(60, $options['timeout']);
+	}
+
+	public function testClaudeCallWaitsLongerForThinkingModels(): void {
+		[, , $sent] = $this->claudeCall(['stop_reason' => 'end_turn', 'content' => [['type' => 'text', 'text' => '{"name":"a","vendor":"b"}']]]);
+
+		$this->assertSame(120, $sent['timeout']);
 	}
 }

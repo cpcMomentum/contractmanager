@@ -536,6 +536,10 @@ OC.L10N.register(
     "Die Verlängerung von oidc-Tokens läuft nach %s Sekunden ab (refresh_expire_time). Wer Claude länger nicht nutzt, muss sich danach neu anmelden. Empfohlen sind mindestens 30 Tage." : "Renewal of oidc tokens expires after %s seconds (refresh_expire_time). Anyone who does not use Claude for longer has to sign in again afterwards. At least 30 days are recommended.",
     "VertragsWerk: MCP-Endpunkt für Claude" : "VertragsWerk: MCP endpoint for Claude",
     "Der MCP-Endpunkt ist ausgeschaltet." : "The MCP endpoint is switched off.",
-    "Der MCP-Endpunkt ist eingeschaltet und vollständig eingerichtet." : "The MCP endpoint is switched on and fully set up."
+    "Der MCP-Endpunkt ist eingeschaltet und vollständig eingerichtet." : "The MCP endpoint is switched on and fully set up.",
+    "Das KI-Modell „%s“ gibt es beim Anbieter nicht (mehr). Die Administration kann unter Verwaltung › KI-Vertragsanalyse ein aktuelles Modell eintragen." : "The AI model \"%s\" is not (or no longer) available at the provider. An administrator can enter a current model under Administration › AI Contract Analysis.",
+    "Die KI hat die Analyse dieses Dokuments abgelehnt. Bitte trag die Daten von Hand ein." : "The AI declined to analyse this document. Please enter the data manually.",
+    "Die Antwort der KI wurde abgeschnitten. Bitte trag die Daten von Hand ein." : "The AI response was cut off. Please enter the data manually.",
+    "Der KI-Anbieter hat einen Fehler gemeldet: %s" : "The AI provider reported an error: %s"
 },
 "nplurals=2; plural=(n != 1);");

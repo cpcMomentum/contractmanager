@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\ContractManager\Controller;
 
 use OCA\ContractManager\AppInfo\Application;
+use OCA\ContractManager\Service\AiExtractionException;
 use OCA\ContractManager\Service\AiExtractionService;
 use OCA\ContractManager\Service\PdfTextService;
 use OCA\ContractManager\Service\PermissionService;
@@ -94,6 +95,11 @@ class ExtractionController extends Controller {
 				['error' => $this->l->t('Es werden nur PDF-Dateien unterstützt')],
 				Http::STATUS_BAD_REQUEST
 			);
+		} catch (AiExtractionException $e) {
+			$this->logger->warning('Contract extraction failed at AI provider: ' . $e->reason . ' ' . mb_substr($e->getMessage(), 0, 500), [
+				'app' => Application::APP_ID,
+			]);
+			return new JSONResponse(['error' => $this->providerMessage($e)], Http::STATUS_BAD_GATEWAY);
 		} catch (\Exception $e) {
 			$this->logger->error('Contract extraction failed: ' . $e->getMessage(), [
 				'app' => Application::APP_ID,
@@ -116,5 +122,14 @@ class ExtractionController extends Controller {
 			'configured' => $this->settingsService->isAiConfigured(),
 			'provider' => $this->settingsService->getAiProvider(),
 		]);
+	}
+
+	private function providerMessage(AiExtractionException $e): string {
+		return match ($e->reason) {
+			AiExtractionException::MODEL_UNKNOWN => $this->l->t('Das KI-Modell „%s“ gibt es beim Anbieter nicht (mehr). Die Administration kann unter Verwaltung › KI-Vertragsanalyse ein aktuelles Modell eintragen.', [$e->model]),
+			AiExtractionException::REFUSED => $this->l->t('Die KI hat die Analyse dieses Dokuments abgelehnt. Bitte trag die Daten von Hand ein.'),
+			AiExtractionException::TRUNCATED => $this->l->t('Die Antwort der KI wurde abgeschnitten. Bitte trag die Daten von Hand ein.'),
+			default => $this->l->t('Der KI-Anbieter hat einen Fehler gemeldet: %s', [mb_substr($e->getMessage(), 0, 200)]),
+		};
 	}
 }
