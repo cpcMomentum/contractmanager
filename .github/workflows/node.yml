@@ -68,6 +68,10 @@ jobs:
       - name: Was-ist-neu-Schema
         run: npm run whatsnew:check
 
+      # Der MCP-Kern in lib/Mcp/Core kommt nur per nc-mcp-sync aus nc-app-tooling.
+      - name: MCP-Kern unveraendert
+        run: npm run mcp:check
+
       # Kalendertage duerfen nicht aus dem UTC-"jetzt" des Servers entstehen (#512)
       - name: Zeitzonen-Check
         run: npm run timezone:check
