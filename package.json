@@ -52,7 +52,7 @@
         "@vue/tsconfig": "^0.9.1",
         "eslint": "^8.57.0",
         "happy-dom": "^21.0.4",
-        "nc-app-tooling": "github:cpcMomentum/nc-app-tooling#4f5f06585c841d7aef19edc935f8a8e45a12457e",
+        "nc-app-tooling": "github:cpcMomentum/nc-app-tooling#v1.26.0",
         "sass": "^1.108.1",
         "typescript": "^5.7.2",
         "vite": "^7.3.8",
