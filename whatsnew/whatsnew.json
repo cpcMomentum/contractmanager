@@ -1,4 +1,22 @@
 {
+	"1.15.0": [
+		{
+			"title": {
+				"de": "Claude als Assistent für Verträge",
+				"en": "Claude as an assistant for contracts"
+			},
+			"text": {
+				"de": "Claude kann Verträge auflisten, Fristen nennen sowie Verträge anlegen und ändern, immer mit den Rechten der angemeldeten Person. Die Administration richtet den Zugang einmal ein.",
+				"en": "Claude can list contracts, name deadlines and create or change contracts, always with the rights of the signed-in person. An administrator sets up access once."
+			},
+			"icon": "star",
+			"where": {
+				"de": "Verwaltung › KI-Zugriff über MCP",
+				"en": "Administration › AI access through MCP"
+			},
+			"plus": true
+		}
+	],
 	"1.14.1": [],
 	"1.14.0": [
 		{

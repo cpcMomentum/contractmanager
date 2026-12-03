@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-03
+
+### Added
+- **KI-Zugriff über MCP (WerkPlus)**: Claude (claude.ai, Claude Desktop, Claude Code) kann VertragsWerk als Connector nutzen. Die Anmeldung läuft per OAuth über die App „OpenID Connect Provider“ als die jeweilige Person. Claude sieht und ändert nur, was diese Person auch in VertragsWerk sieht und ändern darf: Verträge auflisten und lesen, Kategorien, anstehende Fristen, Verträge anlegen und ändern, Kündigung eintragen. Löschen, Archivieren, Übertragen und Einstellungen bleiben der Oberfläche vorbehalten. Jede Änderung steht im Audit-Log. Einrichtung unter Verwaltung › KI-Zugriff über MCP, Anleitung im README (#539)
+
+### Fixed
+- **KI-Vertragsanalyse mit Claude**: Ohne eingetragenes Modell schlug die Analyse fehl, weil die Vorgabe auf einen ungültigen Modellnamen zeigte. Vorgabe ist jetzt `claude-sonnet-5-5`. Neuere Claude-Modelle werden korrekt ausgewertet. Unbekanntes Modell, Ablehnung oder abgeschnittene Antwort ergeben eine verständliche Meldung (#555)
+
+### Security
+- XML-Parser (fast-xml-parser) auf 5.12.1 aktualisiert (GHSA-7cfw-w2rf-f3jc)
+
+### Changed
+- Wartung: nc-app-tooling 1.26.0, cross-spawn 7.1.2
+
 ## [1.14.1] - 2026-12-02
 
 ### Security
@@ -578,7 +592,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - German date format (DD.MM.YYYY)
 - Structured cancellation period input
 
-[Unreleased]: https://github.com/cpcMomentum/contractmanager/compare/v1.14.1...HEAD
+[Unreleased]: https://github.com/cpcMomentum/contractmanager/compare/v1.15.0...HEAD
+[1.15.0]: https://github.com/cpcMomentum/contractmanager/compare/v1.14.1...v1.15.0
 [1.14.1]: https://github.com/cpcMomentum/contractmanager/compare/v1.14.0...v1.14.1
 [1.14.0]: https://github.com/cpcMomentum/contractmanager/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/cpcMomentum/contractmanager/compare/v1.12.0...v1.13.0
