@@ -27,7 +27,8 @@ class PdfTextServiceTest extends TestCase {
 		$file->method('getContent')->willReturn($content);
 		$file->method('getId')->willReturn($fileId);
 
-		$this->folder = $this->createStub(Folder::class);
+		// getUserFolder() returns IUserFolder on NC dev-master, which NC 32-34 lack
+		$this->folder = $this->createStub(interface_exists(\OCP\Files\IUserFolder::class) ? \OCP\Files\IUserFolder::class : Folder::class);
 		$this->folder->method('nodeExists')->willReturnCallback(static fn (string $p): bool => $p === '/Vertrag.pdf');
 		$this->folder->method('get')->willReturn($file);
 
