@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import defaultUrls from '../../tests/fixtures/ai-default-urls.json'
 import defaultModels from '../../tests/fixtures/ai-default-models.json'
-import { AI_DEFAULT_MODELS, AI_DEFAULT_URLS, isAiActive, urlAfterProviderSwitch } from './aiSettings'
+import { AI_DEFAULT_MODELS, AI_DEFAULT_URLS, aiStatusKind, isAiActive, normalizeAiSource, urlAfterProviderSwitch } from './aiSettings'
 
 describe('isAiActive (#151)', () => {
 	it('is inactive without a provider', () => {
@@ -71,5 +71,37 @@ describe('AI default URLs', () => {
 describe('AI default models', () => {
 	it('match the shared fixture', () => {
 		expect(AI_DEFAULT_MODELS).toEqual(defaultModels)
+	})
+})
+
+describe('Quelle Nextcloud-Assistent (#565)', () => {
+	it('normalisiert die Quelle, Standard ist eigene Eintragung', () => {
+		expect(normalizeAiSource(undefined)).toBe('own')
+		expect(normalizeAiSource('')).toBe('own')
+		expect(normalizeAiSource('quatsch')).toBe('own')
+		expect(normalizeAiSource('assistant')).toBe('assistant')
+		expect(normalizeAiSource('own')).toBe('own')
+	})
+
+	it('eigene Eintragung verhält sich wie bisher', () => {
+		expect(isAiActive({ aiSource: 'own', aiProvider: 'claude', aiApiKey: 'k' })).toBe(true)
+		expect(isAiActive({ aiProvider: 'claude', aiApiKey: 'k' })).toBe(true)
+		expect(isAiActive({ aiSource: 'own', aiProvider: 'claude', aiApiKey: '' })).toBe(false)
+	})
+
+	it('Assistent ist aktiv, wenn ein Text-Anbieter eingerichtet ist, unabhängig von den eigenen Feldern', () => {
+		expect(isAiActive({ aiSource: 'assistant', aiAssistant: { text: true, ocr: false } })).toBe(true)
+		expect(isAiActive({ aiSource: 'assistant', aiAssistant: { text: false, ocr: true } })).toBe(false)
+		expect(isAiActive({ aiSource: 'assistant' })).toBe(false)
+		expect(isAiActive({ aiSource: 'assistant', aiProvider: 'claude', aiApiKey: 'k' })).toBe(false)
+	})
+
+	it('Statustext nennt Quelle und fehlende Teile', () => {
+		expect(aiStatusKind({ aiSource: 'assistant', aiAssistant: { text: true, ocr: true } })).toBe('assistant-ready')
+		expect(aiStatusKind({ aiSource: 'assistant', aiAssistant: { text: true, ocr: false } })).toBe('assistant-ready')
+		expect(aiStatusKind({ aiSource: 'assistant', aiAssistant: { text: false, ocr: false } })).toBe('assistant-missing')
+		expect(aiStatusKind({ aiSource: 'own', aiProvider: 'claude', aiApiKey: 'k' })).toBe('own-active')
+		expect(aiStatusKind({ aiSource: 'own', aiProvider: 'claude', aiApiKey: '' })).toBe('own-no-key')
+		expect(aiStatusKind({ aiSource: 'own', aiProvider: '' })).toBe('own-disabled')
 	})
 })

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\ContractManager\Tests\Unit\Controller;
 
+use OCA\ContractManager\Ai\Core\AiClient;
 use OCA\ContractManager\Controller\SettingsController;
 use OCA\ContractManager\Service\AutoBackupService;
 use OCA\ContractManager\Service\PermissionService;
@@ -30,6 +31,7 @@ class SettingsControllerTest extends TestCase {
 	private IURLGenerator $urlGenerator;
 	private ISecureRandom $secureRandom;
 	private LoggerInterface $logger;
+	private AiClient $aiClient;
 	private SettingsController $controller;
 
 	protected function setUp(): void {
@@ -50,6 +52,8 @@ class SettingsControllerTest extends TestCase {
 		$this->urlGenerator = $this->createMock(IURLGenerator::class);
 		$this->secureRandom = $this->createMock(ISecureRandom::class);
 		$this->logger = $this->createMock(LoggerInterface::class);
+		$this->aiClient = $this->createMock(AiClient::class);
+		$this->aiClient->method('status')->willReturn(['source' => 'own', 'configured' => false, 'assistant' => ['text' => true, 'ocr' => false]]);
 		$this->controller = new SettingsController(
 			$this->request,
 			'admin',
@@ -62,6 +66,7 @@ class SettingsControllerTest extends TestCase {
 			$this->urlGenerator,
 			$this->secureRandom,
 			$this->logger,
+			$this->aiClient,
 		);
 	}
 
@@ -393,5 +398,42 @@ class SettingsControllerTest extends TestCase {
 		$response = $this->controller->updateAdmin(aiApiUrl: "  http://192.168.10.63:1234/v1 \n");
 
 		$this->assertSame(200, $response->getStatus());
+	}
+
+	public function testGetAdminReturnsSourceAndAssistantStatus(): void {
+		$this->settingsService->method('getAiSource')->willReturn('assistant');
+
+		$data = $this->controller->getAdmin()->getData();
+
+		$this->assertSame('assistant', $data['aiSource']);
+		$this->assertSame(['text' => true, 'ocr' => false], $data['aiAssistant']);
+	}
+
+	public function testUpdateAdminSavesSourceAndReturnsItWithAssistantStatus(): void {
+		$this->settingsService->expects($this->once())->method('setAiSource')->with('assistant')->willReturn(true);
+		$this->settingsService->method('getAiSource')->willReturn('assistant');
+
+		$response = $this->controller->updateAdmin(aiSource: 'assistant');
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame('assistant', $response->getData()['aiSource']);
+		$this->assertSame(['text' => true, 'ocr' => false], $response->getData()['aiAssistant']);
+	}
+
+	public function testUpdateAdminRejectsUnknownSourceWithoutSavingAnything(): void {
+		$this->settingsService->expects($this->never())->method('setAiSource');
+		$this->settingsService->expects($this->never())->method('setAiProvider');
+		$this->settingsService->expects($this->never())->method('setAiModel');
+
+		$response = $this->controller->updateAdmin(aiSource: 'magic', aiProvider: 'claude', aiModel: 'm');
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertArrayHasKey('error', $response->getData());
+	}
+
+	public function testUpdateAdminWithoutSourceLeavesItAlone(): void {
+		$this->settingsService->expects($this->never())->method('setAiSource');
+
+		$this->controller->updateAdmin(aiModel: 'm');
 	}
 }

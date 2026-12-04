@@ -575,7 +575,26 @@
 		"Das KI-Modell „%s“ gibt es beim Anbieter nicht (mehr). Die Administration kann unter Verwaltung › KI-Vertragsanalyse ein aktuelles Modell eintragen.": "Das KI-Modell „%s“ gibt es beim Anbieter nicht (mehr). Die Administration kann unter Verwaltung › KI-Vertragsanalyse ein aktuelles Modell eintragen.",
 		"Die KI hat die Analyse dieses Dokuments abgelehnt. Bitte trag die Daten von Hand ein.": "Die KI hat die Analyse dieses Dokuments abgelehnt. Bitte trag die Daten von Hand ein.",
 		"Die Antwort der KI wurde abgeschnitten. Bitte trag die Daten von Hand ein.": "Die Antwort der KI wurde abgeschnitten. Bitte trag die Daten von Hand ein.",
-		"Der KI-Anbieter hat einen Fehler gemeldet: %s": "Der KI-Anbieter hat einen Fehler gemeldet: %s"
+		"Der KI-Anbieter hat einen Fehler gemeldet: %s": "Der KI-Anbieter hat einen Fehler gemeldet: %s",
+		"Die Analyse läuft über den Nextcloud-Assistenten und kann etwas dauern.": "Die Analyse läuft über den Nextcloud-Assistenten und kann etwas dauern.",
+		"Die Analyse dauert zu lange. Bitte versuche es später noch einmal.": "Die Analyse dauert zu lange. Bitte versuche es später noch einmal.",
+		"Quelle der KI": "Quelle der KI",
+		"Die Analyse läuft über den Nextcloud-Assistenten. Den Anbieter richtest du in den Nextcloud-Verwaltungseinstellungen unter „Künstliche Intelligenz“ ein.": "Die Analyse läuft über den Nextcloud-Assistenten. Den Anbieter richtest du in den Nextcloud-Verwaltungseinstellungen unter „Künstliche Intelligenz“ ein.",
+		"Textanalyse: verfügbar": "Textanalyse: verfügbar",
+		"Textanalyse: nicht verfügbar": "Textanalyse: nicht verfügbar",
+		"Texterkennung für gescannte PDFs: verfügbar": "Texterkennung für gescannte PDFs: verfügbar",
+		"Texterkennung für gescannte PDFs: nicht verfügbar": "Texterkennung für gescannte PDFs: nicht verfügbar",
+		"Die gewählte Quelle wird gespeichert. Die eigenen Eintragungen bleiben erhalten.": "Die gewählte Quelle wird gespeichert. Die eigenen Eintragungen bleiben erhalten.",
+		"Eigene Eintragung": "Eigene Eintragung",
+		"Nextcloud-Assistent": "Nextcloud-Assistent",
+		"Aktiv – Analyse über den Nextcloud-Assistenten verfügbar": "Aktiv – Analyse über den Nextcloud-Assistenten verfügbar",
+		"Inaktiv – im Nextcloud-Assistenten ist kein Anbieter für Textanalyse eingerichtet": "Inaktiv – im Nextcloud-Assistenten ist kein Anbieter für Textanalyse eingerichtet",
+		"Die eingestellte KI-Quelle ist in VertragsWerk nicht erlaubt. Die Administration kann sie unter Verwaltung › KI-Vertragsanalyse ändern.": "Die eingestellte KI-Quelle ist in VertragsWerk nicht erlaubt. Die Administration kann sie unter Verwaltung › KI-Vertragsanalyse ändern.",
+		"Für gescannte Dokumente fehlt dem Nextcloud-Assistenten die Texterkennung. Die Administration kann einen Anbieter dafür einrichten, oder du trägst die Daten von Hand ein.": "Für gescannte Dokumente fehlt dem Nextcloud-Assistenten die Texterkennung. Die Administration kann einen Anbieter dafür einrichten, oder du trägst die Daten von Hand ein.",
+		"Die KI konnte das Dokument nicht auswerten. Bitte versuch es noch einmal oder trag die Daten von Hand ein.": "Die KI konnte das Dokument nicht auswerten. Bitte versuch es noch einmal oder trag die Daten von Hand ein.",
+		"Diese Erkennung gibt es nicht (mehr). Bitte starte sie noch einmal.": "Diese Erkennung gibt es nicht (mehr). Bitte starte sie noch einmal.",
+		"Die KI-Quelle ist ungültig.": "Die KI-Quelle ist ungültig.",
+		"Der Nextcloud-Assistent kann den Text gerade nicht verarbeiten. Die Administration muss in den Nextcloud-Verwaltungseinstellungen unter „Künstliche Intelligenz“ einen Anbieter für die Textverarbeitung einrichten.": "Der Nextcloud-Assistent kann den Text gerade nicht verarbeiten. Die Administration muss in den Nextcloud-Verwaltungseinstellungen unter „Künstliche Intelligenz“ einen Anbieter für die Textverarbeitung einrichten."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

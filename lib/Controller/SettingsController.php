@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OCA\ContractManager\Controller;
 
+use OCA\ContractManager\Ai\Core\AiClient;
+use OCA\ContractManager\Ai\Core\AiSettings;
 use OCA\ContractManager\AppInfo\Application;
 use OCA\ContractManager\Service\AutoBackupService;
 use OCA\ContractManager\Service\PermissionService;
@@ -33,6 +35,7 @@ class SettingsController extends Controller {
 		private IURLGenerator $urlGenerator,
 		private ISecureRandom $secureRandom,
 		private LoggerInterface $logger,
+		private AiClient $aiClient,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -270,6 +273,8 @@ class SettingsController extends Controller {
 			'customField1Enabled' => $this->settingsService->getCustomFieldEnabled(1),
 			'customField2Enabled' => $this->settingsService->getCustomFieldEnabled(2),
 			'customField3Enabled' => $this->settingsService->getCustomFieldEnabled(3),
+			'aiSource' => $this->settingsService->getAiSource(),
+			'aiAssistant' => $this->aiClient->status()['assistant'],
 			'aiProvider' => $this->settingsService->getAiProvider(),
 			'aiApiKey' => $this->settingsService->getAiApiKey() !== '' ? SettingsService::API_KEY_MASK : '',
 			'aiApiUrl' => $this->settingsService->getAiApiUrl(),
@@ -349,6 +354,7 @@ class SettingsController extends Controller {
 		?bool $customField1Enabled = null,
 		?bool $customField2Enabled = null,
 		?bool $customField3Enabled = null,
+		?string $aiSource = null,
 		?string $aiProvider = null,
 		?string $aiApiKey = null,
 		?string $aiApiUrl = null,
@@ -358,6 +364,10 @@ class SettingsController extends Controller {
 		$aiApiUrl = $aiApiUrl === null ? null : trim($aiApiUrl);
 		if ($aiApiUrl !== null && $aiApiUrl !== '' && !$this->settingsService->isValidAiApiUrl($aiApiUrl)) {
 			return new JSONResponse(['error' => $this->l->t('Die API-URL ist ungültig. Erwartet wird eine Adresse wie http://192.168.1.10:1234/v1 oder https://….')], 400);
+		}
+
+		if ($aiSource !== null && !in_array($aiSource, AiSettings::SOURCES, true)) {
+			return new JSONResponse(['error' => $this->l->t('Die KI-Quelle ist ungültig.')], 400);
 		}
 
 		if ($reminderDays1 !== null) {
@@ -390,6 +400,10 @@ class SettingsController extends Controller {
 
 		if ($customField3Enabled !== null) {
 			$this->settingsService->setCustomFieldEnabled(3, $customField3Enabled);
+		}
+
+		if ($aiSource !== null) {
+			$this->settingsService->setAiSource($aiSource);
 		}
 
 		if ($aiProvider !== null) {
@@ -425,6 +439,8 @@ class SettingsController extends Controller {
 			'customField1Enabled' => $this->settingsService->getCustomFieldEnabled(1),
 			'customField2Enabled' => $this->settingsService->getCustomFieldEnabled(2),
 			'customField3Enabled' => $this->settingsService->getCustomFieldEnabled(3),
+			'aiSource' => $this->settingsService->getAiSource(),
+			'aiAssistant' => $this->aiClient->status()['assistant'],
 			'aiProvider' => $this->settingsService->getAiProvider(),
 			'aiApiKey' => $this->settingsService->getAiApiKey() !== '' ? SettingsService::API_KEY_MASK : '',
 			'aiApiUrl' => $this->settingsService->getAiApiUrl(),

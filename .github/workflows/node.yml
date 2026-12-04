@@ -72,6 +72,10 @@ jobs:
       - name: MCP-Kern unveraendert
         run: npm run mcp:check
 
+      # Der KI-Kern in lib/Ai/Core kommt nur per nc-ai-sync aus nc-app-tooling.
+      - name: KI-Kern unveraendert
+        run: npm run ai:check
+
       # Kalendertage duerfen nicht aus dem UTC-"jetzt" des Servers entstehen (#512)
       - name: Zeitzonen-Check
         run: npm run timezone:check

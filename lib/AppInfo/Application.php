@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OCA\ContractManager\AppInfo;
 
+use OCA\ContractManager\Ai\Core\AiApp;
+use OCA\ContractManager\Ai\VertragsWerkAi;
 use OCA\ContractManager\Listener\UserDeletedListener;
 use OCA\ContractManager\Mcp\Core\McpApp;
 use OCA\ContractManager\Mcp\Core\OidcTokenValidator;
@@ -40,6 +42,7 @@ class Application extends App implements IBootstrap {
         $context->registerEventListener(UserDeletedEvent::class, UserDeletedListener::class);
         $context->registerNotifierService(Notifier::class);
         $context->registerSetupCheck(McpSetupCheck::class);
+        $context->registerServiceAlias(AiApp::class, VertragsWerkAi::class);
         $context->registerServiceAlias(McpApp::class, VertragsWerkMcp::class);
         $context->registerServiceAlias(ToolProvider::class, VertragsWerkTools::class);
         $context->registerServiceAlias(TokenValidator::class, OidcTokenValidator::class);

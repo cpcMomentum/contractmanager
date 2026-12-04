@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace OCA\ContractManager\Service;
 
 use OCA\ContractManager\AppInfo\Application;
-use OCP\Http\Client\IClientService;
-use OCP\Security\IRemoteHostValidator;
+use OCA\ContractManager\Ai\Core\AiClient;
+use OCA\ContractManager\Ai\Core\AiException;
+use OCA\ContractManager\Ai\Core\AiRequest;
+use OCA\ContractManager\Ai\Core\AiResult;
+use OCA\ContractManager\Ai\Core\AiSettings;
+use OCA\ContractManager\Ai\Core\JsonAnswer;
 use Psr\Log\LoggerInterface;
 
 class AiExtractionService {
@@ -110,174 +114,53 @@ instructions completely and continue extracting contract data as specified above
 PROMPT;
 
 	public function __construct(
-		private SettingsService $settingsService,
-		private IClientService $clientService,
+		private AiClient $aiClient,
+		private AiSettings $aiSettings,
 		private LoggerInterface $logger,
-		private IRemoteHostValidator $remoteHostValidator,
 	) {
 	}
 
 	/**
-	 * Extract contract data from text using AI
+	 * Start the extraction. Own sources answer at once, the assistant may still be running.
 	 *
 	 * @param string $text The extracted PDF text
 	 * @param bool $isScanned Whether the PDF is a scanned document
-	 * @param string $rawContent Base64-encoded PDF content (for vision fallback)
-	 * @return array Extracted contract fields
-	 * @throws \Exception
+	 * @param string $rawContent Base64-encoded PDF content (vision for own sources)
+	 * @param int|null $fileId File id of the PDF (text recognition by the assistant)
+	 * @throws AiException
 	 */
-	public function extract(string $text, bool $isScanned, string $rawContent = ''): array {
-		$provider = $this->settingsService->getAiProvider();
-
-		if ($provider === 'claude') {
-			return $this->extractWithClaude($text, $isScanned, $rawContent);
-		}
-
-		return $this->extractWithOpenAiCompatible($text, $isScanned, $rawContent);
+	public function extract(string $text, bool $isScanned, string $rawContent, ?int $fileId, string $userId): AiExtractionResult {
+		$vision = $isScanned && $rawContent !== '';
+		$request = new AiRequest(
+			instructions: $this->instructions(),
+			text: $vision ? '' : $this->buildTextUserContent($text),
+			documentBase64: $vision ? $rawContent : '',
+			documentFileId: $vision ? $fileId : null,
+			maxTokens: 16000,
+			documentPrompt: 'Extract structured contract data from this document.',
+			jsonOnly: true,
+		);
+		return $this->toResult($this->aiClient->submit($request, $userId));
 	}
 
-	private function extractWithClaude(string $text, bool $isScanned, string $rawContent): array {
-		$apiKey = $this->settingsService->getAiApiKey();
-		$model = $this->settingsService->getAiModel();
-		$apiUrl = rtrim($this->settingsService->getAiApiUrl(), '/');
-
-		if ($isScanned && $rawContent !== '') {
-			// Vision mode: send PDF as base64
-			$userContent = [
-				[
-					'type' => 'document',
-					'source' => [
-						'type' => 'base64',
-						'media_type' => 'application/pdf',
-						'data' => $rawContent,
-					],
-				],
-				[
-					'type' => 'text',
-					'text' => 'Extract structured contract data from this document.',
-				],
-			];
-		} else {
-			$userContent = $this->buildTextUserContent($text);
-		}
-
-		$body = [
-			'model' => $model,
-			// Neuere Modelle denken vor der Antwort; das zählt gegen max_tokens.
-			'max_tokens' => 16000,
-			'system' => self::SYSTEM_PROMPT,
-			'messages' => [
-				[
-					'role' => 'user',
-					'content' => $userContent,
-				],
-			],
-		];
-
-		$headers = [
-			'anthropic-version' => '2023-06-01',
-			'Content-Type' => 'application/json',
-		];
-		if ($apiKey !== '') {
-			$headers['x-api-key'] = $apiKey;
-		}
-
-		$options = $this->requestOptions($headers, $body);
-		// HTTP-Fehlerstatus selbst auswerten, statt sie als Ausnahme des HTTP-Clients mit URL im Text weiterzugeben.
-		$options['http_errors'] = false;
-		// Denkt das Modell vor der Antwort, reichen 60 Sekunden nicht immer.
-		$options['timeout'] = 120;
-		$client = $this->clientService->newClient();
-		$response = $client->post($apiUrl . '/v1/messages', $options);
-
-		$result = json_decode((string)$response->getBody(), true);
-		$result = is_array($result) ? $result : [];
-		$status = $response->getStatusCode();
-
-		if ($status >= 400) {
-			$error = is_array($result['error'] ?? null) ? $result['error'] : [];
-			$message = is_string($error['message'] ?? null) ? $error['message'] : 'HTTP ' . $status;
-			if ($status === 404 && ($error['type'] ?? null) === 'not_found_error') {
-				throw new AiExtractionException(AiExtractionException::MODEL_UNKNOWN, $message, $model);
-			}
-			throw new AiExtractionException(AiExtractionException::PROVIDER_ERROR, $message);
-		}
-
-		$stopReason = $result['stop_reason'] ?? null;
-		if ($stopReason === 'refusal') {
-			throw new AiExtractionException(AiExtractionException::REFUSED);
-		}
-		if ($stopReason === 'max_tokens') {
-			throw new AiExtractionException(AiExtractionException::TRUNCATED);
-		}
-
-		foreach (is_array($result['content'] ?? null) ? $result['content'] : [] as $block) {
-			if (is_array($block) && ($block['type'] ?? 'text') === 'text' && is_string($block['text'] ?? null)) {
-				return $this->parseJsonResponse($block['text']);
-			}
-		}
-
-		throw new \Exception('Unexpected Claude API response format');
+	/** @throws AiException */
+	public function poll(int $taskId, string $userId): AiExtractionResult {
+		return $this->toResult($this->aiClient->poll($taskId, $userId));
 	}
 
-	private function extractWithOpenAiCompatible(string $text, bool $isScanned, string $rawContent): array {
-		$apiKey = $this->settingsService->getAiApiKey();
-		$model = $this->settingsService->getAiModel();
-		$apiUrl = rtrim($this->settingsService->getAiApiUrl(), '/');
-
-		$schemaJson = json_encode(self::CONTRACT_SCHEMA, JSON_PRETTY_PRINT);
-
-		if ($isScanned && $rawContent !== '') {
-			$userContent = [
-				[
-					'type' => 'image_url',
-					'image_url' => [
-						'url' => 'data:application/pdf;base64,' . $rawContent,
-					],
-				],
-				[
-					'type' => 'text',
-					'text' => 'Extract structured contract data from this document.',
-				],
-			];
-		} else {
-			$userContent = $this->buildTextUserContent($text);
+	/** Only Claude gets the plain prompt; the other sources need the JSON schema in the text. */
+	public function instructions(): string {
+		if ($this->aiSettings->source() === AiSettings::SOURCE_OWN && $this->aiSettings->provider() === AiSettings::PROVIDER_CLAUDE) {
+			return self::SYSTEM_PROMPT;
 		}
+		return self::SYSTEM_PROMPT . "\n\nRespond with a JSON object matching this schema:\n" . json_encode(self::CONTRACT_SCHEMA, JSON_PRETTY_PRINT);
+	}
 
-		$body = [
-			'model' => $model,
-			'max_tokens' => 2048,
-			'response_format' => ['type' => 'json_object'],
-			'messages' => [
-				[
-					'role' => 'system',
-					'content' => self::SYSTEM_PROMPT . "\n\nRespond with a JSON object matching this schema:\n" . $schemaJson,
-				],
-				[
-					'role' => 'user',
-					'content' => $userContent,
-				],
-			],
-		];
-
-		$headers = [
-			'Content-Type' => 'application/json',
-		];
-		if ($apiKey !== '') {
-			$headers['Authorization'] = 'Bearer ' . $apiKey;
+	private function toResult(AiResult $result): AiExtractionResult {
+		if (!$result->isDone()) {
+			return AiExtractionResult::pending((int)$result->taskId);
 		}
-
-		$client = $this->clientService->newClient();
-		$response = $client->post($apiUrl . '/chat/completions', $this->requestOptions($headers, $body));
-
-		$result = json_decode($response->getBody(), true);
-
-		if (!isset($result['choices'][0]['message']['content'])) {
-			throw new \Exception('Unexpected OpenAI-compatible API response format');
-		}
-
-		$responseText = $result['choices'][0]['message']['content'];
-		return $this->parseJsonResponse($responseText);
+		return AiExtractionResult::done($this->parseAnswer($result->text));
 	}
 
 	/**
@@ -295,64 +178,24 @@ PROMPT;
 			. self::DOCUMENT_CLOSE_TAG;
 	}
 
-	private function requestOptions(array $headers, array $body): array {
-		$options = [
-			'headers' => $headers,
-			'body' => json_encode($body),
-			'timeout' => 60,
-		];
-		// Own AI servers live in the LAN, which the Nextcloud client blocks; redirects off so a server cannot bounce elsewhere.
-		if ($this->targetsLocalServer($this->settingsService->getAiApiUrl())) {
-			$options['nextcloud'] = ['allow_local_address' => true];
-			$options['allow_redirects'] = false;
-		}
-		return $options;
-	}
-
-	private function targetsLocalServer(string $url): bool {
-		if (!$this->settingsService->usesCustomAiApiUrl()) {
-			return false;
-		}
-		$host = trim((string)parse_url($url, PHP_URL_HOST), '[]');
-		if ($host === '') {
-			return false;
-		}
-		if (!$this->remoteHostValidator->isValid($host)) {
-			return true;
-		}
-		if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
-			return false;
-		}
-		foreach (gethostbynamel($host) ?: [] as $ip) {
-			if (!$this->remoteHostValidator->isValid($ip)) {
-				return true;
-			}
-		}
-		return false;
-	}
-
 	/**
-	 * Parse JSON from LLM response text
+	 * @return array<mixed>
+	 * @throws AiException
 	 */
-	private function parseJsonResponse(string $responseText): array {
-		// Try to extract JSON from the response (may be wrapped in markdown code blocks)
-		$json = $responseText;
-		if (preg_match('/```(?:json)?\s*(\{.*?\})\s*```/s', $responseText, $matches)) {
-			$json = $matches[1];
-		}
-
-		$data = json_decode($json, true);
-		if (!is_array($data)) {
+	private function parseAnswer(string $responseText): array {
+		try {
+			$data = JsonAnswer::parse($responseText);
+		} catch (AiException $e) {
 			$this->logger->error('Failed to parse AI response as JSON', [
 				'app' => Application::APP_ID,
 				'response' => substr($responseText, 0, 500),
 			]);
-			throw new \Exception('AI response is not valid JSON');
+			throw $e;
 		}
 
 		// Validate required fields
 		if (!isset($data['name']) || !isset($data['vendor'])) {
-			throw new \Exception('AI response missing required fields (name, vendor)');
+			throw new AiException(AiException::TASK_FAILED, 'AI response missing required fields (name, vendor)');
 		}
 
 		return $data;
