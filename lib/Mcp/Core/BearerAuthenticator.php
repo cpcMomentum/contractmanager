@@ -15,8 +15,11 @@ use OCP\AppFramework\Http;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use OCP\IRequest;
 use OCP\IURLGenerator;
 use OCP\IUserManager;
+use OCP\Security\Bruteforce\IThrottler;
+use OCP\Security\Bruteforce\MaxDelayReached;
 use Psr\Log\LoggerInterface;
 
 /** Gültig entscheidet `oidc`; hier kommt hinzu, ob das Token für diesen Endpunkt und einen zugelassenen Client ist. */
@@ -39,6 +42,9 @@ class BearerAuthenticator {
 		private ITimeFactory $time,
 		ICacheFactory $cacheFactory,
 		private LoggerInterface $logger,
+		private McpKeyStore $keys,
+		private IRequest $request,
+		private IThrottler $throttler,
 	) {
 		$this->failures = $cacheFactory->createDistributed($app->appId() . '_mcp_authfail');
 	}
@@ -56,6 +62,10 @@ class BearerAuthenticator {
 		}
 		$token = $match[1];
 
+		if ($this->app instanceof McpCredentials && $this->keys->isKey($token)) {
+			return $this->finish($this->authenticateKey($token));
+		}
+
 		// Was nie für uns ausgestellt sein kann, kostet weder einen oidc-Aufruf noch einen Fehlversuch.
 		$claims = $this->accessTokenClaims($token);
 		$clientId = $claims === null ? null : $this->boundClientId($claims);
@@ -64,18 +74,68 @@ class BearerAuthenticator {
 		}
 
 		$failureKey = hash('sha256', $token);
-		if ((int)$this->failures->get($failureKey) >= self::MAX_FAILURES) {
+		if ($this->tooManyFailures($failureKey)) {
 			$this->rejected('zu viele Fehlversuche', $clientId);
 			throw new McpAuthException(Http::STATUS_TOO_MANY_REQUESTS);
 		}
 
 		$userId = $this->validator->userIdFor($token);
 		if ($userId === null || ($claims['sub'] ?? null) !== $userId) {
-			$this->failures->set($failureKey, (int)$this->failures->get($failureKey) + 1, self::FAILURE_WINDOW);
+			$this->countFailure($failureKey);
 			$this->rejected('Token ungueltig oder fremd', $clientId);
 			throw new McpAuthException(Http::STATUS_UNAUTHORIZED, $this->challenge('invalid_token'));
 		}
 
+		$this->checkAccount($userId, $clientId);
+
+		return $this->finish(new AuthenticatedCaller($userId, $clientId));
+	}
+
+	/**
+	 * @throws McpAuthException
+	 */
+	private function authenticateKey(#[\SensitiveParameter] string $token): AuthenticatedCaller {
+		// Geraten wird über die Brute-Force-Bremse von Nextcloud je Adresse gebremst.
+		$action = $this->app->appId() . '_mcp_key';
+		$address = $this->request->getRemoteAddress();
+		try {
+			$this->throttler->sleepDelayOrThrowOnMax($address, $action);
+		} catch (MaxDelayReached) {
+			$this->rejected('zu viele Fehlversuche', 'key');
+			throw new McpAuthException(Http::STATUS_TOO_MANY_REQUESTS);
+		}
+
+		$key = $this->keys->resolve($token);
+		if ($key === null) {
+			$this->throttler->registerAttempt($action, $address);
+			$this->rejected('Schluessel ungueltig', 'key');
+			throw new McpAuthException(Http::STATUS_UNAUTHORIZED, $this->challenge('invalid_token'));
+		}
+
+		$clientId = AuthenticatedCaller::keyClientId($key->keyId);
+		if ($key->expired) {
+			// Ein echter, abgelaufener Schlüssel ist kein Ratversuch und zählt nicht für die Bremse.
+			$this->rejected('Schluessel abgelaufen', $clientId, $key->userId);
+			throw new McpAuthException(Http::STATUS_UNAUTHORIZED, $this->challenge('invalid_token'));
+		}
+
+		$this->checkAccount($key->userId, $clientId);
+
+		return new AuthenticatedCaller($key->userId, $clientId, AuthenticatedCaller::VIA_KEY, $key->readOnly, $key->keyId);
+	}
+
+	private function tooManyFailures(string $failureKey): bool {
+		return (int)$this->failures->get($failureKey) >= self::MAX_FAILURES;
+	}
+
+	private function countFailure(string $failureKey): void {
+		$this->failures->set($failureKey, (int)$this->failures->get($failureKey) + 1, self::FAILURE_WINDOW);
+	}
+
+	/**
+	 * @throws McpAuthException
+	 */
+	private function checkAccount(string $userId, string $clientId): void {
 		// Für eine #[PublicPage] prüft Nextcloud die Gruppenfreigabe der App nicht, also hier wie im Browser.
 		$user = $this->users->get($userId);
 		if ($user === null || !$user->isEnabled() || !$this->appManager->isEnabledForUser($this->app->appId(), $user)) {
@@ -88,8 +148,23 @@ class BearerAuthenticator {
 			$this->rejected($refusal, $clientId, $userId);
 			throw new McpAuthException(Http::STATUS_FORBIDDEN);
 		}
+	}
 
-		return new AuthenticatedCaller($userId, $clientId);
+	/**
+	 * @throws McpAuthException
+	 */
+	private function finish(AuthenticatedCaller $caller): AuthenticatedCaller {
+		// Sperre und „zuletzt benutzt“ nur, wenn die App McpCredentials mitbringt.
+		if ($this->app instanceof McpCredentials) {
+			$blocked = $this->keys->blockedReason($caller);
+			if ($blocked !== null) {
+				$this->rejected($blocked, $caller->clientId, $caller->userId);
+				throw new McpAuthException(Http::STATUS_FORBIDDEN);
+			}
+			$this->keys->used($caller);
+		}
+
+		return $caller;
 	}
 
 	public function protectedResourceMetadataUrl(): string {

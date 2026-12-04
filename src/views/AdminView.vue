@@ -271,6 +271,38 @@
 					</p>
 
 					<div class="settings-item">
+						<label class="settings-label">{{ t('contractmanager', 'Quelle der KI') }}</label>
+						<NcSelect v-model="adminSettings.aiSource"
+							:options="aiSourceOptions"
+							label="label"
+							track-by="value"
+							:reduce="option => option.value"
+							:clearable="false"
+							class="settings-input" />
+						<p class="ai-status" :class="aiActive ? 'ai-status--active' : 'ai-status--inactive'">
+							{{ aiStatusText }}
+						</p>
+					</div>
+
+					<div v-if="adminSettings.aiSource === 'assistant'" class="settings-item">
+						<p class="settings-description">
+							{{ t('contractmanager', 'Die Analyse läuft über den Nextcloud-Assistenten. Den Anbieter richtest du in den Nextcloud-Verwaltungseinstellungen unter „Künstliche Intelligenz“ ein.') }}
+						</p>
+						<ul class="ai-assistant-status">
+							<li :class="aiAssistantText ? 'ai-status--active' : 'ai-status--inactive'">
+								{{ aiAssistantText
+									? t('contractmanager', 'Textanalyse: verfügbar')
+									: t('contractmanager', 'Textanalyse: nicht verfügbar') }}
+							</li>
+							<li :class="aiAssistantOcr ? 'ai-status--active' : 'ai-status--inactive'">
+								{{ aiAssistantOcr
+									? t('contractmanager', 'Texterkennung für gescannte PDFs: verfügbar')
+									: t('contractmanager', 'Texterkennung für gescannte PDFs: nicht verfügbar') }}
+							</li>
+						</ul>
+					</div>
+
+					<div v-if="adminSettings.aiSource !== 'assistant'" class="settings-item">
 						<label class="settings-label">{{ t('contractmanager', 'KI-Provider') }}</label>
 						<NcSelect v-model="adminSettings.aiProvider"
 							:options="aiProviderOptions"
@@ -280,16 +312,9 @@
 							:reduce="option => option.value"
 							:clearable="true"
 							class="settings-input" />
-						<p class="ai-status" :class="aiActive ? 'ai-status--active' : 'ai-status--inactive'">
-							{{ aiActive
-								? t('contractmanager', 'Aktiv – Analyse verfügbar')
-								: (adminSettings.aiProvider
-									? t('contractmanager', 'Inaktiv – kein API-Key gespeichert')
-									: t('contractmanager', 'Deaktiviert – kein Provider gewählt')) }}
-						</p>
 					</div>
 
-					<template v-if="adminSettings.aiProvider">
+					<template v-if="adminSettings.aiSource !== 'assistant' && adminSettings.aiProvider">
 						<div class="settings-item">
 							<label class="settings-label">{{ t('contractmanager', 'API Key') }}</label>
 							<NcTextField v-model="adminSettings.aiApiKey"
@@ -324,7 +349,9 @@
 							{{ t('contractmanager', 'KI-Einstellungen speichern') }}
 						</NcButton>
 						<p class="settings-description settings-description--hint">
-							{{ t('contractmanager', 'Provider, API-Key, URL und Modell werden zusammen gespeichert.') }}
+							{{ adminSettings.aiSource === 'assistant'
+								? t('contractmanager', 'Die gewählte Quelle wird gespeichert. Die eigenen Eintragungen bleiben erhalten.')
+								: t('contractmanager', 'Provider, API-Key, URL und Modell werden zusammen gespeichert.') }}
 						</p>
 					</div>
 				</div>
@@ -458,7 +485,7 @@ import SettingsService from '../services/SettingsService'
 import ContractService from '../services/ContractService'
 import McpSettings from '../components/McpSettings.vue'
 import WerkPlusSettings from '../components/WerkPlusSettings.vue'
-import { AI_DEFAULT_MODELS, AI_DEFAULT_URLS, isAiActive, urlAfterProviderSwitch } from '../utils/aiSettings'
+import { AI_DEFAULT_MODELS, AI_DEFAULT_URLS, aiStatusKind, isAiActive, normalizeAiSource, urlAfterProviderSwitch } from '../utils/aiSettings'
 import { resolveCustomFieldEnabled, customFieldEnabledKey } from '../utils/customFields'
 
 // App-weite Verwaltung, nur fuer Nextcloud-Admins (App.vue blendet den Punkt sonst aus).
@@ -499,6 +526,8 @@ export default {
 				customField1Enabled: false,
 				customField2Enabled: false,
 				customField3Enabled: false,
+				aiSource: 'own',
+				aiAssistant: { text: false, ocr: false },
 				aiProvider: '',
 				aiApiKey: '',
 				aiApiUrl: '',
@@ -581,6 +610,32 @@ export default {
 		},
 		aiActive() {
 			return isAiActive(this.adminSettings)
+		},
+		aiSourceOptions() {
+			return [
+				{ value: 'own', label: t('contractmanager', 'Eigene Eintragung') },
+				{ value: 'assistant', label: t('contractmanager', 'Nextcloud-Assistent') },
+			]
+		},
+		aiAssistantText() {
+			return this.adminSettings.aiAssistant?.text === true
+		},
+		aiAssistantOcr() {
+			return this.adminSettings.aiAssistant?.ocr === true
+		},
+		aiStatusText() {
+			switch (aiStatusKind(this.adminSettings)) {
+			case 'assistant-ready':
+				return t('contractmanager', 'Aktiv – Analyse über den Nextcloud-Assistenten verfügbar')
+			case 'assistant-missing':
+				return t('contractmanager', 'Inaktiv – im Nextcloud-Assistenten ist kein Anbieter für Textanalyse eingerichtet')
+			case 'own-active':
+				return t('contractmanager', 'Aktiv – Analyse verfügbar')
+			case 'own-no-key':
+				return t('contractmanager', 'Inaktiv – kein API-Key gespeichert')
+			default:
+				return t('contractmanager', 'Deaktiviert – kein Provider gewählt')
+			}
 		},
 		canTransfer() {
 			return !!this.transferFrom && !!this.transferTo
@@ -671,6 +726,8 @@ export default {
 					customField1Enabled: resolveCustomFieldEnabled(settings, 1),
 					customField2Enabled: resolveCustomFieldEnabled(settings, 2),
 					customField3Enabled: resolveCustomFieldEnabled(settings, 3),
+					aiSource: normalizeAiSource(settings.aiSource),
+					aiAssistant: { text: settings.aiAssistant?.text === true, ocr: settings.aiAssistant?.ocr === true },
 					aiProvider: settings.aiProvider || '',
 					aiApiKey: settings.aiApiKey || '',
 					aiApiUrl: settings.aiApiUrl || '',
@@ -819,11 +876,16 @@ export default {
 			this.savingAi = true
 			try {
 				const result = await SettingsService.updateAdminSettings({
+					aiSource: normalizeAiSource(this.adminSettings.aiSource),
 					aiProvider: this.adminSettings.aiProvider || '',
 					aiApiKey: this.adminSettings.aiApiKey,
 					aiApiUrl: this.adminSettings.aiApiUrl,
 					aiModel: this.adminSettings.aiModel,
 				})
+				this.adminSettings.aiSource = normalizeAiSource(result.aiSource)
+				if (result.aiAssistant) {
+					this.adminSettings.aiAssistant = { text: result.aiAssistant.text === true, ocr: result.aiAssistant.ocr === true }
+				}
 				this.adminSettings.aiProvider = result.aiProvider || ''
 				this.adminSettings.aiApiKey = result.aiApiKey || ''
 				this.adminSettings.aiApiUrl = result.aiApiUrl || ''

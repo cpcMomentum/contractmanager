@@ -93,7 +93,7 @@ class JsonRpcDispatcher {
 		$response = match ($method) {
 			'server/discover' => McpResponse::result($id, $this->discover()),
 			'ping' => McpResponse::result($id, []),
-			'tools/list' => McpResponse::result($id, ['tools' => $this->toolList()]),
+			'tools/list' => McpResponse::result($id, ['tools' => $this->toolList($caller)]),
 			'tools/call' => $this->callTool($id, $params, $caller),
 			default => McpResponse::error($modern ? 404 : 200, $id, self::METHOD_NOT_FOUND, 'Method not found: ' . $method),
 		};
@@ -180,14 +180,23 @@ class JsonRpcDispatcher {
 	/**
 	 * @return list<array<string, mixed>>
 	 */
-	private function toolList(): array {
+	private function toolList(AuthenticatedCaller $caller): array {
+		$tools = array_values(array_filter(
+			$this->tools->all(),
+			static fn (Tool $tool): bool => !$caller->readOnly || self::isReadOnly($tool),
+		));
+
 		return array_map(static fn (Tool $tool): array => [
 			'name' => $tool->name(),
 			'title' => $tool->title(),
 			'description' => $tool->description(),
 			'inputSchema' => self::schemaForWire($tool->inputSchema()),
 			'annotations' => $tool->annotations() + ['title' => $tool->title()],
-		], $this->tools->all());
+		], $tools);
+	}
+
+	private static function isReadOnly(Tool $tool): bool {
+		return ($tool->annotations()['readOnlyHint'] ?? false) === true;
 	}
 
 	/**
@@ -201,6 +210,10 @@ class JsonRpcDispatcher {
 		$arguments = $params['arguments'] ?? [];
 		if (!is_array($arguments) || ($arguments !== [] && array_is_list($arguments))) {
 			return McpResponse::error(200, $id, self::INVALID_PARAMS, 'params.arguments must be an object.');
+		}
+
+		if ($caller->readOnly && !self::isReadOnly($tool)) {
+			return McpResponse::result($id, ToolResult::error('This key is read-only. Ask the user to create a key with write access in the app settings.')->toArray());
 		}
 
 		if (!$this->rateLimiter->allowRead($caller)) {

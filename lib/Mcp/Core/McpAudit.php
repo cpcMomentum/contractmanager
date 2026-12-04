@@ -34,4 +34,16 @@ class McpAudit {
 			],
 		));
 	}
+
+	/** Für Handlungen ohne Aufrufer über MCP (Schlüssel verwalten, Zugriffe sperren); nur Kennungen als $subject, etwa `key 12`. */
+	public function recordAdmin(string $actor, string $action, string $subject): void {
+		$this->events->dispatchTyped(new CriticalActionPerformedEvent(
+			str_replace('%', '%%', $this->app->displayName()) . ' MCP: %s by %s on %s',
+			[
+				'action' => $action,
+				'actor' => $actor,
+				'subject' => $subject,
+			],
+		));
+	}
 }

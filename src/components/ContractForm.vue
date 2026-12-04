@@ -64,7 +64,9 @@
 							</template>
 							{{ extracting ? t('contractmanager', 'Analysiere...') : t('contractmanager', 'Dokument analysieren') }}
 						</NcButton>
-						<span class="ai-hint">{{ t('contractmanager', 'PDF-Vertrag analysieren und Felder automatisch ausfüllen') }}</span>
+						<span class="ai-hint">{{ extracting && aiSource === 'assistant'
+							? t('contractmanager', 'Die Analyse läuft über den Nextcloud-Assistenten und kann etwas dauern.')
+							: t('contractmanager', 'PDF-Vertrag analysieren und Felder automatisch ausfüllen') }}</span>
 					</div>
 					<p v-if="extractionNotes" class="extraction-notes">
 						{{ extractionNotes }}
@@ -585,6 +587,7 @@
 </template>
 
 <script>
+import { markRaw } from 'vue'
 import NcModal from '@nextcloud/vue/components/NcModal'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
@@ -661,6 +664,8 @@ export default {
 		return {
 			form: this.getInitialForm(),
 			aiAvailable: false,
+			aiSource: 'own',
+			extractionAbort: null,
 			extracting: false,
 			extractionNotes: null,
 			showUrlInput: false,
@@ -916,6 +921,11 @@ export default {
 	},
 	watch: {
 		show(newVal) {
+			if (!newVal) {
+				this.extractionAbort?.abort()
+				this.extractionAbort = null
+				this.extracting = false
+			}
 			if (newVal) {
 				this.form = this.getInitialForm()
 				this.responsibleInitialLoaded = false
@@ -942,10 +952,14 @@ export default {
 			this.form.reminderEnabled = reminderEnabledForEndDate(this.form.reminderEnabled, newVal)
 		},
 	},
+	beforeUnmount() {
+		this.extractionAbort?.abort()
+	},
 	async created() {
 		try {
 			const status = await ExtractionService.getStatus()
 			this.aiAvailable = status.configured
+			this.aiSource = status.source || 'own'
 		} catch (e) {
 			this.aiAvailable = false
 		}
@@ -1295,6 +1309,7 @@ export default {
 			this.showUrlInput = false
 		},
 		async analyzeDocument() {
+			let controller = null
 			try {
 				const picker = getFilePickerBuilder(t('contractmanager', 'PDF-Vertrag auswählen'))
 					.setMultiSelect(false)
@@ -1302,12 +1317,15 @@ export default {
 					.setMimeTypeFilter(['application/pdf'])
 					.build()
 				const path = await picker.pick()
-				if (!path) return
+				if (!path || !this.show) return
 
 				this.extracting = true
 				this.extractionNotes = null
 
-				const result = await ExtractionService.extractFromPdf(path)
+				controller = markRaw(new AbortController())
+				this.extractionAbort = controller
+				const result = await ExtractionService.extractFromPdf(path, controller.signal)
+				if (controller.signal.aborted) return
 
 				if (result.success && result.data) {
 					this.applyExtractedData(result.data)
@@ -1328,11 +1346,16 @@ export default {
 					showError(result.error || t('contractmanager', 'Analyse fehlgeschlagen'))
 				}
 			} catch (e) {
+				// Form closed while waiting: nothing to show.
+				if (e?.name === 'AbortError') return
 				console.error('Document analysis failed:', e)
 				const message = e.response?.data?.error || t('contractmanager', 'Analyse fehlgeschlagen')
 				showError(message)
 			} finally {
-				this.extracting = false
+				if (controller && this.extractionAbort === controller) {
+					this.extractionAbort = null
+					this.extracting = false
+				}
 			}
 		},
 		applyExtractedData(data) {

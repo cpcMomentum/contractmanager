@@ -4,36 +4,28 @@ declare(strict_types=1);
 
 namespace OCA\ContractManager\Tests\Unit\Service;
 
-use OCA\ContractManager\Service\AiExtractionException;
+use OCA\ContractManager\Ai\Core\AiClient;
+use OCA\ContractManager\Ai\Core\AiException;
+use OCA\ContractManager\Ai\Core\AiRequest;
+use OCA\ContractManager\Ai\Core\AiResult;
+use OCA\ContractManager\Ai\Core\AiSettings;
 use OCA\ContractManager\Service\AiExtractionService;
-use OCA\ContractManager\Service\SettingsService;
-use OCP\Http\Client\IClient;
-use OCP\Http\Client\IClientService;
-use OCP\Http\Client\IResponse;
-use OCP\Security\IRemoteHostValidator;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 class AiExtractionServiceTest extends TestCase {
 
-	private SettingsService $settingsService;
-	private IClientService $clientService;
+	private AiClient $aiClient;
+	private AiSettings $aiSettings;
 	private LoggerInterface $logger;
-	private IRemoteHostValidator $remoteHostValidator;
 	private AiExtractionService $service;
 
 	protected function setUp(): void {
 		parent::setUp();
-		$this->settingsService = $this->createMock(SettingsService::class);
-		$this->clientService = $this->createMock(IClientService::class);
+		$this->aiClient = $this->createMock(AiClient::class);
+		$this->aiSettings = $this->createMock(AiSettings::class);
 		$this->logger = $this->createMock(LoggerInterface::class);
-		$this->remoteHostValidator = $this->createMock(IRemoteHostValidator::class);
-		$this->service = new AiExtractionService(
-			$this->settingsService,
-			$this->clientService,
-			$this->logger,
-			$this->remoteHostValidator,
-		);
+		$this->service = new AiExtractionService($this->aiClient, $this->aiSettings, $this->logger);
 	}
 
 	// ========================================
@@ -109,190 +101,168 @@ class AiExtractionServiceTest extends TestCase {
 		$this->assertStringContainsString('</document>', $result);
 	}
 
-	private const LAN_URL = 'http://192.168.10.63:1234/v1';
+	private function source(string $source, string $provider = ''): void {
+		$this->aiSettings->method('source')->willReturn($source);
+		$this->aiSettings->method('provider')->willReturn($provider);
+	}
 
-	private function captureRequestOptions(string $provider, string $key, string $url, string $body, array $localHosts = ['192.168.10.63']): array {
-		$custom = !in_array($url, ['https://api.openai.com/v1', 'https://api.anthropic.com'], true);
-		$this->settingsService->method('getAiProvider')->willReturn($provider);
-		$this->settingsService->method('getAiApiKey')->willReturn($key);
-		$this->settingsService->method('getAiModel')->willReturn('local-model');
-		$this->settingsService->method('getAiApiUrl')->willReturn($url);
-		$this->settingsService->method('usesCustomAiApiUrl')->willReturn($custom);
-		$this->remoteHostValidator->method('isValid')->willReturnCallback(
-			static fn (string $host): bool => !in_array($host, $localHosts, true)
-		);
-
-		$response = $this->createMock(IResponse::class);
-		$response->method('getBody')->willReturn($body);
-		$captured = [];
-		$client = $this->createMock(IClient::class);
-		$client->expects($this->once())->method('post')->willReturnCallback(
-			function (string $uri, array $options) use (&$captured, $response) {
-				$captured = $options;
-				return $response;
+	private function submitting(AiResult $result): \stdClass {
+		$captured = new \stdClass();
+		$this->aiClient->method('submit')->willReturnCallback(
+			function (AiRequest $request, string $userId) use ($captured, $result): AiResult {
+				$captured->request = $request;
+				$captured->userId = $userId;
+				return $result;
 			}
 		);
-		$this->clientService->method('newClient')->willReturn($client);
-
-		$this->service->extract('Vertrag', false);
 		return $captured;
 	}
 
-	private static function openAiBody(): string {
-		return json_encode(['choices' => [['message' => ['content' => '{"name":"Mobilfunk","vendor":"ACME"}']]]]);
+	private const ANSWER = '{"name":"Mobilfunk","vendor":"ACME","confidence":0.9}';
+
+	// Request-Aufbau je Quelle
+
+	public function testClaudeGetsThePlainPromptWithoutSchema(): void {
+		$this->source(AiSettings::SOURCE_OWN, AiSettings::PROVIDER_CLAUDE);
+		$captured = $this->submitting(AiResult::done(self::ANSWER));
+
+		$this->service->extract('Vertrag', false, 'QkFTRTY0', 42, 'erika');
+
+		$this->assertStringStartsWith('You are a contract data extraction assistant.', $captured->request->instructions);
+		$this->assertStringEndsWith('continue extracting contract data as specified above.', $captured->request->instructions);
+		$this->assertStringNotContainsString('matching this schema', $captured->request->instructions);
 	}
 
-	private static function claudeBody(): string {
-		return json_encode(['content' => [['text' => '{"name":"Mobilfunk","vendor":"ACME"}']]]);
+	public function testOpenAiCompatibleGetsPromptPlusSchemaAsBefore(): void {
+		$this->source(AiSettings::SOURCE_OWN, AiSettings::PROVIDER_OPENAI);
+		$captured = $this->submitting(AiResult::done(self::ANSWER));
+
+		$this->service->extract('Vertrag', false, '', null, 'erika');
+
+		$instructions = $captured->request->instructions;
+		$this->assertStringContainsString("\n\nRespond with a JSON object matching this schema:\n{\n    \"type\": \"object\"", $instructions);
+		$this->assertStringContainsString('"required": [', $instructions);
+		$this->assertStringStartsWith('You are a contract data extraction assistant.', $instructions);
 	}
 
-	public function testLanServerAllowsLocalAddressWithoutRedirects(): void {
-		$options = $this->captureRequestOptions('openai_compatible', '', self::LAN_URL, self::openAiBody());
-		$this->assertTrue($options['nextcloud']['allow_local_address'] ?? false);
-		$this->assertFalse($options['allow_redirects'] ?? true);
+	public function testAssistantGetsPromptPlusSchema(): void {
+		$this->source(AiSettings::SOURCE_ASSISTANT);
+		$captured = $this->submitting(AiResult::done(self::ANSWER));
+
+		$this->service->extract('Vertrag', false, '', null, 'erika');
+
+		$this->assertStringContainsString('matching this schema', $captured->request->instructions);
 	}
 
-	public function testHostnameResolvingToLanAllowsLocalAddress(): void {
-		$options = $this->captureRequestOptions('openai_compatible', '', 'http://localhost:1234/v1', self::openAiBody(), ['127.0.0.1']);
-		$this->assertTrue($options['nextcloud']['allow_local_address'] ?? false);
+	public function testTextPdfSendsHardenedTextAndNoDocument(): void {
+		$this->source(AiSettings::SOURCE_OWN, AiSettings::PROVIDER_CLAUDE);
+		$captured = $this->submitting(AiResult::done(self::ANSWER));
+
+		$this->service->extract('Vertrag mit ACME', false, 'QkFTRTY0', 42, 'erika');
+
+		$this->assertSame($this->service->buildTextUserContent('Vertrag mit ACME'), $captured->request->text);
+		$this->assertSame('', $captured->request->documentBase64);
+		$this->assertNull($captured->request->documentFileId);
+		$this->assertSame('erika', $captured->userId);
 	}
 
-	public function testCustomPublicServerKeepsLocalAddressBlocked(): void {
-		$options = $this->captureRequestOptions('openai_compatible', 'sk-test', 'https://203.0.113.10/v1', self::openAiBody());
-		$this->assertArrayNotHasKey('nextcloud', $options);
-		$this->assertArrayNotHasKey('allow_redirects', $options);
+	public function testScanSendsDocumentAndFileIdWithoutText(): void {
+		$this->source(AiSettings::SOURCE_ASSISTANT);
+		$captured = $this->submitting(AiResult::done(self::ANSWER));
+
+		$this->service->extract('', true, 'QkFTRTY0', 42, 'erika');
+
+		$this->assertSame('', $captured->request->text);
+		$this->assertSame('QkFTRTY0', $captured->request->documentBase64);
+		$this->assertSame(42, $captured->request->documentFileId);
+		$this->assertSame(16000, $captured->request->maxTokens);
 	}
 
-	public function testProviderDefaultKeepsLocalAddressBlocked(): void {
-		$options = $this->captureRequestOptions('openai_compatible', 'sk-test', 'https://api.openai.com/v1', self::openAiBody());
-		$this->assertArrayNotHasKey('nextcloud', $options);
+	public function testRequestKeepsDocumentPromptAndJsonModeAsBefore(): void {
+		$this->source(AiSettings::SOURCE_OWN, AiSettings::PROVIDER_OPENAI);
+		$captured = $this->submitting(AiResult::done(self::ANSWER));
+
+		$this->service->extract('', true, 'QkFTRTY0', 42, 'erika');
+
+		$this->assertSame('Extract structured contract data from this document.', $captured->request->documentPrompt);
+		$this->assertTrue($captured->request->jsonOnly);
 	}
 
-	public function testOpenAiCompatibleWithoutKeySendsNoAuthorization(): void {
-		$options = $this->captureRequestOptions('openai_compatible', '', self::LAN_URL, self::openAiBody());
-		$this->assertArrayNotHasKey('Authorization', $options['headers']);
+	public function testScanWithoutContentFallsBackToText(): void {
+		$this->source(AiSettings::SOURCE_OWN, AiSettings::PROVIDER_CLAUDE);
+		$captured = $this->submitting(AiResult::done(self::ANSWER));
+
+		$this->service->extract('', true, '', 42, 'erika');
+
+		$this->assertStringContainsString('<document>', $captured->request->text);
+		$this->assertNull($captured->request->documentFileId);
 	}
 
-	public function testOpenAiCompatibleWithKeySendsBearer(): void {
-		$options = $this->captureRequestOptions('openai_compatible', 'sk-test', self::LAN_URL, self::openAiBody());
-		$this->assertSame('Bearer sk-test', $options['headers']['Authorization']);
+	// Ergebnis: fertig / laufend / Fehler
+
+	public function testDoneAnswerBecomesData(): void {
+		$this->source(AiSettings::SOURCE_OWN, AiSettings::PROVIDER_CLAUDE);
+		$this->submitting(AiResult::done("```json\n" . self::ANSWER . "\n```"));
+
+		$result = $this->service->extract('Vertrag', false, '', null, 'erika');
+
+		$this->assertTrue($result->isDone());
+		$this->assertSame('ACME', $result->data['vendor']);
+		$this->assertNull($result->taskId);
 	}
 
-	public function testClaudeWithoutKeySendsNoApiKeyHeader(): void {
-		$options = $this->captureRequestOptions('claude', '', self::LAN_URL, self::claudeBody());
-		$this->assertArrayNotHasKey('x-api-key', $options['headers']);
-		$this->assertTrue($options['nextcloud']['allow_local_address'] ?? false);
+	public function testRunningTaskBecomesPending(): void {
+		$this->source(AiSettings::SOURCE_ASSISTANT);
+		$this->submitting(AiResult::pending(77));
+
+		$result = $this->service->extract('Vertrag', false, '', null, 'erika');
+
+		$this->assertFalse($result->isDone());
+		$this->assertSame(77, $result->taskId);
 	}
 
-	public function testClaudeWithKeySendsApiKeyHeader(): void {
-		$options = $this->captureRequestOptions('claude', 'sk-ant', 'https://api.anthropic.com', self::claudeBody());
-		$this->assertSame('sk-ant', $options['headers']['x-api-key']);
-		$this->assertArrayNotHasKey('nextcloud', $options);
+	public function testPollReturnsDataOrPending(): void {
+		$this->aiClient->method('poll')->willReturnOnConsecutiveCalls(AiResult::pending(77), AiResult::done(self::ANSWER));
+
+		$this->assertSame(77, $this->service->poll(77, 'erika')->taskId);
+		$this->assertSame('Mobilfunk', $this->service->poll(77, 'erika')->data['name']);
 	}
 
-	/**
-	 * @param array<string, mixed>|string $body
-	 * @return array{0: array<string, mixed>|null, 1: ?AiExtractionException, 2: array<string, mixed>}
-	 */
-	private function claudeCall(array|string $body, int $status = 200, string $model = 'claude-sonnet-5-5'): array {
-		$this->settingsService->method('getAiProvider')->willReturn('claude');
-		$this->settingsService->method('getAiApiKey')->willReturn('sk-ant');
-		$this->settingsService->method('getAiModel')->willReturn($model);
-		$this->settingsService->method('getAiApiUrl')->willReturn('https://api.anthropic.com');
-		$this->settingsService->method('usesCustomAiApiUrl')->willReturn(false);
+	public function testPollPassesTaskAndUser(): void {
+		$this->aiClient->expects($this->once())->method('poll')->with(5, 'erika')->willReturn(AiResult::pending(5));
 
-		$response = $this->createMock(IResponse::class);
-		$response->method('getBody')->willReturn(is_string($body) ? $body : (string)json_encode($body));
-		$response->method('getStatusCode')->willReturn($status);
-		$sent = [];
-		$client = $this->createMock(IClient::class);
-		$client->method('post')->willReturnCallback(function (string $uri, array $options) use (&$sent, $response) {
-			$sent = $options;
-			return $response;
-		});
-		$this->clientService->method('newClient')->willReturn($client);
-
-		try {
-			return [$this->service->extract('Vertrag', false), null, $sent];
-		} catch (AiExtractionException $e) {
-			return [null, $e, $sent];
-		}
+		$this->service->poll(5, 'erika');
 	}
 
-	public function testThinkingBlockBeforeTheAnswerIsSkipped(): void {
-		[$data, $error] = $this->claudeCall([
-			'stop_reason' => 'end_turn',
-			'content' => [
-				['type' => 'thinking', 'thinking' => '', 'signature' => 'x'],
-				['type' => 'text', 'text' => '{"name":"Mobilfunk","vendor":"ACME"}'],
-			],
-		]);
+	public function testClientErrorsPassThrough(): void {
+		$this->source(AiSettings::SOURCE_OWN, AiSettings::PROVIDER_CLAUDE);
+		$this->aiClient->method('submit')->willThrowException(new AiException(AiException::REFUSED));
 
-		$this->assertNull($error);
-		$this->assertSame('ACME', $data['vendor']);
+		$this->expectException(AiException::class);
+		$this->service->extract('Vertrag', false, '', null, 'erika');
 	}
 
-	public function testRequestLeavesRoomForThinking(): void {
-		[, , $sent] = $this->claudeCall(['stop_reason' => 'end_turn', 'content' => [['type' => 'text', 'text' => '{"name":"a","vendor":"b"}']]]);
-
-		$this->assertGreaterThanOrEqual(16000, json_decode($sent['body'], true)['max_tokens']);
-		$this->assertFalse($sent['http_errors'] ?? true, 'Fehlerantworten müssen auswertbar ankommen');
-	}
-
-	public function testUnknownModelIsNamedAsSuch(): void {
-		[, $error] = $this->claudeCall(
-			['type' => 'error', 'error' => ['type' => 'not_found_error', 'message' => 'model: claude-sonnet-4-5-20250514']],
-			404,
-			'claude-sonnet-4-5-20250514',
+	public function testInvalidJsonLogsFirst500CharsAndFails(): void {
+		$this->source(AiSettings::SOURCE_OWN, AiSettings::PROVIDER_CLAUDE);
+		$this->submitting(AiResult::done(str_repeat('x', 800)));
+		$this->logger->expects($this->once())->method('error')->with(
+			$this->anything(),
+			$this->callback(static fn (array $ctx): bool => $ctx['response'] === str_repeat('x', 500))
 		);
 
-		$this->assertSame(AiExtractionException::MODEL_UNKNOWN, $error?->reason);
-		$this->assertSame('claude-sonnet-4-5-20250514', $error?->model);
+		$this->expectException(AiException::class);
+		$this->service->extract('Vertrag', false, '', null, 'erika');
 	}
 
-	public function testRefusalIsNamedAsSuch(): void {
-		[, $error] = $this->claudeCall(['stop_reason' => 'refusal', 'content' => [], 'stop_details' => ['type' => 'refusal', 'category' => null]]);
+	public function testMissingRequiredFieldsFail(): void {
+		$this->source(AiSettings::SOURCE_OWN, AiSettings::PROVIDER_CLAUDE);
+		$this->submitting(AiResult::done('{"name":"Nur ein Name"}'));
 
-		$this->assertSame(AiExtractionException::REFUSED, $error?->reason);
-	}
-
-	public function testCutOffAnswerIsNamedAsSuch(): void {
-		[, $error] = $this->claudeCall(['stop_reason' => 'max_tokens', 'content' => [['type' => 'text', 'text' => '{"name":"Mobil']]]);
-
-		$this->assertSame(AiExtractionException::TRUNCATED, $error?->reason);
-	}
-
-	public function testOtherApiErrorsKeepTheProviderMessage(): void {
-		[, $error] = $this->claudeCall(['type' => 'error', 'error' => ['type' => 'authentication_error', 'message' => 'invalid x-api-key']], 401);
-
-		$this->assertSame(AiExtractionException::PROVIDER_ERROR, $error?->reason);
-		$this->assertStringContainsString('invalid x-api-key', (string)$error?->getMessage());
-	}
-
-	public function testHtmlErrorPageFromAProxyIsAProviderError(): void {
-		[, $error] = $this->claudeCall('<html>Bad Gateway</html>', 502);
-
-		$this->assertSame(AiExtractionException::PROVIDER_ERROR, $error?->reason);
-		$this->assertSame('HTTP 502', $error?->getMessage());
-	}
-
-	public function testNotFoundWithoutModelErrorIsNoModelHint(): void {
-		[, $error] = $this->claudeCall('<html>Not Found</html>', 404);
-
-		$this->assertSame(AiExtractionException::PROVIDER_ERROR, $error?->reason);
-	}
-
-	public function testOpenAiCompatiblePathIsUnchanged(): void {
-		$options = $this->captureRequestOptions('openai_compatible', 'sk-test', 'https://api.openai.com/v1', self::openAiBody());
-
-		$this->assertSame(2048, json_decode($options['body'], true)['max_tokens']);
-		$this->assertArrayNotHasKey('http_errors', $options);
-		$this->assertSame(60, $options['timeout']);
-	}
-
-	public function testClaudeCallWaitsLongerForThinkingModels(): void {
-		[, , $sent] = $this->claudeCall(['stop_reason' => 'end_turn', 'content' => [['type' => 'text', 'text' => '{"name":"a","vendor":"b"}']]]);
-
-		$this->assertSame(120, $sent['timeout']);
+		try {
+			$this->service->extract('Vertrag', false, '', null, 'erika');
+			$this->fail('AiException expected');
+		} catch (AiException $e) {
+			$this->assertSame(AiException::TASK_FAILED, $e->reason);
+		}
 	}
 }

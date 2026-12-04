@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\ContractManager\Service;
 
+use OCA\ContractManager\Ai\Core\AiSettings;
 use OCA\ContractManager\AppInfo\Application;
 use OCP\IConfig;
 
@@ -39,11 +40,6 @@ class SettingsService {
 
 	private const KEY_DELETION_SUCCESSOR = 'deletion_successor';
 
-	private const KEY_AI_PROVIDER = 'ai_provider';
-	private const KEY_AI_API_KEY = 'ai_api_key';
-	private const KEY_AI_API_URL = 'ai_api_url';
-	private const KEY_AI_MODEL = 'ai_model';
-
 	private const KEY_BACKUP_ENABLED = 'backup_enabled';
 	private const KEY_BACKUP_FOLDER = 'backup_folder';
 	private const KEY_BACKUP_INTERVAL = 'backup_interval';
@@ -68,17 +64,6 @@ class SettingsService {
 		self::BACKUP_INTERVAL_MONTHLY,
 	];
 	public const DEFAULT_BACKUP_FOLDER = '/VertragsWerk-Backup';
-
-	private const ALLOWED_AI_PROVIDERS = ['claude', 'openai_compatible'];
-	private const DEFAULT_AI_URLS = [
-		'claude' => 'https://api.anthropic.com',
-		'openai_compatible' => 'https://api.openai.com/v1',
-	];
-	// Platzhalter in der Verwaltung: src/utils/aiSettings.ts, beide gegen tests/fixtures/ai-default-models.json geprüft.
-	private const DEFAULT_AI_MODELS = [
-		'claude' => 'claude-sonnet-5-5',
-		'openai_compatible' => 'gpt-4o',
-	];
 
 	private const DEFAULT_REMINDER_DAYS_1 = 14;
 	private const DEFAULT_REMINDER_DAYS_2 = 3;
@@ -112,6 +97,7 @@ class SettingsService {
 
 	public function __construct(
 		private IConfig $config,
+		private AiSettings $aiSettings,
 	) {
 	}
 
@@ -746,98 +732,59 @@ class SettingsService {
 	}
 
 	// ========================================
-	// AI Settings (Admin)
+	// AI Settings (Admin): Kern in Ai/Core, gleiche AppConfig-Schlüssel wie zuvor
 	// ========================================
 
+	public function getAiSource(): string {
+		return $this->aiSettings->source();
+	}
+
+	/** @return bool false bei unbekannter oder für die App nicht erlaubter Quelle */
+	public function setAiSource(string $source): bool {
+		return $this->aiSettings->setSource($source);
+	}
+
 	public function getAiProvider(): string {
-		return $this->config->getAppValue(
-			Application::APP_ID,
-			self::KEY_AI_PROVIDER,
-			''
-		);
+		return $this->aiSettings->provider();
 	}
 
 	public function setAiProvider(string $provider): void {
-		if ($provider !== '' && !in_array($provider, self::ALLOWED_AI_PROVIDERS, true)) {
-			return;
-		}
-		$this->config->setAppValue(Application::APP_ID, self::KEY_AI_PROVIDER, $provider);
+		$this->aiSettings->setProvider($provider);
 	}
 
 	public function getAiApiKey(): string {
-		return $this->config->getAppValue(
-			Application::APP_ID,
-			self::KEY_AI_API_KEY,
-			''
-		);
+		return $this->aiSettings->apiKey();
 	}
 
 	public function setAiApiKey(string $key): void {
-		$this->config->setAppValue(Application::APP_ID, self::KEY_AI_API_KEY, $key);
+		$this->aiSettings->setApiKey($key);
 	}
 
 	public function getAiApiUrl(): string {
-		$url = $this->config->getAppValue(
-			Application::APP_ID,
-			self::KEY_AI_API_URL,
-			''
-		);
-		if ($url !== '') {
-			return $url;
-		}
-		$provider = $this->getAiProvider();
-		return self::DEFAULT_AI_URLS[$provider] ?? '';
+		return $this->aiSettings->apiUrl();
 	}
 
 	public function setAiApiUrl(string $url): void {
-		if ($url !== '' && !$this->isValidAiApiUrl($url)) {
-			return;
-		}
-		$this->config->setAppValue(Application::APP_ID, self::KEY_AI_API_URL, $url);
+		$this->aiSettings->setApiUrl($url);
 	}
 
 	/**
 	 * Only admins set this URL; own AI servers in the local network (Ollama, LM Studio) use plain http.
 	 */
 	public function isValidAiApiUrl(string $url): bool {
-		if (filter_var($url, FILTER_VALIDATE_URL) === false) {
-			return false;
-		}
-		$scheme = strtolower((string)parse_url($url, PHP_URL_SCHEME));
-		return in_array($scheme, ['http', 'https'], true);
+		return $this->aiSettings->isValidApiUrl($url);
 	}
 
 	public function usesCustomAiApiUrl(): bool {
-		$url = $this->config->getAppValue(Application::APP_ID, self::KEY_AI_API_URL, '');
-		if ($url === '') {
-			return false;
-		}
-		$default = self::DEFAULT_AI_URLS[$this->getAiProvider()] ?? '';
-		return rtrim($url, '/') !== rtrim($default, '/');
+		return $this->aiSettings->usesCustomApiUrl();
 	}
 
 	public function getAiModel(): string {
-		$model = $this->config->getAppValue(
-			Application::APP_ID,
-			self::KEY_AI_MODEL,
-			''
-		);
-		if ($model !== '') {
-			return $model;
-		}
-		$provider = $this->getAiProvider();
-		return self::DEFAULT_AI_MODELS[$provider] ?? '';
+		return $this->aiSettings->model();
 	}
 
 	public function setAiModel(string $model): void {
-		$this->config->setAppValue(Application::APP_ID, self::KEY_AI_MODEL, $model);
-	}
-
-	public function isAiConfigured(): bool {
-		if ($this->getAiProvider() === '') {
-			return false;
-		}
-		return $this->getAiApiKey() !== '' || $this->usesCustomAiApiUrl();
+		$this->aiSettings->setModel($model);
 	}
 
 }
