@@ -36,7 +36,7 @@ Datei-IDs. Ist der Server nicht erreichbar, arbeitet VertragsWerk normal weiter.
     <version>1.15.0</version>
     <licence>AGPL-3.0-or-later</licence>
 
-    <author mail="axel.deffner@cpcmomentum.com" homepage="https://github.com/cpcMomentum">Axel Deffner</author>
+    <author mail="support@werkwolke.de" homepage="https://github.com/cpcMomentum">Axel Deffner</author>
 
     <namespace>ContractManager</namespace>
 
@@ -45,16 +45,15 @@ Datei-IDs. Ist der Server nicht erreichbar, arbeitet VertragsWerk normal weiter.
 
     <bugs>https://github.com/cpcMomentum/contractmanager/issues</bugs>
     <repository type="git">https://github.com/cpcMomentum/contractmanager.git</repository>
-    <donation>https://ko-fi.com/AxDe888</donation>
-
     <screenshot>https://raw.githubusercontent.com/cpcMomentum/contractmanager/main/screenshots/screenshot-contract-list.png</screenshot>
     <screenshot>https://raw.githubusercontent.com/cpcMomentum/contractmanager/main/screenshots/screenshot-contract-filter.png</screenshot>
     <screenshot>https://raw.githubusercontent.com/cpcMomentum/contractmanager/main/screenshots/screenshot-contract-form.png</screenshot>
     <screenshot>https://raw.githubusercontent.com/cpcMomentum/contractmanager/main/screenshots/screenshot-settings.png</screenshot>
+    <donation>https://ko-fi.com/AxDe888</donation>
 
     <dependencies>
-        <nextcloud min-version="33" max-version="35"/>
         <php min-version="8.2"/>
+        <nextcloud min-version="33" max-version="35"/>
     </dependencies>
 
     <background-jobs>
@@ -65,17 +64,17 @@ Datei-IDs. Ist der Server nicht erreichbar, arbeitet VertragsWerk normal weiter.
         <job>OCA\ContractManager\BackgroundJob\EntitlementRefreshJob</job>
     </background-jobs>
 
-    <commands>
-        <command>OCA\ContractManager\Command\ExportContracts</command>
-        <command>OCA\ContractManager\Command\ImportContracts</command>
-    </commands>
-
     <repair-steps>
         <post-migration>
             <step>OCA\ContractManager\Migration\CleanupExtraFiles</step>
             <step>OCA\ContractManager\Migration\WhatsNewBootstrap</step>
         </post-migration>
     </repair-steps>
+
+    <commands>
+        <command>OCA\ContractManager\Command\ExportContracts</command>
+        <command>OCA\ContractManager\Command\ImportContracts</command>
+    </commands>
 
     <navigations>
         <navigation>
