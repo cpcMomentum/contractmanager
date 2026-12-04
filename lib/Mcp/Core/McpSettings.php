@@ -25,9 +25,10 @@ class McpSettings {
 	) {
 	}
 
-	/** Halb konfiguriert fällt zu: an nur mit Schalter, URL und mindestens einem Client. */
+	/** Halb konfiguriert fällt zu: an nur mit Schalter, URL und mindestens einem Client (oder App-Schlüsseln). */
 	public function isEnabled(): bool {
-		return $this->isSwitchedOn() && $this->resourceUrl() !== '' && $this->allowedClients() !== [];
+		return $this->isSwitchedOn() && $this->resourceUrl() !== ''
+			&& ($this->allowedClients() !== [] || $this->app instanceof McpCredentials);
 	}
 
 	public function isSwitchedOn(): bool {
