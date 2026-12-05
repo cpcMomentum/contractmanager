@@ -620,6 +620,9 @@ OC.L10N.register(
     "{name} (Gruppe)" : "{name} (Gruppe)",
     "_Bei %n Vertrag wird die Gruppe als Verantwortliche nicht übernommen, weil sie hier fehlt oder Gruppen als Verantwortliche zu WerkPlus gehören._::_Bei %n Verträgen werden die Gruppen als Verantwortliche nicht übernommen, weil sie hier fehlen oder Gruppen als Verantwortliche zu WerkPlus gehören._" : ["Bei %n Vertrag wird die Gruppe als Verantwortliche nicht übernommen, weil sie hier fehlt oder Gruppen als Verantwortliche zu WerkPlus gehören.","Bei %n Verträgen werden die Gruppen als Verantwortliche nicht übernommen, weil sie hier fehlen oder Gruppen als Verantwortliche zu WerkPlus gehören."],
     "Gruppen als Verantwortliche gehören zu WerkPlus." : "Gruppen als Verantwortliche gehören zu WerkPlus.",
-    "Die Gruppe existiert nicht." : "Die Gruppe existiert nicht."
+    "Die Gruppe existiert nicht." : "Die Gruppe existiert nicht.",
+    "WerkPlus ist für diese Nextcloud nicht mehr aktiv. %s sind jetzt aus, deine gespeicherten Daten bleiben erhalten." : "WerkPlus ist für diese Nextcloud nicht mehr aktiv. %s sind jetzt aus, deine gespeicherten Daten bleiben erhalten.",
+    "WerkPlus verlängern" : "WerkPlus verlängern",
+    "Gruppen als Verantwortliche" : "Gruppen als Verantwortliche"
 },
 "nplurals=2; plural=(n != 1);");

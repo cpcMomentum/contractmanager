@@ -133,6 +133,27 @@ class NotificationService {
 		}
 	}
 
+	/** An die Gruppe `admin` laut entitlement-v1; `until` ist das gemeldete Laufzeitende. */
+	public function notifyAdminsAboutWerkPlusEnd(int $until): void {
+		foreach ($this->getAdminUserIds() as $adminUserId) {
+			try {
+				$notification = $this->notificationManager->createNotification();
+				$notification->setApp(Application::APP_ID);
+				$notification->setUser($adminUserId);
+				$notification->setDateTime(new \DateTime());
+				$notification->setObject(Notifier::OBJECT_WERKPLUS_END, (string)$until);
+				$notification->setSubject(Notifier::SUBJECT_WERKPLUS_END, ['until' => $until]);
+
+				$this->notificationManager->notify($notification);
+			} catch (\Throwable $e) {
+				$this->logger->warning('VertragsWerk: Meldung zum Ende von WerkPlus nicht zugestellt', [
+					'app' => Application::APP_ID,
+					'reason' => get_class($e) . ': ' . $e->getMessage(),
+				]);
+			}
+		}
+	}
+
 	/**
 	 * @return string[]
 	 */
