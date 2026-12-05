@@ -33,7 +33,7 @@ Keine Verträge, keine Vertragspartner, keine Personendaten, keine Nextcloud-Ben
 Datei-IDs. Ist der Server nicht erreichbar, arbeitet VertragsWerk normal weiter.
     ]]></description>
 
-    <version>1.15.0</version>
+    <version>1.16.0</version>
     <licence>AGPL-3.0-or-later</licence>
 
     <author mail="support@werkwolke.de" homepage="https://github.com/cpcMomentum">Axel Deffner</author>
@@ -45,10 +45,11 @@ Datei-IDs. Ist der Server nicht erreichbar, arbeitet VertragsWerk normal weiter.
 
     <bugs>https://github.com/cpcMomentum/contractmanager/issues</bugs>
     <repository type="git">https://github.com/cpcMomentum/contractmanager.git</repository>
+    <screenshot>https://raw.githubusercontent.com/cpcMomentum/contractmanager/main/screenshots/screenshot-ai-analysis.png</screenshot>
+    <screenshot>https://raw.githubusercontent.com/cpcMomentum/contractmanager/main/screenshots/screenshot-werkplus.png</screenshot>
     <screenshot>https://raw.githubusercontent.com/cpcMomentum/contractmanager/main/screenshots/screenshot-contract-list.png</screenshot>
-    <screenshot>https://raw.githubusercontent.com/cpcMomentum/contractmanager/main/screenshots/screenshot-contract-filter.png</screenshot>
-    <screenshot>https://raw.githubusercontent.com/cpcMomentum/contractmanager/main/screenshots/screenshot-contract-form.png</screenshot>
-    <screenshot>https://raw.githubusercontent.com/cpcMomentum/contractmanager/main/screenshots/screenshot-settings.png</screenshot>
+    <screenshot>https://raw.githubusercontent.com/cpcMomentum/contractmanager/main/screenshots/screenshot-responsible-group.png</screenshot>
+    <screenshot>https://raw.githubusercontent.com/cpcMomentum/contractmanager/main/screenshots/screenshot-reports.png</screenshot>
     <donation>https://ko-fi.com/AxDe888</donation>
 
     <dependencies>

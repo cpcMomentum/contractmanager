@@ -1,4 +1,54 @@
 {
+	"1.16.0": [
+		{
+			"title": {
+				"de": "Gruppe als Verantwortliche",
+				"en": "Group as responsible"
+			},
+			"text": {
+				"de": "Statt einer Person kann eine Nextcloud-Gruppe für einen Vertrag zuständig sein. Alle Mitglieder erhalten die Erinnerungen und sehen den Vertrag, auch wenn er privat ist.",
+				"en": "Instead of a single person, a Nextcloud group can be responsible for a contract. All members receive the reminders and can see the contract, even if it is private."
+			},
+			"icon": "account-group",
+			"where": {
+				"de": "Vertrag › Zugriff & Zuständigkeit",
+				"en": "Contract › Access & responsibility"
+			},
+			"plus": true
+		},
+		{
+			"title": {
+				"de": "Claude per persönlichem Schlüssel verbinden",
+				"en": "Connect Claude with a personal key"
+			},
+			"text": {
+				"de": "Für KI-Werkzeuge wie Claude Code lässt sich ein persönlicher Schlüssel erzeugen, lesend oder mit Schreibrecht. Ein Schlüssel lässt sich jederzeit widerrufen.",
+				"en": "For AI tools such as Claude Code, a personal key can be created, read-only or with write access. A key can be revoked at any time."
+			},
+			"icon": "star",
+			"where": {
+				"de": "Einstellungen › KI-Zugriff",
+				"en": "Settings › AI access"
+			},
+			"plus": true
+		},
+		{
+			"title": {
+				"de": "KI-Analyse über den Nextcloud-Assistenten",
+				"en": "AI analysis through the Nextcloud Assistant"
+			},
+			"text": {
+				"de": "Die Vertragsanalyse kann statt eines eigenen KI-Anbieters den Nextcloud-Assistenten nutzen. Bestehende Einstellungen bleiben unverändert.",
+				"en": "The contract analysis can use the Nextcloud Assistant instead of a separately configured AI provider. Existing settings stay unchanged."
+			},
+			"icon": "cog",
+			"where": {
+				"de": "Verwaltung › KI-Vertragsanalyse",
+				"en": "Administration › AI Contract Analysis"
+			},
+			"plus": false
+		}
+	],
 	"1.15.0": [
 		{
 			"title": {
