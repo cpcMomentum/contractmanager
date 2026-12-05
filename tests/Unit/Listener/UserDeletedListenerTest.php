@@ -7,6 +7,7 @@ namespace OCA\ContractManager\Tests\Unit\Listener;
 use OCA\ContractManager\Db\ContractMapper;
 use OCA\ContractManager\Db\ReminderOptOutMapper;
 use OCA\ContractManager\Listener\UserDeletedListener;
+use OCA\ContractManager\Mcp\Core\McpKeyStore;
 use OCA\ContractManager\Notification\NotificationService;
 use OCA\ContractManager\Service\SettingsService;
 use OCP\EventDispatcher\Event;
@@ -27,6 +28,8 @@ class UserDeletedListenerTest extends TestCase {
 	private SettingsService $settingsService;
 	private NotificationService $notificationService;
 	private IUserManager $userManager;
+	private McpKeyStore $mcpKeys;
+	private LoggerInterface $logger;
 	private UserDeletedListener $listener;
 
 	protected function setUp(): void {
@@ -36,7 +39,8 @@ class UserDeletedListenerTest extends TestCase {
 		$this->settingsService = $this->createMock(SettingsService::class);
 		$this->notificationService = $this->createMock(NotificationService::class);
 		$this->userManager = $this->createMock(IUserManager::class);
-		$logger = $this->createMock(LoggerInterface::class);
+		$this->mcpKeys = $this->createMock(McpKeyStore::class);
+		$this->logger = $this->createMock(LoggerInterface::class);
 
 		$this->listener = new UserDeletedListener(
 			$this->contractMapper,
@@ -44,7 +48,8 @@ class UserDeletedListenerTest extends TestCase {
 			$this->settingsService,
 			$this->notificationService,
 			$this->userManager,
-			$logger
+			$this->logger,
+			$this->mcpKeys
 		);
 	}
 
@@ -52,6 +57,31 @@ class UserDeletedListenerTest extends TestCase {
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn($uid);
 		return new UserDeletedEvent($user);
+	}
+
+	public function testMcpKeysOfDeletedUserAreRemoved(): void {
+		$this->settingsService->method('getDeletionSuccessor')->willReturn('');
+
+		$this->mcpKeys->expects($this->once())->method('deleteForUser')->with('alice');
+
+		$this->listener->handle($this->deletionOf('alice'));
+	}
+
+	public function testFailingKeyStoreIsLoggedAndContractCleanupStillRuns(): void {
+		$this->settingsService->method('getDeletionSuccessor')->willReturn('');
+		$this->mcpKeys->method('deleteForUser')->willThrowException(new \RuntimeException('Tabelle fehlt'));
+		$this->logger->expects($this->once())->method('error');
+		$this->optOutMapper->expects($this->once())->method('deleteByUser')->with('alice');
+		$this->notificationService->expects($this->once())->method('notifyAdminsAboutDeletedUser');
+
+		$this->listener->handle($this->deletionOf('alice'));
+	}
+
+	public function testKeysAreRemovedEvenWhenContractCleanupFails(): void {
+		$this->optOutMapper->method('deleteByUser')->willThrowException(new \RuntimeException('DB weg'));
+		$this->mcpKeys->expects($this->once())->method('deleteForUser')->with('alice');
+
+		$this->listener->handle($this->deletionOf('alice'));
 	}
 
 	public function testOptOutsOfDeletedUserAreRemoved(): void {
