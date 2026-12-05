@@ -26,6 +26,9 @@ class EntitlementService {
     /** VertragsWerk-Flags aus der Registry `flags.md` des Backends. */
     public const FLAGS = ['vw_reports', 'vw_mcp', 'vw_group_responsible'];
 
+    /** Flags, hinter denen VertragsWerk heute tatsaechlich eine Funktion sperrt; die Meldung zum Ende nennt genau diese. */
+    public const GATED_FLAGS = ['vw_reports', 'vw_mcp', 'vw_group_responsible'];
+
     /** Nextcloud-App-IDs der Werk-Apps, gemeldet in `appVersions`. */
     public const WERK_APPS = ['rechnungswerk', 'projektwerk', 'worktime', 'contractmanager'];
 
@@ -56,6 +59,8 @@ class EntitlementService {
 
     /** @var array{jwt: string, token: ?EntitlementToken, state: string}|null */
     private ?array $current = null;
+    /** Haelt die taegliche Pruefung aus dem heissen Pfad; schuetzt zugleich vor Wiedereintritt aus dem Notifier. */
+    private int $nextEndCheck = 0;
 
     public function __construct(
         private readonly IAppConfig $appConfig,
@@ -67,6 +72,7 @@ class EntitlementService {
         private readonly IAppManager $appManager,
         private readonly LoggerInterface $logger,
         private readonly TrialNoticeService $trialNotices,
+        private readonly WerkPlusEndNoticeService $endNotices,
     ) {
     }
 
@@ -418,6 +424,14 @@ class EntitlementService {
      * @return array{jwt: string, token: ?EntitlementToken, state: string}
      */
     private function current(): array {
+        if ($this->now() >= $this->nextEndCheck) {
+            $this->nextEndCheck = $this->now() + WerkPlusEndNoticeService::CHECK_EVERY;
+            try {
+                $this->endNotices->checkIfDue($this->getInstanceUuid());
+            } catch (\Throwable $e) {
+                $this->logger->info('VertragsWerk: Ende von WerkPlus nicht geprüft', ['reason' => get_class($e) . ': ' . $e->getMessage()]);
+            }
+        }
         // Ohne Schluessel gilt kein Token, etwa wenn eine Erneuerung nach „Schluessel entfernen“ noch eines schrieb.
         $jwt = $this->store->getKey() === '' ? '' : $this->store->getToken();
         // Ein im selben Prozess neu gespeichertes Token gilt sofort.
@@ -440,7 +454,7 @@ class EntitlementService {
     }
 
     // Wie der Server: Leerraum und Bindestriche weg, Koerper und Pruefsumme gross, Praefix klein.
-    private static function normalizeKey(#[\SensitiveParameter] string $key): string {
+    public static function normalizeKey(#[\SensitiveParameter] string $key): string {
         $key = (string)preg_replace('/[\s-]+/u', '', $key);
         if (strncasecmp($key, 'wp_', 3) === 0) {
             return 'wp_' . strtoupper(substr($key, 3));
