@@ -15,6 +15,8 @@ use OCA\ContractManager\Service\PdfTextService;
 use OCA\ContractManager\Service\PermissionService;
 use OCA\ContractManager\Service\SettingsService;
 use OCP\AppFramework\Http;
+use OCA\ContractManager\Service\ResponsibilityService;
+use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUserManager;
@@ -48,6 +50,8 @@ class ReadAccessTest extends TestCase {
 			$this->permissionService,
 			$this->l,
 			$this->createMock(IUserManager::class),
+			$this->createMock(IGroupManager::class),
+			$this->createMock(ResponsibilityService::class),
 			$userId,
 		);
 	}

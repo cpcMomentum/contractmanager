@@ -12,6 +12,7 @@ use OCA\ContractManager\Notification\NotificationService;
 use OCA\ContractManager\Service\ContractService;
 use OCA\ContractManager\Service\ForbiddenException;
 use OCA\ContractManager\Service\NotFoundException;
+use OCA\ContractManager\Service\ResponsibilityService;
 use OCA\ContractManager\Service\ValidationException;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
@@ -25,6 +26,7 @@ class ContractServiceTest extends TestCase {
 	private ReminderOptOutMapper $optOutMapper;
 	private IFactory $l10nFactory;
 	private NotificationService $notificationService;
+	private ResponsibilityService $responsibility;
 	private ContractService $service;
 
 	protected function setUp(): void {
@@ -36,7 +38,15 @@ class ContractServiceTest extends TestCase {
 		$l->method('t')->willReturnArgument(0);
 		$this->l10nFactory->method('get')->willReturn($l);
 		$this->notificationService = $this->createMock(NotificationService::class);
-		$this->service = new ContractService($this->mapper, $this->optOutMapper, $this->l10nFactory, $this->notificationService);
+		$this->responsibility = $this->createMock(ResponsibilityService::class);
+		$this->responsibility->method('isResponsible')->willReturnCallback(
+			static fn (Contract $c, string $uid): bool => $c->getResponsibleUser() === $uid,
+		);
+		$this->responsibility->method('effectiveOwnerUids')->willReturnCallback(
+			static fn (Contract $c): array => [$c->getEffectiveOwner()],
+		);
+		$this->responsibility->method('userGroupIds')->willReturn([]);
+		$this->service = new ContractService($this->mapper, $this->optOutMapper, $this->l10nFactory, $this->notificationService, $this->responsibility);
 	}
 
 	// ========================================

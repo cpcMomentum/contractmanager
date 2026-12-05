@@ -7,6 +7,7 @@ namespace OCA\ContractManager\Tests\Unit\BackgroundJob;
 use OCA\ContractManager\BackgroundJob\TrashCleanupJob;
 use OCA\ContractManager\Db\Contract;
 use OCA\ContractManager\Db\ContractMapper;
+use OCA\ContractManager\Service\ResponsibilityService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IGroupManager;
 use OCP\IUserManager;
@@ -23,6 +24,9 @@ class TrashCleanupJobTest extends TestCase {
 	private ContractMapper $contractMapper;
 	private IUserManager $userManager;
 	private TrashCleanupJob $job;
+	private ResponsibilityService $responsibility;
+	/** @var list<string> */
+	private array $groupMembers = [];
 
 	protected function setUp(): void {
 		parent::setUp();
@@ -34,12 +38,19 @@ class TrashCleanupJobTest extends TestCase {
 		$groupManager = $this->createMock(IGroupManager::class);
 		$groupManager->method('get')->willReturn(null);
 
+		$this->groupMembers = [];
+		$this->responsibility = $this->createMock(ResponsibilityService::class);
+		$this->responsibility->method('effectiveOwnerUids')->willReturnCallback(
+			fn (Contract $c): array => $c->getResponsibleGroup() !== null ? $this->groupMembers : [$c->getEffectiveOwner()],
+		);
+
 		$this->job = new TrashCleanupJob(
 			$time,
 			$this->contractMapper,
 			$groupManager,
 			$this->userManager,
-			$logger
+			$logger,
+			$this->responsibility
 		);
 	}
 
@@ -175,6 +186,32 @@ class TrashCleanupJobTest extends TestCase {
 		$this->userManager->method('userExists')->willReturn(true);
 
 		$this->contractMapper->expects($this->once())->method('delete')->with($self);
+
+		$this->invokeRun();
+	}
+
+	public function testMemberOfResponsibleGroupDeletingCountsAsSelfDeletedAndIsPurged(): void {
+		$this->groupMembers = ['carol', 'dave'];
+		$contract = $this->contractOf('alice', 'dave');
+		$contract->setResponsibleGroup('finance');
+
+		$this->contractMapper->method('findExpiredDeleted')->willReturn([$contract]);
+		$this->userManager->method('userExists')->willReturn(true);
+
+		$this->contractMapper->expects($this->once())->method('delete')->with($contract);
+
+		$this->invokeRun();
+	}
+
+	public function testNonMemberDeletingContractOfResponsibleGroupIsKept(): void {
+		$this->groupMembers = ['carol', 'dave'];
+		$contract = $this->contractOf('alice', 'alice');
+		$contract->setResponsibleGroup('finance');
+
+		$this->contractMapper->method('findExpiredDeleted')->willReturn([$contract]);
+		$this->userManager->method('userExists')->willReturn(true);
+
+		$this->contractMapper->expects($this->never())->method('delete');
 
 		$this->invokeRun();
 	}

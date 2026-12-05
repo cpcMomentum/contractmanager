@@ -614,6 +614,12 @@ OC.L10N.register(
     "Die Gültigkeit muss zwischen %1$s und %2$s Tagen liegen." : "The validity must be between %1$s and %2$s days.",
     "_Höchstens %n gültiger Schlüssel._::_Höchstens %n gültige Schlüssel._" : ["At most %n valid key.","At most %n valid keys."],
     "_Ein Schlüssel gilt %n Tag._::_Ein Schlüssel gilt %n Tage._" : ["A key is valid for %n day.","A key is valid for %n days."],
-    "Zwischen {min} und {max} Tagen. Gilt für Schlüssel, die danach erzeugt werden." : "Between {min} and {max} days. Applies to keys created afterwards."
+    "Zwischen {min} und {max} Tagen. Gilt für Schlüssel, die danach erzeugt werden." : "Between {min} and {max} days. Applies to keys created afterwards.",
+    "Benutzer oder Gruppe suchen..." : "Search for user or group...",
+    "Gruppe als Verantwortliche ist Teil von WerkPlus. Solange sie nicht freigeschaltet ist, erhält der Ersteller des Vertrags die Erinnerungen." : "Group as responsible is part of WerkPlus. Until it is unlocked, the contract creator receives the reminders.",
+    "{name} (Gruppe)" : "{name} (group)",
+    "_Bei %n Vertrag wird die Gruppe als Verantwortliche nicht übernommen, weil sie hier fehlt oder Gruppen als Verantwortliche zu WerkPlus gehören._::_Bei %n Verträgen werden die Gruppen als Verantwortliche nicht übernommen, weil sie hier fehlen oder Gruppen als Verantwortliche zu WerkPlus gehören._" : ["The group responsible for %n contract is not imported because it does not exist here or groups as responsible are part of WerkPlus.","The groups responsible for %n contracts are not imported because they do not exist here or groups as responsible are part of WerkPlus."],
+    "Gruppen als Verantwortliche gehören zu WerkPlus." : "Groups as responsible are part of WerkPlus.",
+    "Die Gruppe existiert nicht." : "The group does not exist."
 },
 "nplurals=2; plural=(n != 1);");

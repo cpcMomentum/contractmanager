@@ -7,13 +7,16 @@ namespace OCA\ContractManager\Controller;
 use OCA\ContractManager\AppInfo\Application;
 use OCA\ContractManager\Service\ContractService;
 use OCA\ContractManager\Service\ForbiddenException;
+use OCA\ContractManager\Service\GroupResponsibleNotLicensedException;
 use OCA\ContractManager\Service\NotFoundException;
 use OCA\ContractManager\Service\PermissionService;
+use OCA\ContractManager\Service\ResponsibilityService;
 use OCA\ContractManager\Service\ValidationException;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
+use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUserManager;
@@ -26,6 +29,8 @@ class ContractController extends Controller {
 		private PermissionService $permissionService,
 		private IL10N $l,
 		private IUserManager $userManager,
+		private IGroupManager $groupManager,
+		private ResponsibilityService $responsibility,
 		private ?string $userId,
 	) {
 		parent::__construct(Application::APP_ID, $request);
@@ -66,6 +71,26 @@ class ContractController extends Controller {
 		return new JSONResponse($results);
 	}
 
+	/** Empty without the WerkPlus flag, so the picker offers nothing the server would refuse. */
+	#[NoAdminRequired]
+	public function searchGroups(string $query = ''): JSONResponse {
+		if ($this->userId === null || !$this->permissionService->canEdit($this->userId)) {
+			return new JSONResponse(['error' => $this->l->t('Kein Zugriff')], Http::STATUS_FORBIDDEN);
+		}
+		$results = [];
+		if ($this->responsibility->groupsActive()) {
+			foreach ($this->groupManager->search($query, 25) as $group) {
+				$results[] = [
+					'id' => 'group:' . $group->getGID(),
+					'gid' => $group->getGID(),
+					'displayName' => $group->getDisplayName(),
+					'type' => 'group',
+				];
+			}
+		}
+		return new JSONResponse($results);
+	}
+
 	/**
 	 * Get all visible contracts
 	 */
@@ -99,6 +124,7 @@ class ContractController extends Controller {
 		}
 
 		$exists = [];
+		$groupsActive = $this->responsibility->groupsActive();
 		$resolve = function (string $uid) use (&$exists): bool {
 			if ($uid === '') {
 				return false;
@@ -109,8 +135,22 @@ class ContractController extends Controller {
 			return $exists[$uid];
 		};
 
-		return array_map(static function ($contract) use ($resolve): array {
+		return array_map(function ($contract) use ($resolve, $groupsActive): array {
 			$responsible = $contract->getResponsibleUser();
+			$group = $contract->getResponsibleGroup();
+			if (($responsible === null || $responsible === '') && $groupsActive && $group !== null && $group !== '') {
+				$anyone = false;
+				if ($this->responsibility->groupExists($group)) {
+					foreach ($this->responsibility->effectiveOwnerUids($contract) as $uid) {
+						if ($resolve((string)$uid)) {
+							$anyone = true;
+							break;
+						}
+					}
+				}
+
+				return $contract->jsonSerialize() + ['ownerMissing' => !$anyone];
+			}
 			$owner = ($responsible !== null && $responsible !== '')
 				? $responsible
 				: (string)$contract->getCreatedBy();
@@ -156,7 +196,8 @@ class ContractController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function permissions(): JSONResponse {
-		return new JSONResponse($this->permissionService->getPermissionInfo($this->userId));
+		return new JSONResponse($this->permissionService->getPermissionInfo($this->userId)
+			+ ['groupResponsibleAvailable' => $this->responsibility->groupsActive()]);
 	}
 
 	/**
@@ -276,6 +317,7 @@ class ContractController extends Controller {
 		?string $responsibleUser = null,
 		string $cancellationDeadlineType = 'normal',
 		?string $vendorContactUid = null,
+		?string $responsibleGroup = null,
 	): JSONResponse {
 		if ($this->userId === null) {
 			return new JSONResponse(['error' => $this->l->t('Nicht angemeldet')], Http::STATUS_UNAUTHORIZED);
@@ -326,9 +368,12 @@ class ContractController extends Controller {
 				$responsibleUser,
 				$cancellationDeadlineType,
 				$vendorContactUid,
+				$responsibleGroup,
 			);
 
 			return new JSONResponse($contract, Http::STATUS_CREATED);
+		} catch (GroupResponsibleNotLicensedException $e) {
+			return new JSONResponse(['error' => $e->getMessage(), 'werkplusLimit' => true], Http::STATUS_PAYMENT_REQUIRED);
 		} catch (ValidationException $e) {
 			return new JSONResponse(['errors' => $e->getErrors()], Http::STATUS_BAD_REQUEST);
 		}
@@ -367,6 +412,7 @@ class ContractController extends Controller {
 		?string $responsibleUser = null,
 		string $cancellationDeadlineType = 'normal',
 		?string $vendorContactUid = null,
+		?string $responsibleGroup = null,
 	): JSONResponse {
 		if ($this->userId === null) {
 			return new JSONResponse(['error' => $this->l->t('Nicht angemeldet')], Http::STATUS_UNAUTHORIZED);
@@ -421,9 +467,12 @@ class ContractController extends Controller {
 				$responsibleUser,
 				$cancellationDeadlineType,
 				$vendorContactUid,
+				$responsibleGroup,
 			);
 
 			return new JSONResponse($updatedContract);
+		} catch (GroupResponsibleNotLicensedException $e) {
+			return new JSONResponse(['error' => $e->getMessage(), 'werkplusLimit' => true], Http::STATUS_PAYMENT_REQUIRED);
 		} catch (ValidationException $e) {
 			return new JSONResponse(['errors' => $e->getErrors()], Http::STATUS_BAD_REQUEST);
 		} catch (NotFoundException $e) {

@@ -88,3 +88,21 @@ describe('contractForDuplicate (#307)', () => {
 		expect(cancelled.archived).toBe(true)
 	})
 })
+
+describe('contractForDuplicate responsible group', () => {
+	const grouped: Contract = { ...cancelled, responsibleUser: null, responsibleGroup: 'buchhaltung' }
+
+	it('drops the group when groups are not available, so saving the copy is not a new assignment', () => {
+		expect(contractForDuplicate(grouped, 'Kopie', false).responsibleGroup).toBeNull()
+		expect(contractForDuplicate(grouped, 'Kopie').responsibleGroup).toBeNull()
+	})
+
+	it('keeps the group when groups are available', () => {
+		expect(contractForDuplicate(grouped, 'Kopie', true).responsibleGroup).toBe('buchhaltung')
+	})
+
+	it('keeps the responsible person as is', () => {
+		const person: Contract = { ...cancelled, responsibleUser: 'anna', responsibleGroup: null }
+		expect(contractForDuplicate(person, 'Kopie', false).responsibleUser).toBe('anna')
+	})
+})

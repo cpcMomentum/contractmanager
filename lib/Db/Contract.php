@@ -56,6 +56,8 @@ use OCP\AppFramework\Db\Entity;
  * @method string|null getDeletedBy()
  * @method string|null getResponsibleUser()
  * @method void setResponsibleUser(?string $responsibleUser)
+ * @method string|null getResponsibleGroup()
+ * @method void setResponsibleGroup(?string $responsibleGroup)
  * @method DateTime getCreatedAt()
  * @method void setCreatedAt(DateTime $createdAt)
  * @method DateTime getUpdatedAt()
@@ -125,6 +127,7 @@ class Contract extends Entity implements JsonSerializable {
     protected ?string $deletedBy = null;
     protected string $createdBy = '';
     protected ?string $responsibleUser = null;
+    protected ?string $responsibleGroup = null;
     protected ?DateTime $createdAt = null;
     protected ?DateTime $updatedAt = null;
 
@@ -196,11 +199,7 @@ class Contract extends Entity implements JsonSerializable {
         $this->markFieldUpdated('deletedBy');
     }
 
-    /**
-     * The effective owner: the responsible user if one is set, otherwise the
-     * creator (#174). Reminders, the trash cleanup and the trash notification
-     * all follow this one definition.
-     */
+    /** Single-person owner; group members come from ResponsibilityService, never from here. */
     public function getEffectiveOwner(): string {
         $responsible = $this->responsibleUser;
         return ($responsible !== null && $responsible !== '') ? $responsible : $this->createdBy;
@@ -271,6 +270,7 @@ class Contract extends Entity implements JsonSerializable {
             'deletedBy' => $this->deletedBy,
             'createdBy' => $this->createdBy,
             'responsibleUser' => $this->responsibleUser,
+            'responsibleGroup' => $this->responsibleGroup,
             'createdAt' => $this->createdAt?->format('c'),
             'updatedAt' => $this->updatedAt?->format('c'),
         ];

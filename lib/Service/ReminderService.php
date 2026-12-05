@@ -40,6 +40,7 @@ class ReminderService {
 		private ReminderOptOutMapper $optOutMapper,
 		private ITimeFactory $timeFactory,
 		private IDateTimeZone $dateTimeZone,
+		private ResponsibilityService $responsibility,
 	) {
 	}
 
@@ -140,9 +141,9 @@ class ReminderService {
 	 * @return string[] Recipient user IDs
 	 */
 	private function getRecipients(Contract $contract, array $accessUsers): array {
-		// Creator and responsible user are always candidates, even without a role.
-		$effectiveOwner = $contract->getEffectiveOwner();
-		$candidates = array_unique([...$accessUsers, $contract->getCreatedBy(), $effectiveOwner]);
+		// Creator and responsible users (incl. group members) are always candidates, even without a role.
+		$owners = $this->responsibility->effectiveOwnerUids($contract);
+		$candidates = array_unique([...$accessUsers, $contract->getCreatedBy(), ...$owners]);
 		$optedOut = array_flip($this->optOutMapper->findOptedOutUsers($contract->getId()));
 
 		$recipients = [];
@@ -150,15 +151,15 @@ class ReminderService {
 			if ($userId === '' || isset($optedOut[$userId])) {
 				continue;
 			}
-			if (!$this->permissionService->canUserSeeContract($contract, $userId)) {
+			if (!in_array($userId, $owners, true) && !$this->permissionService->canUserSeeContract($contract, $userId)) {
 				continue;
 			}
 			$mode = $this->settingsService->getUserReminderMode($userId);
 			if ($mode === SettingsService::REMINDER_MODE_NONE) {
 				continue;
 			}
-			// "own" counts on the effective owner (responsible, else creator).
-			if ($mode === SettingsService::REMINDER_MODE_OWN && $effectiveOwner !== $userId) {
+			// "own" counts on the effective owners (responsible person or group members, else creator).
+			if ($mode === SettingsService::REMINDER_MODE_OWN && !in_array($userId, $owners, true)) {
 				continue;
 			}
 			$recipients[] = $userId;

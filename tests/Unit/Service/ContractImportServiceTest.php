@@ -11,6 +11,7 @@ use OCA\ContractManager\Db\ContractMapper;
 use OCA\ContractManager\Db\ReminderOptOutMapper;
 use OCA\ContractManager\Service\ContractImportService;
 use OCA\ContractManager\Service\PermissionService;
+use OCA\ContractManager\Service\ResponsibilityService;
 use OCA\ContractManager\Service\ValidationException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\Folder;
@@ -26,6 +27,7 @@ class ContractImportServiceTest extends TestCase {
 	private ReminderOptOutMapper $optOutMapper;
 	private IUserManager $userManager;
 	private PermissionService $permissionService;
+	private ResponsibilityService $responsibility;
 	private ITimeFactory $timeFactory;
 	private IL10N $l10n;
 	private Folder $userFolder;
@@ -43,6 +45,7 @@ class ContractImportServiceTest extends TestCase {
 		$this->userManager = $this->createMock(IUserManager::class);
 		// Importers are editors by default; the admin and viewer paths have their own tests
 		$this->permissionService = $this->createMock(PermissionService::class);
+		$this->responsibility = $this->createMock(ResponsibilityService::class);
 		$this->permissionService->method('isAdmin')->willReturnCallback(fn () => $this->isAdmin);
 		$this->permissionService->method('isEditor')->willReturnCallback(fn () => $this->isEditor);
 		// getUserFolder() returns IUserFolder on NC dev-master, which NC 32-34 lack
@@ -75,6 +78,7 @@ class ContractImportServiceTest extends TestCase {
 			$this->timeFactory,
 			$this->l10n,
 			$this->permissionService,
+			$this->responsibility,
 		);
 	}
 
@@ -341,6 +345,61 @@ class ContractImportServiceTest extends TestCase {
 
 		$this->assertSame(3, $summary['invalid']);
 		$this->assertCount(0, $this->inserted);
+	}
+
+	public function testGroupIsImportedWhenTheFlagIsOnAndTheGroupExists(): void {
+		$this->responsibility->method('groupsActive')->willReturn(true);
+		$this->responsibility->method('groupExists')->willReturnCallback(fn (string $gid): bool => $gid === 'finance');
+
+		$summary = $this->service->import('bob', $this->doc([
+			$this->contract(['responsibleGroup' => 'finance']),
+			$this->contract(['exportId' => 12, 'name' => 'Handy', 'responsibleGroup' => 'gone']),
+		]));
+
+		$this->assertSame(2, $summary['contracts']);
+		$this->assertSame(1, $summary['droppedGroups']);
+		$this->assertSame('finance', $this->inserted[0]->getResponsibleGroup());
+		$this->assertNull($this->inserted[1]->getResponsibleGroup());
+	}
+
+	public function testGroupIsDroppedWithoutTheFlagButTheContractIsStillImported(): void {
+		$this->responsibility->method('groupsActive')->willReturn(false);
+		$this->responsibility->method('groupExists')->willReturn(true);
+
+		$summary = $this->service->import('bob', $this->doc([$this->contract(['responsibleGroup' => 'finance'])]));
+
+		$this->assertSame(1, $summary['contracts']);
+		$this->assertSame(1, $summary['droppedGroups']);
+		$this->assertNull($this->inserted[0]->getResponsibleGroup());
+	}
+
+	public function testPreviewCountsDroppedGroupsToo(): void {
+		$this->responsibility->method('groupsActive')->willReturn(false);
+
+		$summary = $this->service->preview('bob', $this->doc([$this->contract(['responsibleGroup' => 'finance'])]));
+
+		$this->assertSame(1, $summary['droppedGroups']);
+		$this->assertCount(0, $this->inserted);
+	}
+
+	public function testAPersonInTheImportExcludesTheGroup(): void {
+		$this->userManager->method('userExists')->willReturn(true);
+		$this->responsibility->method('groupsActive')->willReturn(true);
+		$this->responsibility->method('groupExists')->willReturn(true);
+
+		$summary = $this->service->import('bob', $this->doc([$this->contract(['responsibleUser' => 'alice', 'responsibleGroup' => 'finance'])]));
+
+		$this->assertSame('alice', $this->inserted[0]->getResponsibleUser());
+		$this->assertNull($this->inserted[0]->getResponsibleGroup());
+		$this->assertSame(0, $summary['droppedGroups']);
+	}
+
+	public function testDuplicateCheckUsesTheCallersGroups(): void {
+		$this->responsibility->method('userGroupIds')->with('bob')->willReturn(['finance']);
+		$this->contractMapper->expects($this->once())->method('findAllVisible')->with('bob', false, ['finance'])->willReturn([]);
+		$this->contractMapper->expects($this->once())->method('findArchivedVisible')->with('bob', false, ['finance'])->willReturn([]);
+
+		$this->service->preview('bob', $this->doc([$this->contract()]));
 	}
 
 	public function testUnknownResponsibleUserIsCleared(): void {

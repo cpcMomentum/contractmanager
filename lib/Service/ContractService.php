@@ -39,6 +39,7 @@ class ContractService {
 		private ReminderOptOutMapper $optOutMapper,
 		private IFactory $l10nFactory,
 		private NotificationService $notificationService,
+		private ResponsibilityService $responsibility,
 	) {
 	}
 
@@ -60,7 +61,7 @@ class ContractService {
 	 * Number of contracts whose effective owner is the given user.
 	 */
 	public function countByEffectiveOwner(string $userId): int {
-		return $this->mapper->countByEffectiveOwner($userId);
+		return $this->mapper->countByEffectiveOwner($userId, $this->responsibility->groupsActive());
 	}
 
 	/**
@@ -72,7 +73,7 @@ class ContractService {
 		if ($from === '' || $to === '' || $from === $to) {
 			return 0;
 		}
-		return $this->mapper->reassignResponsible($from, $to);
+		return $this->mapper->reassignResponsible($from, $to, $this->responsibility->groupsActive());
 	}
 
 	private function l(): \OCP\IL10N {
@@ -185,7 +186,7 @@ class ContractService {
 		// Private contracts are only visible to creator or the responsible user
 		if ($contract->getIsPrivate()
 			&& $contract->getCreatedBy() !== $userId
-			&& $contract->getResponsibleUser() !== $userId) {
+			&& !$this->responsibility->isResponsible($contract, $userId)) {
 			throw new ForbiddenException($this->l()->t('Kein Zugriff auf diesen privaten Vertrag'));
 		}
 	}
@@ -226,7 +227,7 @@ class ContractService {
 			return;
 		}
 
-		if ($contract->getCreatedBy() === $userId || $contract->getResponsibleUser() === $userId) {
+		if ($contract->getCreatedBy() === $userId || $this->responsibility->isResponsible($contract, $userId)) {
 			return;
 		}
 
@@ -255,7 +256,7 @@ class ContractService {
      * @return Contract[]
      */
     public function findAllVisible(string $userId, bool $isAdmin): array {
-        return $this->mapper->findAllVisible($userId, $isAdmin);
+        return $this->mapper->findAllVisible($userId, $isAdmin, $this->responsibility->userGroupIds($userId));
     }
 
     /**
@@ -264,7 +265,7 @@ class ContractService {
      * @return string[]
      */
     public function findVisibleVendors(string $userId, bool $isAdmin): array {
-        return $this->mapper->findVisibleVendors($userId, $isAdmin);
+        return $this->mapper->findVisibleVendors($userId, $isAdmin, $this->responsibility->userGroupIds($userId));
     }
 
     /**
@@ -273,7 +274,7 @@ class ContractService {
      * @return Contract[]
      */
     public function findArchivedVisible(string $userId, bool $isAdmin): array {
-        return $this->mapper->findArchivedVisible($userId, $isAdmin);
+        return $this->mapper->findArchivedVisible($userId, $isAdmin, $this->responsibility->userGroupIds($userId));
     }
 
     /**
@@ -282,7 +283,7 @@ class ContractService {
      * @return Contract[]
      */
     public function findDeletedRestorableBy(string $userId, bool $isEditor): array {
-        return $this->mapper->findDeletedRestorableBy($userId, $isEditor);
+        return $this->mapper->findDeletedRestorableBy($userId, $isEditor, $this->responsibility->userGroupIds($userId));
     }
 
     /**
@@ -325,7 +326,7 @@ class ContractService {
      * @return Contract[]
      */
     public function search(string $query, string $userId, bool $isAdmin = false, ?int $limit = null, ?int $offset = null): array {
-        return $this->mapper->search($query, $userId, $isAdmin, $limit, $offset);
+        return $this->mapper->search($query, $userId, $isAdmin, $limit, $offset, $this->responsibility->userGroupIds($userId));
     }
 
     public function create(
@@ -356,7 +357,9 @@ class ContractService {
         ?string $responsibleUser = null,
         string $cancellationDeadlineType = Contract::DEADLINE_TYPE_NORMAL,
         ?string $vendorContactUid = null,
+        ?string $responsibleGroup = null,
     ): Contract {
+        $group = $this->responsibility->resolveGroup($responsibleUser, $responsibleGroup, null);
         $contract = new Contract();
         $contract->setName($name);
         $contract->setVendor($vendor);
@@ -386,6 +389,7 @@ class ContractService {
         $contract->setCustomField3($customField3);
         $contract->setAmountType(in_array($amountType, [Contract::AMOUNT_TYPE_BRUTTO, Contract::AMOUNT_TYPE_NETTO], true) ? $amountType : Contract::AMOUNT_TYPE_NETTO);
         $contract->setResponsibleUser($responsibleUser !== null && $responsibleUser !== '' ? $responsibleUser : null);
+        $contract->setResponsibleGroup($group);
         $contract->setVendorContactUid($this->normalizeContactUid($vendorContactUid));
         $contract->setCreatedBy($userId);
         $contract->setCreatedAt(new DateTime());
@@ -400,6 +404,8 @@ class ContractService {
      * Note: Access check must be done by caller using checkWriteAccess()
      *
      * @throws NotFoundException
+     * @throws GroupResponsibleNotLicensedException
+     * @throws ValidationException
      */
     public function update(
         int $id,
@@ -430,6 +436,7 @@ class ContractService {
         ?string $responsibleUser = null,
         string $cancellationDeadlineType = Contract::DEADLINE_TYPE_NORMAL,
         ?string $vendorContactUid = null,
+        ?string $responsibleGroup = null,
     ): Contract {
         try {
             $contract = $this->mapper->find($id);
@@ -437,6 +444,7 @@ class ContractService {
             throw new NotFoundException($e->getMessage());
         }
 
+        $group = $this->responsibility->resolveGroup($responsibleUser, $responsibleGroup, $contract->getResponsibleGroup());
         $contract->setName($name);
         $contract->setVendor($vendor);
         $contract->setCategoryId($categoryId);
@@ -465,6 +473,7 @@ class ContractService {
         $contract->setReminderDays($reminderDays);
         $contract->setNotes($notes);
         $contract->setResponsibleUser($responsibleUser !== null && $responsibleUser !== '' ? $responsibleUser : null);
+        $contract->setResponsibleGroup($group);
         $contract->setVendorContactUid($this->normalizeContactUid($vendorContactUid));
         if ($isPrivate !== null) {
             $contract->setIsPrivate($isPrivate);
@@ -519,8 +528,10 @@ class ContractService {
 
         $contract = $this->mapper->update($contract);
 
-        if ($contract->getEffectiveOwner() !== $userId) {
-            $this->notificationService->notifyOwnerAboutTrashedContract($contract, $userId);
+        foreach ($this->responsibility->effectiveOwnerUids($contract) as $owner) {
+            if ($owner !== $userId) {
+                $this->notificationService->notifyOwnerAboutTrashedContract($contract, $userId, $owner);
+            }
         }
 
         return $contract;

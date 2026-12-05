@@ -127,3 +127,34 @@ describe('ContractList: Status-Filter und KPI', () => {
 		expect(computed.kpiForeignCurrencyCount.call(ctx)).toBe(1)
 	})
 })
+
+describe('ContractList: Zuständig-Filter mit Gruppen', () => {
+	const withResponsible = [
+		{ id: 1, name: 'A', responsibleUser: 'anna' },
+		{ id: 2, name: 'B', responsibleGroup: 'buchhaltung' },
+		{ id: 3, name: 'C', responsibleGroup: 'buchhaltung' },
+		{ id: 4, name: 'D' },
+	]
+
+	it('bietet Personen und Gruppen an, Gruppen als eigene Einträge', () => {
+		const options = computed.responsibleOptions.call({ allContracts: withResponsible }) as { id: string, label: string }[]
+		expect(options.map(o => o.id)).toEqual(['anna', 'group:buchhaltung'])
+		expect(options[1].label).toContain('buchhaltung')
+		expect(options[1].label).toContain('Gruppe')
+	})
+
+	it('filtert nach einer Gruppe', () => {
+		const ctx = { ...listContext([]), allContracts: withResponsible, filterResponsible: 'group:buchhaltung' }
+		expect(names(computed.contracts.call(ctx))).toEqual(['B', 'C'])
+	})
+
+	it('filtert weiter nach einer Person', () => {
+		const ctx = { ...listContext([]), allContracts: withResponsible, filterResponsible: 'anna' }
+		expect(names(computed.contracts.call(ctx))).toEqual(['A'])
+	})
+
+	it('findet Gruppen in der Volltextsuche', () => {
+		const ctx = { ...listContext([]), allContracts: withResponsible, searchQuery: 'buchhal' }
+		expect(names(computed.contracts.call(ctx))).toEqual(['B', 'C'])
+	})
+})

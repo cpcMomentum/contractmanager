@@ -35,6 +35,7 @@ use OCA\ContractManager\Service\CategoryService;
 use OCA\ContractManager\Service\ContractService;
 use OCA\ContractManager\Service\NotFoundException;
 use OCA\ContractManager\Service\PermissionService;
+use OCA\ContractManager\Service\ResponsibilityService;
 use OCA\ContractManager\Service\SettingsService;
 use OCA\ContractManager\Tests\Unit\Service\ReportTestHelper;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -244,6 +245,44 @@ class McpToolsTest extends TestCase {
 		$this->assertSame($before, $after);
 	}
 
+	public function testDetailShowsTheResponsibleGroup(): void {
+		$this->db[1]->setResponsibleGroup('finance');
+
+		$detail = $this->call(new GetContract($this->access(), $this->presenter()), 'vera', ['contract_id' => 1])->structured()['contract'];
+		$summary = $this->call(new ListContracts($this->access(), $this->presenter()), 'vera')->structured()['contracts'][0];
+
+		$this->assertSame('finance', $detail['responsible_group']);
+		$this->assertSame('finance', $summary['responsible_group']);
+	}
+
+	public function testUpdateKeepsAStoredGroupWhenTheFieldIsNotTouched(): void {
+		$this->db[1]->setResponsibleGroup('finance');
+
+		$this->assertFalse($this->call($this->update(), 'erika', ['contract_id' => 1, 'cost' => '44.99'])->isError());
+		$this->assertFalse($this->call($this->cancel(), 'erika', ['contract_id' => 1, 'cancelled_on' => '2026-12-01'])->isError());
+
+		$this->assertSame('finance', $this->db[1]->getResponsibleGroup());
+		$this->assertNull($this->db[1]->getResponsibleUser());
+	}
+
+	public function testUpdateWithAPersonReplacesAStoredGroup(): void {
+		$this->db[1]->setResponsibleGroup('finance');
+
+		$this->assertFalse($this->call($this->update(), 'erika', ['contract_id' => 1, 'responsible_user' => 'vera'])->isError());
+
+		$this->assertSame('vera', $this->db[1]->getResponsibleUser());
+		$this->assertNull($this->db[1]->getResponsibleGroup());
+	}
+
+	public function testMcpOffersNoWayToSetAGroup(): void {
+		$this->assertArrayNotHasKey('responsible_group', ContractWriter::schemaProperties());
+
+		$result = $this->call($this->create(), 'erika', ['name' => 'N', 'vendor' => 'V', 'start_date' => '2026-01-01', 'responsible_group' => 'finance']);
+
+		$this->assertTrue($result->isError());
+		$this->assertCount(5, $this->db);
+	}
+
 	public function testSetCancellationLeavesEverythingButTheCancellationAsItWas(): void {
 		$before = self::snapshot($this->fullyFilled());
 
@@ -360,7 +399,7 @@ class McpToolsTest extends TestCase {
 		$groups->method('isAdmin')->willReturnCallback(static fn (string $uid): bool => $uid === 'admin');
 		$groups->method('isInGroup')->willReturnCallback(static fn (string $uid, string $group): bool => $uid === 'vera' && $group === 'buero');
 
-		return new PermissionService($config, $groups);
+		return new PermissionService($config, $groups, $this->responsibility());
 	}
 
 	private function contractService(): ContractService {
@@ -386,7 +425,20 @@ class McpToolsTest extends TestCase {
 		$factory = $this->createStub(IFactory::class);
 		$factory->method('get')->willReturn($l);
 
-		return new ContractService($mapper, $this->createStub(ReminderOptOutMapper::class), $factory, $this->createStub(NotificationService::class));
+		return new ContractService($mapper, $this->createStub(ReminderOptOutMapper::class), $factory, $this->createStub(NotificationService::class), $this->responsibility());
+	}
+
+	private function responsibility(): ResponsibilityService {
+		$responsibility = $this->createStub(ResponsibilityService::class);
+		$responsibility->method('isResponsible')->willReturnCallback(
+			static fn (Contract $c, string $uid): bool => $c->getResponsibleUser() === $uid,
+		);
+		$responsibility->method('effectiveOwnerUids')->willReturnCallback(static fn (Contract $c): array => [$c->getEffectiveOwner()]);
+		$responsibility->method('resolveGroup')->willReturnCallback(
+			static fn (?string $user, ?string $group, ?string $stored): ?string => $user !== null && $user !== '' ? null : ($group === $stored ? $group : throw new \LogicException('MCP must not assign groups')),
+		);
+
+		return $responsibility;
 	}
 
 	private function categories(): CategoryService {

@@ -12,6 +12,7 @@ use OCA\ContractManager\Db\ReminderOptOutMapper;
 use OCA\ContractManager\Service\ContractExportService;
 use OCA\ContractManager\Service\ContractImportService;
 use OCA\ContractManager\Service\PermissionService;
+use OCA\ContractManager\Service\ResponsibilityService;
 use OCA\ContractManager\UserMigration\ContractMigrator;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -66,6 +67,7 @@ class ContractMigratorTest extends TestCase {
 			$this->timeFactory,
 			$l10n,
 			$this->createMock(PermissionService::class),
+			$this->createMock(ResponsibilityService::class),
 		);
 
 		$this->migrator = new ContractMigrator(
