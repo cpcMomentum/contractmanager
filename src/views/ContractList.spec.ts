@@ -153,6 +153,19 @@ describe('ContractList: Zuständig-Filter mit Gruppen', () => {
 		expect(names(computed.contracts.call(ctx))).toEqual(['A'])
 	})
 
+	it('beschriftet Gruppen im Filter mit ihrem Anzeigenamen', () => {
+		const named = withResponsible.map(c => (c.responsibleGroup ? { ...c, responsibleGroupName: 'Buchhaltung & Finanzen' } : c))
+		const options = computed.responsibleOptions.call({ allContracts: named }) as { id: string, label: string }[]
+		expect(options[1].id).toBe('group:buchhaltung')
+		expect(options[1].label).toContain('Buchhaltung & Finanzen')
+	})
+
+	it('findet Gruppen in der Volltextsuche auch über den Anzeigenamen', () => {
+		const named = withResponsible.map(c => (c.responsibleGroup ? { ...c, responsibleGroupName: 'Buchhaltung & Finanzen' } : c))
+		const ctx = { ...listContext([]), allContracts: named, searchQuery: 'finanzen' }
+		expect(names(computed.contracts.call(ctx))).toEqual(['B', 'C'])
+	})
+
 	it('findet Gruppen in der Volltextsuche', () => {
 		const ctx = { ...listContext([]), allContracts: withResponsible, searchQuery: 'buchhal' }
 		expect(names(computed.contracts.call(ctx))).toEqual(['B', 'C'])

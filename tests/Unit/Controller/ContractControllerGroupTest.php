@@ -7,6 +7,7 @@ namespace OCA\ContractManager\Tests\Unit\Controller;
 use OCA\ContractManager\Controller\ContractController;
 use OCA\ContractManager\Db\Contract;
 use OCA\ContractManager\Service\ContractService;
+use OCA\ContractManager\Service\ForbiddenException;
 use OCA\ContractManager\Service\GroupResponsibleNotLicensedException;
 use OCA\ContractManager\Service\PermissionService;
 use OCA\ContractManager\Service\ResponsibilityService;
@@ -199,5 +200,90 @@ class ContractControllerGroupTest extends TestCase {
 		$data = $this->adminList($this->groupContract(), ['carla' => true], false, ['carla']);
 
 		$this->assertTrue($data[0]['ownerMissing']);
+	}
+
+	private function knownGroups(): void {
+		$this->groupManager->method('get')->willReturnCallback(
+			fn (string $gid): ?IGroup => $gid === 'finance' ? $this->group('finance', 'Finanzen & Controlling') : null
+		);
+	}
+
+	public function testListCarriesTheGroupDisplayName(): void {
+		$this->knownGroups();
+		$this->permissions->method('hasAccess')->willReturn(true);
+		$this->service->method('findAllVisible')->willReturn([$this->groupContract()]);
+
+		$data = $this->controller()->index()->getData();
+
+		$this->assertSame('Finanzen & Controlling', $data[0]->jsonSerialize()['responsibleGroupName']);
+	}
+
+	public function testAdminListCarriesTheGroupDisplayName(): void {
+		$this->knownGroups();
+		$data = $this->adminList($this->groupContract(), ['carla' => true], true, ['carla']);
+
+		$this->assertSame('Finanzen & Controlling', $data[0]['responsibleGroupName']);
+	}
+
+	public function testDeletedGroupHasNoDisplayName(): void {
+		$this->knownGroups();
+		$this->permissions->method('hasAccess')->willReturn(true);
+		$contract = $this->groupContract();
+		$contract->setResponsibleGroup('gone');
+		$this->service->method('findAllVisible')->willReturn([$contract]);
+
+		$data = $this->controller()->index()->getData();
+
+		$this->assertNull($data[0]->jsonSerialize()['responsibleGroupName']);
+	}
+
+	public function testEachGroupIsLookedUpOncePerRequest(): void {
+		$this->groupManager->expects($this->once())->method('get')->with('finance')->willReturn($this->group('finance', 'Finanzen'));
+		$this->permissions->method('hasAccess')->willReturn(true);
+		$this->service->method('findAllVisible')->willReturn([$this->groupContract(), $this->groupContract(), new Contract()]);
+
+		$this->controller()->index();
+	}
+
+	public function testShowCreateAndUpdateCarryTheGroupDisplayName(): void {
+		$this->knownGroups();
+		$this->permissions->method('hasAccess')->willReturn(true);
+		$this->service->method('find')->willReturn($this->groupContract());
+		$this->service->method('create')->willReturn($this->groupContract());
+		$this->service->method('update')->willReturn($this->groupContract());
+		$controller = $this->controller();
+
+		foreach ([
+			$controller->show(1),
+			$controller->create(...$this->createArguments('finance')),
+			$controller->update(1, 'N', 'V', '2026-01-01', null, 'fixed', responsibleGroup: 'finance'),
+		] as $response) {
+			$this->assertSame('Finanzen & Controlling', $response->getData()->jsonSerialize()['responsibleGroupName']);
+		}
+	}
+
+	public function testTrashArchiveAndRestoreCarryTheGroupDisplayName(): void {
+		$this->knownGroups();
+		$this->permissions->method('hasAccess')->willReturn(true);
+		$this->service->method('find')->willReturn($this->groupContract());
+		$this->service->method('findDeletedRestorableBy')->willReturn([$this->groupContract()]);
+		foreach (['archive', 'restore', 'restoreFromTrash', 'setCategory'] as $method) {
+			$this->service->method($method)->willReturn($this->groupContract());
+		}
+		$controller = $this->controller();
+
+		$this->assertSame('Finanzen & Controlling', $controller->trash()->getData()[0]->jsonSerialize()['responsibleGroupName']);
+		foreach ([$controller->archive(1), $controller->restore(1), $controller->restoreFromTrash(1), $controller->setCategory(1, null)] as $response) {
+			$this->assertSame('Finanzen & Controlling', $response->getData()->jsonSerialize()['responsibleGroupName']);
+		}
+	}
+
+	public function testShowDoesNotResolveTheGroupNameWithoutReadAccess(): void {
+		$this->permissions->method('hasAccess')->willReturn(true);
+		$this->service->method('find')->willReturn($this->groupContract());
+		$this->service->method('checkReadAccess')->willThrowException(new ForbiddenException('nein'));
+		$this->groupManager->expects($this->never())->method('get');
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $this->controller()->show(1)->getStatus());
 	}
 }

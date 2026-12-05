@@ -50,6 +50,7 @@ export interface Contract {
 	createdBy?: string
 	responsibleUser?: string | null
 	responsibleGroup?: string | null
+	responsibleGroupName?: string | null
 	createdAt?: string
 	updatedAt?: string
 }

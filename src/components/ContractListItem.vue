@@ -32,7 +32,7 @@
 				</template>
 				<template v-if="contract.responsibleGroup">
 					<span class="sep">·</span>
-					<span class="responsible-group">{{ t('contractmanager', 'Zuständig') }}: <AccountGroupIcon :size="14" :title="t('contractmanager', 'Gruppe')" />{{ contract.responsibleGroup }}</span>
+					<span class="responsible-group">{{ t('contractmanager', 'Zuständig') }}: <AccountGroupIcon :size="14" :title="t('contractmanager', 'Gruppe')" />{{ contract.responsibleGroupName || contract.responsibleGroup }}</span>
 				</template>
 				<template v-else-if="contract.responsibleUser">
 					<span class="sep">·</span>

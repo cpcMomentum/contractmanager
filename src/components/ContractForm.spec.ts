@@ -116,6 +116,12 @@ describe('ContractForm: Gruppen als Verantwortliche', () => {
 		expect(loaded.responsiblePrincipal).toMatchObject({ type: 'group', gid: 'buchhaltung' })
 	})
 
+	it('zeigt beim Öffnen den Anzeigenamen der Gruppe, gespeichert bleibt die Kennung', () => {
+		const ctx: Ctx = { parsePeriodForForm: () => ({ value: '1', unit: 'months' }) }
+		const loaded = methods.contractToForm.call(ctx, { id: 1, name: 'X', vendor: 'Y', responsibleGroup: 'buchhaltung', responsibleGroupName: 'Buchhaltung & Finanzen' }) as Ctx
+		expect(loaded.responsiblePrincipal).toMatchObject({ gid: 'buchhaltung', label: 'Buchhaltung & Finanzen (Gruppe)' })
+	})
+
 	it('mischt Personen und Gruppen im Picker, Gruppen mit Kennzeichnung', () => {
 		const options = computedFns.responsibleOptions.call({ responsibleSearchResults: [user, group] }) as { label: string }[]
 		expect(options[0].label).toBe('Anna')

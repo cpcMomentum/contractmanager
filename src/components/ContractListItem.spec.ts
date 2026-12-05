@@ -181,6 +181,12 @@ describe('ContractListItem: Zuständig', () => {
 		expect(wrapper.find('.responsible-group').text()).toContain('buchhaltung')
 	})
 
+	it('zeigt den Anzeigenamen der Gruppe statt der Kennung', () => {
+		const wrapper = mountWith({ responsibleGroup: 'buchhaltung', responsibleGroupName: 'Buchhaltung & Finanzen' })
+		expect(wrapper.find('.responsible-group').text()).toContain('Buchhaltung & Finanzen')
+		expect(wrapper.find('.responsible-group').text()).not.toContain('buchhaltung')
+	})
+
 	it('zeigt nichts ohne Verantwortliche', () => {
 		expect(mountWith({}).text()).not.toContain('Zuständig')
 	})

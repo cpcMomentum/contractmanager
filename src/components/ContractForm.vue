@@ -545,7 +545,11 @@
 							track-by="id"
 							:clearable="true"
 							@open="onResponsibleOpen"
-							@search="onResponsibleSearch" />
+							@search="onResponsibleSearch">
+							<template #option="option">
+								<span class="responsible-option">{{ option.label }}</span>
+							</template>
+						</NcSelect>
 						<span v-else>{{ form.responsiblePrincipal ? form.responsiblePrincipal.label : t('contractmanager', 'Ersteller') }}</span>
 						<NcNoteCard v-if="showGroupLicenseHint" type="info">
 							<p>{{ t('contractmanager', 'Gruppe als Verantwortliche ist Teil von WerkPlus. Solange sie nicht freigeschaltet ist, erhält der Ersteller des Vertrags die Erinnerungen.') }}</p>
@@ -1208,7 +1212,7 @@ export default {
 				amountType: contract.amountType || 'netto',
 				isPrivate: contract.isPrivate === true,
 				vendorContactUid: contract.vendorContactUid || null,
-				responsiblePrincipal: principalFromContract(contract),
+				responsiblePrincipal: principalFromContract(contract, contract.responsibleGroupName),
 				customField1: contract.customField1 || '',
 				customField2: contract.customField2 || '',
 				customField3: contract.customField3 || '',
@@ -1789,6 +1793,9 @@ textarea.cm-input {
  * .cm-input frame so it does not read as a leftover pill among the native fields.
  */
 .cm-select {
+	width: 100%;
+	max-width: 420px;
+
 	:deep(.vs__dropdown-toggle) {
 		min-height: 36px;
 		padding-bottom: 0;
@@ -1857,5 +1864,11 @@ textarea.cm-input {
 
 @media (max-width: 720px) {
 	.cm-field-row { grid-template-columns: 1fr; gap: 12px; }
+}
+
+// Long group names wrap instead of being cut in the middle.
+.responsible-option {
+	white-space: normal;
+	overflow-wrap: anywhere;
 }
 </style>
