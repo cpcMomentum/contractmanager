@@ -121,7 +121,11 @@
 				:placeholder="t('contractmanager', 'Zuständig')"
 				:clearable="true"
 				input-id="filter-responsible"
-				@update:model-value="persistFilters" />
+				@update:model-value="persistFilters">
+				<template #option="option">
+					<span class="responsible-option">{{ option.label }}</span>
+				</template>
+			</NcSelect>
 			<NcSelect v-model="filterDeadlineWithin"
 				:options="deadlineWithinOptions"
 				:placeholder="t('contractmanager', 'Frist / Ende in')"
@@ -415,11 +419,13 @@ export default {
 				.filter(u => u && u.trim() !== ''))]
 				.sort((a, b) => a.localeCompare(b))
 				.map(u => ({ id: u, label: u }))
-			const groups = [...new Set(this.allContracts
-				.map(c => c.responsibleGroup)
-				.filter(g => g && g.trim() !== ''))]
-				.sort((a, b) => a.localeCompare(b))
-				.map(g => ({ id: GROUP_FILTER_PREFIX + g, label: groupLabel(g) }))
+			const groupNames = new Map()
+			this.allContracts
+				.filter(c => c.responsibleGroup && c.responsibleGroup.trim() !== '')
+				.forEach(c => groupNames.set(c.responsibleGroup, c.responsibleGroupName || c.responsibleGroup))
+			const groups = [...groupNames]
+				.sort((a, b) => a[1].localeCompare(b[1]))
+				.map(([gid, name]) => ({ id: GROUP_FILTER_PREFIX + gid, label: groupLabel(name) }))
 			return [...users, ...groups]
 		},
 		activeSortLabel() {
@@ -571,6 +577,7 @@ export default {
 						|| (c.customField3 || '').toLowerCase().includes(query)
 						|| (c.responsibleUser || '').toLowerCase().includes(query)
 						|| (c.responsibleGroup || '').toLowerCase().includes(query)
+						|| (c.responsibleGroupName || '').toLowerCase().includes(query)
 				})
 			}
 
@@ -890,6 +897,12 @@ export default {
 	display: flex;
 	align-items: center;
 	gap: 8px;
+}
+
+// Long group names wrap instead of being cut in the middle.
+.responsible-option {
+	white-space: normal;
+	overflow-wrap: anywhere;
 }
 
 .contract-list {

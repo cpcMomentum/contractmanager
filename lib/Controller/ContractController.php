@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\ContractManager\Controller;
 
 use OCA\ContractManager\AppInfo\Application;
+use OCA\ContractManager\Db\Contract;
 use OCA\ContractManager\Service\ContractService;
 use OCA\ContractManager\Service\ForbiddenException;
 use OCA\ContractManager\Service\GroupResponsibleNotLicensedException;
@@ -101,8 +102,28 @@ class ContractController extends Controller {
 		}
 		$isAdmin = $this->permissionService->isAdmin($this->userId);
 		return new JSONResponse(
-			$this->withOwnerStatus($this->service->findAllVisible($this->userId, $isAdmin), $isAdmin)
+			$this->withOwnerStatus($this->withGroupNames($this->service->findAllVisible($this->userId, $isAdmin)), $isAdmin)
 		);
+	}
+
+	/** @param Contract[] $contracts @return Contract[] */
+	private function withGroupNames(array $contracts): array {
+		$names = [];
+		foreach ($contracts as $contract) {
+			$gid = $contract->getResponsibleGroup();
+			if ($gid === null || $gid === '') {
+				continue;
+			}
+			if (!array_key_exists($gid, $names)) {
+				$names[$gid] = $this->groupManager->get($gid)?->getDisplayName();
+			}
+			$contract->setResponsibleGroupName($names[$gid]);
+		}
+		return $contracts;
+	}
+
+	private function withGroupName(Contract $contract): Contract {
+		return $this->withGroupNames([$contract])[0];
 	}
 
 	/**
@@ -169,7 +190,7 @@ class ContractController extends Controller {
 		}
 		$isAdmin = $this->permissionService->isAdmin($this->userId);
 		return new JSONResponse(
-			$this->withOwnerStatus($this->service->findArchivedVisible($this->userId, $isAdmin), $isAdmin)
+			$this->withOwnerStatus($this->withGroupNames($this->service->findArchivedVisible($this->userId, $isAdmin)), $isAdmin)
 		);
 	}
 
@@ -184,11 +205,11 @@ class ContractController extends Controller {
 		$isAdmin = $this->permissionService->isAdmin($this->userId);
 
 		if ($isAdmin) {
-			return new JSONResponse($this->service->findAllDeleted());
+			return new JSONResponse($this->withGroupNames($this->service->findAllDeleted()));
 		}
 
 		$isEditor = $this->permissionService->isEditor($this->userId);
-		return new JSONResponse($this->service->findDeletedRestorableBy($this->userId, $isEditor));
+		return new JSONResponse($this->withGroupNames($this->service->findDeletedRestorableBy($this->userId, $isEditor)));
 	}
 
 	/**
@@ -227,7 +248,7 @@ class ContractController extends Controller {
 
 			$this->service->checkReadAccess($contract, $this->userId, $isAdmin);
 
-			return new JSONResponse($contract);
+			return new JSONResponse($this->withGroupName($contract));
 		} catch (NotFoundException $e) {
 			return new JSONResponse(['error' => $this->l->t('Vertrag nicht gefunden')], Http::STATUS_NOT_FOUND);
 		} catch (ForbiddenException $e) {
@@ -371,7 +392,7 @@ class ContractController extends Controller {
 				$responsibleGroup,
 			);
 
-			return new JSONResponse($contract, Http::STATUS_CREATED);
+			return new JSONResponse($this->withGroupName($contract), Http::STATUS_CREATED);
 		} catch (GroupResponsibleNotLicensedException $e) {
 			return new JSONResponse(['error' => $e->getMessage(), 'werkplusLimit' => true], Http::STATUS_PAYMENT_REQUIRED);
 		} catch (ValidationException $e) {
@@ -470,7 +491,7 @@ class ContractController extends Controller {
 				$responsibleGroup,
 			);
 
-			return new JSONResponse($updatedContract);
+			return new JSONResponse($this->withGroupName($updatedContract));
 		} catch (GroupResponsibleNotLicensedException $e) {
 			return new JSONResponse(['error' => $e->getMessage(), 'werkplusLimit' => true], Http::STATUS_PAYMENT_REQUIRED);
 		} catch (ValidationException $e) {
@@ -516,7 +537,7 @@ class ContractController extends Controller {
 			$this->service->checkRestoreAccess($contract, $this->userId, $isAdmin, $isEditor);
 			$restoredContract = $this->service->restoreFromTrash($id);
 
-			return new JSONResponse($restoredContract);
+			return new JSONResponse($this->withGroupName($restoredContract));
 		} catch (NotFoundException $e) {
 			return new JSONResponse(['error' => $this->l->t('Vertrag nicht gefunden')], Http::STATUS_NOT_FOUND);
 		} catch (ForbiddenException $e) {
@@ -564,7 +585,7 @@ class ContractController extends Controller {
 			$this->service->checkWriteAccess($contract, $this->userId, $isAdmin, $isEditor);
 			$updatedContract = $this->service->setCategory($id, $categoryId);
 
-			return new JSONResponse($updatedContract);
+			return new JSONResponse($this->withGroupName($updatedContract));
 		} catch (NotFoundException $e) {
 			return new JSONResponse(['error' => $this->l->t('Vertrag nicht gefunden')], Http::STATUS_NOT_FOUND);
 		} catch (ForbiddenException $e) {
@@ -585,7 +606,7 @@ class ContractController extends Controller {
 			$this->service->checkWriteAccess($contract, $this->userId, $isAdmin, $isEditor);
 			$archivedContract = $this->service->archive($id);
 
-			return new JSONResponse($archivedContract);
+			return new JSONResponse($this->withGroupName($archivedContract));
 		} catch (NotFoundException $e) {
 			return new JSONResponse(['error' => $this->l->t('Vertrag nicht gefunden')], Http::STATUS_NOT_FOUND);
 		} catch (ForbiddenException $e) {
@@ -606,7 +627,7 @@ class ContractController extends Controller {
 			$this->service->checkWriteAccess($contract, $this->userId, $isAdmin, $isEditor);
 			$restoredContract = $this->service->restore($id);
 
-			return new JSONResponse($restoredContract);
+			return new JSONResponse($this->withGroupName($restoredContract));
 		} catch (NotFoundException $e) {
 			return new JSONResponse(['error' => $this->l->t('Vertrag nicht gefunden')], Http::STATUS_NOT_FOUND);
 		} catch (ForbiddenException $e) {

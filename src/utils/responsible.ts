@@ -10,17 +10,19 @@ export interface ResponsiblePrincipal {
 }
 
 export function groupLabel(name: string): string {
-	return t('contractmanager', '{name} (Gruppe)', { name })
+	// Rendered as text by Vue, so HTML escaping here would show up as "&amp;".
+	return t('contractmanager', '{name} (Gruppe)', { name: { value: name, escape: false } })
 }
 
-export function principalFromContract(contract: { responsibleUser?: string | null, responsibleGroup?: string | null }): ResponsiblePrincipal | null {
+export function principalFromContract(contract: { responsibleUser?: string | null, responsibleGroup?: string | null }, groupName?: string | null): ResponsiblePrincipal | null {
 	if (contract.responsibleUser) {
 		const uid = contract.responsibleUser
 		return { id: 'user:' + uid, uid, displayName: uid, label: uid, type: 'user' }
 	}
 	if (contract.responsibleGroup) {
 		const gid = contract.responsibleGroup
-		return { id: 'group:' + gid, gid, displayName: gid, label: groupLabel(gid), type: 'group' }
+		const name = groupName || gid
+		return { id: 'group:' + gid, gid, displayName: name, label: groupLabel(name), type: 'group' }
 	}
 	return null
 }

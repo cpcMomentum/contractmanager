@@ -17,6 +17,17 @@ describe('principalFromContract', () => {
 		expect(p?.label).toContain('Gruppe')
 	})
 
+	it('nimmt den Anzeigenamen der Gruppe ins Label und behält die Kennung', () => {
+		const p = principalFromContract({ responsibleGroup: 'fin-01' }, 'Finanzen')
+		expect(p).toMatchObject({ id: 'group:fin-01', gid: 'fin-01', displayName: 'Finanzen', type: 'group' })
+		expect(p?.label).toContain('Finanzen')
+		expect(p?.label).not.toContain('fin-01')
+	})
+
+	it('maskiert Sonderzeichen im Gruppennamen nicht als HTML', () => {
+		expect(principalFromContract({ responsibleGroup: 'x' }, 'Forschung & Entwicklung')?.label).toBe('Forschung & Entwicklung (Gruppe)')
+	})
+
 	it('bevorzugt die Gruppe nicht vor der Person, wenn beides käme', () => {
 		expect(principalFromContract({ responsibleUser: 'anna', responsibleGroup: 'x' })?.type).toBe('user')
 	})
