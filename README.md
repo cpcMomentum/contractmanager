@@ -26,8 +26,9 @@ Ohne sie ist der Migrator zwar registriert, wird aber nicht ausgelöst.
 
 ## KI-Zugriff über MCP
 
-Claude (claude.ai, Claude Desktop, Claude Code) kann VertragsWerk als Connector nutzen.
-Die Anmeldung läuft per OAuth als die jeweilige Nextcloud-Person. Claude sieht und darf
+KI-Werkzeuge (Claude Code, Cursor, VS Code, claude.ai) können VertragsWerk als MCP-Server nutzen.
+Die Anmeldung läuft entweder mit einem persönlichen App-Schlüssel oder per OAuth (oidc,
+nur für claude.ai nötig), jeweils als die Nextcloud-Person. Claude sieht und darf
 genau das, was diese Person in VertragsWerk sieht und darf. Der Zugang ist Teil von
 WerkPlus (Flag `vw_mcp`). Ohne Lizenz weist der Endpunkt jede Anfrage ab, die
 Einstellungen bleiben gespeichert.
@@ -37,9 +38,35 @@ Werkzeuge: `list_contracts`, `get_contract`, `list_categories`, `upcoming_deadli
 Übertragen, Einstellungen und Berechtigungen gibt es über MCP nicht. Die Sichtbarkeit
 „privat“ lässt sich beim Anlegen setzen, über MCP aber nicht ändern.
 
-### Einrichten
+### Einrichten mit App-Schlüssel
 
-Voraussetzungen: die App **OpenID Connect Provider** (`oidc`) ab 2.5, ein verteilter Cache
+Der einfache Weg für Claude Code, Cursor und VS Code, ohne oidc.
+
+1. Als Admin unter **Verwaltung › KI-Zugriff über MCP** den Endpunkt einschalten. Die
+   Endpunkt-URL wird dabei automatisch eingetragen. Dort steht auch, wie viele Tage ein
+   Schlüssel gilt (Standard 90) und welche Zugriffe es gibt; einzelne lassen sich sperren.
+2. Jede Person mit VertragsWerk-Rolle legt in VertragsWerk unter **Einstellungen › KI-Zugriff**
+   einen Schlüssel an (nur lesend oder mit Schreibrecht, höchstens 5 gültige). Er beginnt
+   mit `vwmcp_` und wird nur einmal angezeigt.
+3. Das Werkzeug verbinden:
+
+```bash
+URL="https://cloud.example.com/apps/contractmanager/mcp"   # mit /index.php, falls die Instanz keine Pretty-URLs hat
+claude mcp add --transport http vertragswerk "$URL" --header "Authorization: Bearer vwmcp_…"
+```
+
+```json
+// Cursor: ~/.cursor/mcp.json
+{ "mcpServers": { "vertragswerk": { "url": "<URL>", "headers": { "Authorization": "Bearer vwmcp_…" } } } }
+```
+
+Der Schlüssel handelt mit den Rechten der Person. Wer die VertragsWerk-Rolle verliert, kommt
+nicht mehr durch; beim Löschen eines Kontos verschwinden seine Schlüssel.
+
+### Einrichten mit oidc (claude.ai)
+
+Nur nötig, wenn Personen sich aus claude.ai (Web, Desktop, Mobil) verbinden sollen; oidc
+bleibt dafür eine Option neben den Schlüsseln. Voraussetzungen: die App **OpenID Connect Provider** (`oidc`) ab 2.5, ein verteilter Cache
 (`memcache.distributed`) und für das Protokoll die App **Auditing / Logging** (`admin_audit`).
 Die Bearer-Prüfung von `user_oidc` (`oidc_provider_bearer_validation`) bleibt aus.
 

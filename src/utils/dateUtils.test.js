@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getCanonicalLocale } from '@nextcloud/l10n'
-import { formatDate, formatDateForInput, isDateInPast, isDateWithinDays, parseLocalDate, toLocalDate } from './dateUtils.js'
+import { formatDate, formatDateForInput, formatUnixDate, isDateInPast, isDateWithinDays, parseLocalDate, toLocalDate } from './dateUtils.js'
 
 /**
  * Regression tests for #258: while the user types the year digit by digit,
@@ -97,5 +97,17 @@ describe('isDateInPast / isDateWithinDays with date-only strings', () => {
 		expect(isDateWithinDays('2026-11-15', 5)).toBe(false)
 		expect(isDateWithinDays('2026-11-08', 5)).toBe(false)
 		expect(isDateWithinDays('', 5)).toBe(false)
+	})
+})
+
+describe('formatUnixDate', () => {
+	it('returns an empty string for null', () => {
+		expect(formatUnixDate(null)).toBe('')
+	})
+
+	it('formats Unix seconds with day, month and year', () => {
+		const seconds = Date.UTC(2026, 5, 15, 12) / 1000
+		expect(formatUnixDate(seconds)).toBe(new Date(seconds * 1000).toLocaleDateString(getCanonicalLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' }))
+		expect(formatUnixDate(seconds)).toContain('2026')
 	})
 })

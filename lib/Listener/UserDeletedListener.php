@@ -7,6 +7,7 @@ namespace OCA\ContractManager\Listener;
 use OCA\ContractManager\AppInfo\Application;
 use OCA\ContractManager\Db\ContractMapper;
 use OCA\ContractManager\Db\ReminderOptOutMapper;
+use OCA\ContractManager\Mcp\Core\McpKeyStore;
 use OCA\ContractManager\Notification\NotificationService;
 use OCA\ContractManager\Service\SettingsService;
 use OCP\EventDispatcher\Event;
@@ -42,6 +43,7 @@ class UserDeletedListener implements IEventListener {
 		private NotificationService $notificationService,
 		private IUserManager $userManager,
 		private LoggerInterface $logger,
+		private McpKeyStore $mcpKeys,
 	) {
 	}
 
@@ -51,6 +53,17 @@ class UserDeletedListener implements IEventListener {
 		}
 
 		$uid = $event->getUser()->getUID();
+
+		// Eigener Block, damit ein Fehler bei den Verträgen die Schlüssel nicht überleben lässt.
+		try {
+			$this->mcpKeys->deleteForUser($uid);
+		} catch (\Throwable $e) {
+			$this->logger->error('Failed to remove MCP keys of deleted user: ' . $e->getMessage(), [
+				'app' => Application::APP_ID,
+				'uid' => $uid,
+				'exception' => $e,
+			]);
+		}
 
 		// Account deletion must never fail because of this app. Anything that
 		// goes wrong here is logged and swallowed.

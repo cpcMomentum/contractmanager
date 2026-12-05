@@ -11,12 +11,16 @@ namespace OCA\ContractManager\Mcp;
 
 use OCA\ContractManager\AppInfo\Application;
 use OCA\ContractManager\Mcp\Core\McpApp;
+use OCA\ContractManager\Mcp\Core\McpCredentials;
 use OCA\ContractManager\Service\EntitlementService;
 use OCA\ContractManager\Service\PermissionService;
 
-class VertragsWerkMcp implements McpApp {
+class VertragsWerkMcp implements McpApp, McpCredentials {
 
 	public const FLAG = 'vw_mcp';
+	public const KEY_PREFIX = 'vwmcp_';
+	public const KEY_TABLE = 'contractmgr_mcp_keys';
+	public const ACCESS_TABLE = 'contractmgr_mcp_acc';
 
 	public function __construct(
 		private EntitlementService $entitlement,
@@ -57,5 +61,17 @@ class VertragsWerkMcp implements McpApp {
 
 	public function refusal(string $userId): ?string {
 		return $this->permissions->hasAccess($userId) ? null : 'keine VertragsWerk-Rolle';
+	}
+
+	public function keyPrefix(): string {
+		return self::KEY_PREFIX;
+	}
+
+	public function keyTable(): string {
+		return self::KEY_TABLE;
+	}
+
+	public function accessTable(): string {
+		return self::ACCESS_TABLE;
 	}
 }

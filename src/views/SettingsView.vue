@@ -277,6 +277,11 @@
 						</p>
 					</div>
 				</div>
+
+				<div v-show="activeSection === 'mcpKeys'" class="settings-section">
+					<h3>{{ t('contractmanager', 'KI-Zugriff') }}</h3>
+					<McpKeysSettings />
+				</div>
 			</div>
 		</div>
 
@@ -336,10 +341,12 @@ import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwit
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import BackupRestoreIcon from 'vue-material-design-icons/BackupRestore.vue'
+import ApiIcon from 'vue-material-design-icons/Api.vue'
 import BellIcon from 'vue-material-design-icons/Bell.vue'
 import CalendarIcon from 'vue-material-design-icons/Calendar.vue'
 import CashMultipleIcon from 'vue-material-design-icons/CashMultiple.vue'
 import UploadIcon from 'vue-material-design-icons/Upload.vue'
+import McpKeysSettings from '../components/McpKeysSettings.vue'
 import { useCategoriesStore } from '../store/categories'
 import { useContractsStore } from '../store/contracts'
 import SettingsService from '../services/SettingsService'
@@ -355,6 +362,7 @@ export default {
 		NcCheckboxRadioSwitch,
 		NcLoadingIcon,
 		NcTextField,
+		McpKeysSettings,
 		BackupRestoreIcon,
 		UploadIcon,
 	},
@@ -402,6 +410,7 @@ export default {
 					{ key: 'amount', label: t('contractmanager', 'Betragsangabe'), icon: markRaw(CashMultipleIcon) },
 					{ key: 'backup', label: t('contractmanager', 'Automatisches Backup'), icon: markRaw(BackupRestoreIcon) },
 					{ key: 'calendar', label: t('contractmanager', 'Kalender-Abo'), icon: markRaw(CalendarIcon) },
+					{ key: 'mcpKeys', label: t('contractmanager', 'KI-Zugriff'), icon: markRaw(ApiIcon) },
 				],
 			}]
 		},

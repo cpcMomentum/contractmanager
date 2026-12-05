@@ -88,5 +88,10 @@ return [
         ['name' => 'mcpMetadata#protectedResource', 'url' => '/mcp/oauth-protected-resource', 'verb' => 'GET'],
         ['name' => 'mcpSettings#show', 'url' => '/api/settings/mcp', 'verb' => 'GET'],
         ['name' => 'mcpSettings#update', 'url' => '/api/settings/mcp', 'verb' => 'PUT'],
+        ['name' => 'mcpSettings#block', 'url' => '/api/settings/mcp/accesses/{id}/block', 'verb' => 'POST'],
+        ['name' => 'mcpSettings#unblock', 'url' => '/api/settings/mcp/accesses/{id}/unblock', 'verb' => 'POST'],
+        ['name' => 'mcpKey#index', 'url' => '/api/mcp/keys', 'verb' => 'GET'],
+        ['name' => 'mcpKey#create', 'url' => '/api/mcp/keys', 'verb' => 'POST'],
+        ['name' => 'mcpKey#destroy', 'url' => '/api/mcp/keys/{id}', 'verb' => 'DELETE'],
     ]
 ];

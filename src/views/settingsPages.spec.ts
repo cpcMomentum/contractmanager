@@ -27,6 +27,7 @@ vi.mock('@nextcloud/dialogs', () => ({ getFilePickerBuilder: vi.fn(), showSucces
 vi.mock('@nextcloud/dialogs/style.css', () => ({}))
 vi.mock('../components/WerkPlusSettings.vue', () => ({ default: { name: 'WerkPlusSettings', template: '<div class="stub-werkplus" />' } }))
 vi.mock('../components/McpSettings.vue', () => ({ default: { name: 'McpSettings', template: '<div class="stub-mcp" />' } }))
+vi.mock('../components/McpKeysSettings.vue', () => ({ default: { name: 'McpKeysSettings', template: '<div class="stub-mcp-keys" />' } }))
 vi.mock('../services/CategoryService', () => ({ default: { getAll: vi.fn().mockResolvedValue([]) } }))
 vi.mock('../services/ImportService', () => ({ default: {} }))
 vi.mock('../services/ContractService', () => ({ default: { searchUsers: vi.fn().mockResolvedValue([]) } }))
@@ -107,8 +108,15 @@ describe('Einstellungen (SettingsView)', () => {
 
 		expect(wrapper.find('h2').text()).toBe('Einstellungen')
 		expect(navModel(wrapper).map((g) => [g.label, g.items.map((i) => i.label)])).toEqual([
-			['Persönlich', ['Benachrichtigungen', 'Betragsangabe', 'Automatisches Backup', 'Kalender-Abo']],
+			['Persönlich', ['Benachrichtigungen', 'Betragsangabe', 'Automatisches Backup', 'Kalender-Abo', 'KI-Zugriff']],
 		])
+	})
+
+	it('zeigt unter KI-Zugriff die Schlüsselverwaltung', async () => {
+		const wrapper = await mountPage(SettingsView)
+		await wrapper.findAll('.settings-nav-item').find((b) => b.text() === 'KI-Zugriff')!.trigger('click')
+
+		expect(wrapper.find('.stub-mcp-keys').exists()).toBe(true)
 	})
 
 	it('hat keinen app-weiten Punkt, auch keine Kategorien', async () => {
