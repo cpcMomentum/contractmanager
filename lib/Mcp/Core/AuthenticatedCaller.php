@@ -10,14 +10,23 @@ declare(strict_types=1);
 
 namespace OCA\ContractManager\Mcp\Core;
 
-/**
- * Wer ruft: die Nextcloud-Person hinter dem Token und der Client, dem es ausgestellt wurde.
- */
+/** Wer ruft: die Person hinter dem Token, der Client (oder `key:<id>`), der Weg (`via`), Nur-Lesen und die Schlüssel-ID bei Schlüsseln. */
 final readonly class AuthenticatedCaller {
+
+	public const VIA_OAUTH = 'oauth';
+	public const VIA_KEY = 'key';
+
+	/** Die Kennung eines Schlüssels als clientId und in der Zugriffsliste. */
+	public static function keyClientId(string $keyId): string {
+		return 'key:' . $keyId;
+	}
 
 	public function __construct(
 		public string $userId,
 		public string $clientId,
+		public string $via = self::VIA_OAUTH,
+		public bool $readOnly = false,
+		public ?string $keyId = null,
 	) {
 	}
 }

@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ContractForm from './ContractForm.vue'
 import { userDefaults } from '../userPreferences'
+import ContractService from '../services/ContractService'
 
 // Die echten Komponenten ziehen ihr CSS mit, das der Test-Runner nicht laedt.
 vi.mock('@nextcloud/vue/components/NcModal', () => ({ default: {} }))
@@ -70,5 +71,81 @@ describe('ContractForm: Vorgaben für neue Verträge', () => {
 		const form = methods.getInitialForm.call({})
 		expect(form.currency).toBe('CHF')
 		expect(form.amountType).toBe('brutto')
+	})
+})
+
+describe('ContractForm: Gruppen als Verantwortliche', () => {
+	type Ctx = Record<string, unknown>
+	const methods = ContractForm.methods as unknown as Record<string, (this: Ctx, ...args: unknown[]) => unknown>
+	const computedFns = ContractForm.computed as unknown as Record<string, (this: Ctx) => unknown>
+	const group = { id: 'group:buchhaltung', gid: 'buchhaltung', displayName: 'Buchhaltung', type: 'group' }
+	const user = { id: 'user:anna', uid: 'anna', displayName: 'Anna', type: 'user' }
+
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
+
+	const payloadFor = (principal: unknown) => {
+		const form = { ...(methods.getInitialForm.call({}) as Ctx), name: 'X', vendor: 'Y', responsiblePrincipal: principal }
+		return methods.formToPayload.call({ form, formatDateForApi: (d: string) => d, formatPeriod: methods.formatPeriod }) as Ctx
+	}
+
+	it('schickt immer beide Felder, ohne Auswahl beide leer', () => {
+		const p = payloadFor(null)
+		expect(p).toHaveProperty('responsibleUser', null)
+		expect(p).toHaveProperty('responsibleGroup', null)
+	})
+
+	it('Gruppe wählen setzt responsibleGroup und leert responsibleUser', () => {
+		const p = payloadFor(group)
+		expect(p.responsibleGroup).toBe('buchhaltung')
+		expect(p.responsibleUser).toBeNull()
+	})
+
+	it('Person wählen setzt responsibleUser und leert responsibleGroup', () => {
+		const p = payloadFor(user)
+		expect(p.responsibleUser).toBe('anna')
+		expect(p.responsibleGroup).toBeNull()
+	})
+
+	it('zeigt beim Öffnen die gespeicherte Gruppe', () => {
+		const form = methods.getInitialForm.call({}) as Ctx
+		expect(form.responsiblePrincipal).toBeNull()
+		const ctx: Ctx = { parsePeriodForForm: () => ({ value: '1', unit: 'months' }) }
+		const loaded = methods.contractToForm.call(ctx, { id: 1, name: 'X', vendor: 'Y', responsibleGroup: 'buchhaltung' }) as Ctx
+		expect(loaded.responsiblePrincipal).toMatchObject({ type: 'group', gid: 'buchhaltung' })
+	})
+
+	it('mischt Personen und Gruppen im Picker, Gruppen mit Kennzeichnung', () => {
+		const options = computedFns.responsibleOptions.call({ responsibleSearchResults: [user, group] }) as { label: string }[]
+		expect(options[0].label).toBe('Anna')
+		expect(options[1].label).toContain('Buchhaltung')
+		expect(options[1].label).toContain('Gruppe')
+	})
+
+	it('sucht Gruppen mit, wenn WerkPlus sie freigibt', async () => {
+		vi.spyOn(ContractService, 'searchUsers').mockResolvedValue([user])
+		const spy = vi.spyOn(ContractService, 'searchGroups').mockResolvedValue([group])
+		const ctx: Ctx = { groupResponsibleAvailable: true, responsibleSearchResults: [], responsibleSearching: false }
+		await methods.fetchResponsibleUsers.call(ctx, 'a')
+		expect(spy).toHaveBeenCalledWith('a')
+		expect((ctx.responsibleSearchResults as unknown[]).length).toBe(2)
+	})
+
+	it('bietet ohne Freigabe nur Personen an und fragt keine Gruppen ab', async () => {
+		vi.spyOn(ContractService, 'searchUsers').mockResolvedValue([user])
+		const spy = vi.spyOn(ContractService, 'searchGroups').mockResolvedValue([group])
+		const ctx: Ctx = { groupResponsibleAvailable: false, responsibleSearchResults: [], responsibleSearching: false }
+		await methods.fetchResponsibleUsers.call(ctx, '')
+		expect(spy).not.toHaveBeenCalled()
+		expect(ctx.responsibleSearchResults).toEqual([user])
+	})
+
+	it('zeigt den WerkPlus-Hinweis nur ohne Freigabe und mit gewählter Gruppe', () => {
+		const hint = computedFns.showGroupLicenseHint
+		expect(hint.call({ groupResponsibleAvailable: false, form: { responsiblePrincipal: group } })).toBe(true)
+		expect(hint.call({ groupResponsibleAvailable: true, form: { responsiblePrincipal: group } })).toBe(false)
+		expect(hint.call({ groupResponsibleAvailable: false, form: { responsiblePrincipal: user } })).toBe(false)
+		expect(hint.call({ groupResponsibleAvailable: false, form: { responsiblePrincipal: null } })).toBe(false)
 	})
 })

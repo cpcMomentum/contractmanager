@@ -7,6 +7,7 @@ namespace OCA\ContractManager\Tests\Unit\Controller;
 use OCA\ContractManager\Controller\CategoryController;
 use OCA\ContractManager\Controller\ContractController;
 use OCA\ContractManager\Controller\ExtractionController;
+use OCA\ContractManager\Ai\Core\AiClient;
 use OCA\ContractManager\Service\AiExtractionService;
 use OCA\ContractManager\Service\CategoryService;
 use OCA\ContractManager\Service\ContractService;
@@ -14,6 +15,8 @@ use OCA\ContractManager\Service\PdfTextService;
 use OCA\ContractManager\Service\PermissionService;
 use OCA\ContractManager\Service\SettingsService;
 use OCP\AppFramework\Http;
+use OCA\ContractManager\Service\ResponsibilityService;
+use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUserManager;
@@ -47,6 +50,8 @@ class ReadAccessTest extends TestCase {
 			$this->permissionService,
 			$this->l,
 			$this->createMock(IUserManager::class),
+			$this->createMock(IGroupManager::class),
+			$this->createMock(ResponsibilityService::class),
 			$userId,
 		);
 	}
@@ -104,13 +109,15 @@ class ReadAccessTest extends TestCase {
 		$pdf = $this->createMock(PdfTextService::class);
 		$pdf->expects($this->never())->method('extractText');
 		$settings = $this->createMock(SettingsService::class);
-		$settings->method('isAiConfigured')->willReturn(true);
+		$aiClient = $this->createMock(AiClient::class);
+		$aiClient->method('isConfigured')->willReturn(true);
 
 		$controller = new ExtractionController(
 			$this->createMock(IRequest::class),
 			$pdf,
 			$this->createMock(AiExtractionService::class),
 			$settings,
+			$aiClient,
 			$this->l,
 			$this->createMock(LoggerInterface::class),
 			'dave',

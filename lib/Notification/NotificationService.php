@@ -77,8 +77,8 @@ class NotificationService {
 	 * notification to this one deletion, so a contract that is restored and
 	 * trashed again does not keep a stale duplicate around.
 	 */
-	public function notifyOwnerAboutTrashedContract(Contract $contract, string $deletedBy): void {
-		$owner = $contract->getEffectiveOwner();
+	public function notifyOwnerAboutTrashedContract(Contract $contract, string $deletedBy, ?string $owner = null): void {
+		$owner ??= $contract->getEffectiveOwner();
 		if ($owner === '' || $owner === $deletedBy) {
 			return;
 		}

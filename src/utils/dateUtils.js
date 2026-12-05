@@ -112,3 +112,18 @@ export function isDateWithinDays(dateInput, days) {
 
 	return date >= today && date <= futureDate
 }
+
+/**
+ * Formats Unix seconds as a date in the Nextcloud interface locale.
+ * @param {number|null} seconds - Unix timestamp in seconds
+ * @returns {string} Formatted date or empty string for null
+ */
+export function formatUnixDate(seconds) {
+	if (seconds === null || seconds === undefined) return ''
+
+	return new Date(seconds * 1000).toLocaleDateString(getCanonicalLocale(), {
+		day: '2-digit',
+		month: '2-digit',
+		year: 'numeric',
+	})
+}

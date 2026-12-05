@@ -30,12 +30,17 @@ export type ContractDraft = Omit<Partial<Contract>, 'id'> & { id: null }
  * Everything worth reusing for a follow-up contract is kept: vendor, category,
  * cost, cancellation period, reminder settings, notes and the private flag.
  *
+ * A responsible group is dropped without the WerkPlus feature: saving it
+ * would count as a new group assignment and the server refuses that.
+ *
  * @param contract the contract being duplicated
  * @param copySuffix translated word appended to the name, e.g. 'Kopie'
+ * @param groupsAvailable whether groups may be assigned as responsible
  */
-export function contractForDuplicate(contract: Contract, copySuffix: string): ContractDraft {
+export function contractForDuplicate(contract: Contract, copySuffix: string, groupsAvailable = false): ContractDraft {
 	return {
 		...contract,
+		responsibleGroup: groupsAvailable ? contract.responsibleGroup ?? null : null,
 		id: null,
 		name: `${contract.name ?? ''} (${copySuffix})`,
 		status: 'active',

@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace OCA\ContractManager\Tests\Unit\Service;
 
+use OCA\ContractManager\Ai\Core\AiApp;
+use OCA\ContractManager\Ai\Core\AiSettings;
+use OCA\ContractManager\Ai\VertragsWerkAi;
 use OCA\ContractManager\AppInfo\Application;
 use OCA\ContractManager\Service\SettingsService;
+use OCP\IAppConfig;
 use OCP\IConfig;
 use PHPUnit\Framework\TestCase;
 
@@ -13,11 +17,30 @@ class SettingsServiceTest extends TestCase {
 
 	private IConfig $config;
 	private SettingsService $service;
+	/** @var array<string, string> AppConfig-Speicher des KI-Kerns */
+	private array $stored = [];
+	/** @var array<string, bool> */
+	private array $sensitive = [];
 
 	protected function setUp(): void {
 		parent::setUp();
 		$this->config = $this->createMock(IConfig::class);
-		$this->service = new SettingsService($this->config);
+		$this->service = new SettingsService($this->config, $this->aiSettings(new VertragsWerkAi()));
+	}
+
+	private function aiSettings(AiApp $app): AiSettings {
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->method('getValueString')->willReturnCallback(
+			fn (string $appId, string $key, string $default = '', bool $lazy = false): string => $this->stored[$appId . '/' . $key] ?? $default
+		);
+		$appConfig->method('setValueString')->willReturnCallback(
+			function (string $appId, string $key, string $value, bool $lazy = false, bool $sensitive = false): bool {
+				$this->stored[$appId . '/' . $key] = $value;
+				$this->sensitive[$appId . '/' . $key] = $sensitive;
+				return true;
+			}
+		);
+		return new AiSettings($appConfig, $app);
 	}
 
 	// ========================================
@@ -312,49 +335,39 @@ class SettingsServiceTest extends TestCase {
 	}
 
 	public function testSetAiApiUrlSavesValidUrl(): void {
-		$this->config->expects($this->once())
-			->method('setAppValue')
-			->with(Application::APP_ID, 'ai_api_url', 'https://api.anthropic.com');
-
 		$this->service->setAiApiUrl('https://api.anthropic.com');
+
+		$this->assertSame('https://api.anthropic.com', $this->stored['contractmanager/ai_api_url']);
 	}
 
 	public function testSetAiApiUrlSavesLocalHttp(): void {
-		$this->config->expects($this->once())
-			->method('setAppValue')
-			->with(Application::APP_ID, 'ai_api_url', 'http://localhost:11434');
-
 		$this->service->setAiApiUrl('http://localhost:11434');
+
+		$this->assertSame('http://localhost:11434', $this->stored['contractmanager/ai_api_url']);
 	}
 
 	public function testSetAiApiUrlClearsWithEmpty(): void {
-		$this->config->expects($this->once())
-			->method('setAppValue')
-			->with(Application::APP_ID, 'ai_api_url', '');
-
 		$this->service->setAiApiUrl('');
+
+		$this->assertSame('', $this->stored['contractmanager/ai_api_url']);
 	}
 
 	public function testSetAiApiUrlIgnoresInvalidScheme(): void {
-		$this->config->expects($this->never())
-			->method('setAppValue');
-
 		$this->service->setAiApiUrl('file:///etc/passwd');
+
+		$this->assertArrayNotHasKey('contractmanager/ai_api_url', $this->stored);
 	}
 
 	public function testSetAiApiUrlSavesLanHttp(): void {
-		$this->config->expects($this->once())
-			->method('setAppValue')
-			->with(Application::APP_ID, 'ai_api_url', 'http://192.168.10.63:1234/v1');
-
 		$this->service->setAiApiUrl('http://192.168.10.63:1234/v1');
+
+		$this->assertSame('http://192.168.10.63:1234/v1', $this->stored['contractmanager/ai_api_url']);
 	}
 
 	public function testSetAiApiUrlIgnoresMalformed(): void {
-		$this->config->expects($this->never())
-			->method('setAppValue');
-
 		$this->service->setAiApiUrl('not a url');
+
+		$this->assertArrayNotHasKey('contractmanager/ai_api_url', $this->stored);
 	}
 
 	// ========================================
@@ -784,14 +797,11 @@ class SettingsServiceTest extends TestCase {
 	}
 
 	private function stubAiConfig(string $provider, string $key, string $url): void {
-		$this->config->method('getAppValue')->willReturnCallback(
-			static fn (string $app, string $k, string $default = '') => match ($k) {
-				'ai_provider' => $provider,
-				'ai_api_key' => $key,
-				'ai_api_url' => $url,
-				default => $default,
-			}
-		);
+		$this->stored = [
+			'contractmanager/ai_provider' => $provider,
+			'contractmanager/ai_api_key' => $key,
+			'contractmanager/ai_api_url' => $url,
+		];
 	}
 
 	public function testUsesCustomAiApiUrlFalseWithoutStoredUrl(): void {
@@ -809,43 +819,90 @@ class SettingsServiceTest extends TestCase {
 		$this->assertTrue($this->service->usesCustomAiApiUrl());
 	}
 
-	public function testIsAiConfiguredWithoutKeyForOwnServer(): void {
-		$this->stubAiConfig('openai_compatible', '', 'http://192.168.10.63:1234/v1');
-		$this->assertTrue($this->service->isAiConfigured());
+	public function testLegacyKeysAreReadUnchanged(): void {
+		$this->stored = [
+			'contractmanager/ai_provider' => 'claude',
+			'contractmanager/ai_api_key' => 'sk-test',
+			'contractmanager/ai_api_url' => 'http://192.168.10.63:1234/v1',
+			'contractmanager/ai_model' => 'mein-modell',
+		];
+
+		$this->assertSame('claude', $this->service->getAiProvider());
+		$this->assertSame('sk-test', $this->service->getAiApiKey());
+		$this->assertSame('http://192.168.10.63:1234/v1', $this->service->getAiApiUrl());
+		$this->assertSame('mein-modell', $this->service->getAiModel());
 	}
 
-	public function testIsAiConfiguredRequiresKeyForProviderDefault(): void {
+	public function testSetAiModelIsReadBack(): void {
 		$this->stubAiConfig('openai_compatible', '', '');
-		$this->assertFalse($this->service->isAiConfigured());
+
+		$this->service->setAiModel('mein-modell');
+
+		$this->assertSame('mein-modell', $this->service->getAiModel());
 	}
 
-	public function testIsAiConfiguredRequiresKeyForClaudeDefault(): void {
-		$this->stubAiConfig('claude', '', '');
-		$this->assertFalse($this->service->isAiConfigured());
-	}
-
-	public function testIsAiConfiguredWithKey(): void {
+	public function testExistingInstallationsStayOnOwnSource(): void {
 		$this->stubAiConfig('claude', 'sk-test', '');
-		$this->assertTrue($this->service->isAiConfigured());
+
+		$this->assertSame('own', $this->service->getAiSource());
 	}
 
-	public function testIsAiConfiguredFalseWithoutProvider(): void {
-		$this->stubAiConfig('', '', 'http://192.168.10.63:1234/v1');
-		$this->assertFalse($this->service->isAiConfigured());
+	public function testDefaultsComeFromTheCore(): void {
+		$this->stubAiConfig('openai_compatible', '', '');
+
+		$this->assertSame('https://api.openai.com/v1', $this->service->getAiApiUrl());
+		$this->assertSame('gpt-4o', $this->service->getAiModel());
+	}
+
+	public function testSetAiSourceAcceptsBothAndRejectsUnknown(): void {
+		$this->assertTrue($this->service->setAiSource('assistant'));
+		$this->assertSame('assistant', $this->service->getAiSource());
+		$this->assertTrue($this->service->setAiSource('own'));
+		$this->assertFalse($this->service->setAiSource('magic'));
+		$this->assertSame('own', $this->service->getAiSource());
+		$this->assertSame('own', $this->stored['contractmanager/ai_source']);
+	}
+
+	public function testSourceNotAllowedForTheAppIsRejected(): void {
+		$onlyOwn = new class implements AiApp {
+			public function appId(): string {
+				return 'contractmanager';
+			}
+
+			public function allowedSources(): array {
+				return ['own'];
+			}
+		};
+		$service = new SettingsService($this->config, $this->aiSettings($onlyOwn));
+
+		$this->assertFalse($service->setAiSource('assistant'));
+		$this->assertSame('own', $service->getAiSource());
+	}
+
+	public function testApiKeyIsStoredSensitive(): void {
+		$this->service->setAiApiKey('sk-secret');
+
+		$this->assertTrue($this->sensitive['contractmanager/ai_api_key']);
+	}
+
+	public function testSetAiProviderIgnoresUnknownAndClearsWithEmpty(): void {
+		$this->service->setAiProvider('claude');
+		$this->service->setAiProvider('skynet');
+		$this->assertSame('claude', $this->service->getAiProvider());
+		$this->service->setAiProvider('');
+		$this->assertSame('', $this->service->getAiProvider());
 	}
 
 	// AiSettings test in src/utils checks the frontend list against the same file.
 	public function testDefaultAiUrlsMatchSharedFixture(): void {
 		$fixture = json_decode((string)file_get_contents(__DIR__ . '/../../fixtures/ai-default-urls.json'), true);
-		$constant = (new \ReflectionClassConstant(SettingsService::class, 'DEFAULT_AI_URLS'))->getValue();
-		$this->assertSame($fixture, $constant);
+		$this->assertSame($fixture, AiSettings::DEFAULT_URLS);
 	}
 
 	// Der Platzhalter in der Verwaltung (src/utils/aiSettings.ts) prüft gegen dieselbe Datei.
 	public function testDefaultAiModelsMatchSharedFixture(): void {
 		$fixture = json_decode((string)file_get_contents(__DIR__ . '/../../fixtures/ai-default-models.json'), true);
-		$constant = (new \ReflectionClassConstant(SettingsService::class, 'DEFAULT_AI_MODELS'))->getValue();
-		$this->assertSame($fixture, $constant);
+		$this->assertSame($fixture, AiSettings::DEFAULT_MODELS);
 		$this->assertSame('claude-sonnet-5-5', $fixture['claude']);
 	}
 }

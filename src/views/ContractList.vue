@@ -115,6 +115,9 @@
 				@update:model-value="persistFilters" />
 			<NcSelect v-model="filterResponsible"
 				:options="responsibleOptions"
+				label="label"
+				track-by="id"
+				:reduce="option => option.id"
 				:placeholder="t('contractmanager', 'Zuständig')"
 				:clearable="true"
 				input-id="filter-responsible"
@@ -273,7 +276,8 @@ import { contractForDuplicate } from '../utils/contractDuplicate'
 import { hasMonthlyEquivalent, monthlyCost } from '../utils/costInterval'
 import { normalizeCostInput } from '../utils/costFormat'
 import { toLocalDate } from '../utils/dateUtils.js'
-import { DEADLINE_WITHIN_OPTIONS, hasMonthlyCostAtLeast, isDeadlineWithin } from '../utils/listFilters'
+import { DEADLINE_WITHIN_OPTIONS, GROUP_FILTER_PREFIX, hasMonthlyCostAtLeast, isDeadlineWithin, matchesResponsibleFilter } from '../utils/listFilters'
+import { groupLabel, saveErrorMessage } from '../utils/responsible'
 import ContractForm from '../components/ContractForm.vue'
 import ReportDialog from '../components/ReportDialog.vue'
 import FileChartIcon from 'vue-material-design-icons/FileChart.vue'
@@ -396,6 +400,7 @@ export default {
 			loading: 'isLoading',
 			canEdit: 'canEdit',
 			isAdmin: 'isAdmin',
+			groupResponsibleAvailable: 'groupResponsibleAvailable',
 		}),
 		...mapState(useCategoriesStore, ['allCategories']),
 		vendorOptions() {
@@ -405,10 +410,17 @@ export default {
 			return [...new Set(vendors)].sort((a, b) => a.localeCompare(b))
 		},
 		responsibleOptions() {
-			const users = this.allContracts
+			const users = [...new Set(this.allContracts
 				.map(c => c.responsibleUser)
-				.filter(u => u && u.trim() !== '')
-			return [...new Set(users)].sort((a, b) => a.localeCompare(b))
+				.filter(u => u && u.trim() !== ''))]
+				.sort((a, b) => a.localeCompare(b))
+				.map(u => ({ id: u, label: u }))
+			const groups = [...new Set(this.allContracts
+				.map(c => c.responsibleGroup)
+				.filter(g => g && g.trim() !== ''))]
+				.sort((a, b) => a.localeCompare(b))
+				.map(g => ({ id: GROUP_FILTER_PREFIX + g, label: groupLabel(g) }))
+			return [...users, ...groups]
 		},
 		activeSortLabel() {
 			const option = this.sortOptions.find(o => o.key === this.sortBy)
@@ -558,6 +570,7 @@ export default {
 						|| (c.customField2 || '').toLowerCase().includes(query)
 						|| (c.customField3 || '').toLowerCase().includes(query)
 						|| (c.responsibleUser || '').toLowerCase().includes(query)
+						|| (c.responsibleGroup || '').toLowerCase().includes(query)
 				})
 			}
 
@@ -586,7 +599,7 @@ export default {
 
 			// Zuständig-Filter
 			if (this.filterResponsible) {
-				filtered = filtered.filter(c => c.responsibleUser === this.filterResponsible)
+				filtered = filtered.filter(c => matchesResponsibleFilter(c, this.filterResponsible))
 			}
 
 			if (this.filterDeadlineWithin) {
@@ -654,7 +667,7 @@ export default {
 		handleDuplicate(contract) {
 			// Laufzeit- und Kuendigungsdaten sowie der Archiv-Zustand gehoeren
 			// zum Original, nicht zur Kopie (#307).
-			this.editingContract = contractForDuplicate(contract, t('contractmanager', 'Kopie'))
+			this.editingContract = contractForDuplicate(contract, t('contractmanager', 'Kopie'), this.groupResponsibleAvailable)
 			this.showCreateForm = true
 		},
 
@@ -732,7 +745,7 @@ export default {
 				this.closeForm()
 			} catch (error) {
 				console.error('Failed to save contract:', error)
-				showError(t('contractmanager', 'Fehler beim Speichern'))
+				showError(saveErrorMessage(error, t('contractmanager', 'Fehler beim Speichern')))
 			} finally {
 				this.formLoading = false
 			}

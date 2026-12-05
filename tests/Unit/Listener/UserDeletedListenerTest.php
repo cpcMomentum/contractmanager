@@ -7,7 +7,9 @@ namespace OCA\ContractManager\Tests\Unit\Listener;
 use OCA\ContractManager\Db\ContractMapper;
 use OCA\ContractManager\Db\ReminderOptOutMapper;
 use OCA\ContractManager\Listener\UserDeletedListener;
+use OCA\ContractManager\Mcp\Core\McpKeyStore;
 use OCA\ContractManager\Notification\NotificationService;
+use OCA\ContractManager\Service\ResponsibilityService;
 use OCA\ContractManager\Service\SettingsService;
 use OCP\EventDispatcher\Event;
 use OCP\IUser;
@@ -27,6 +29,9 @@ class UserDeletedListenerTest extends TestCase {
 	private SettingsService $settingsService;
 	private NotificationService $notificationService;
 	private IUserManager $userManager;
+	private McpKeyStore $mcpKeys;
+	private ResponsibilityService $responsibility;
+	private LoggerInterface $logger;
 	private UserDeletedListener $listener;
 
 	protected function setUp(): void {
@@ -36,7 +41,9 @@ class UserDeletedListenerTest extends TestCase {
 		$this->settingsService = $this->createMock(SettingsService::class);
 		$this->notificationService = $this->createMock(NotificationService::class);
 		$this->userManager = $this->createMock(IUserManager::class);
-		$logger = $this->createMock(LoggerInterface::class);
+		$this->mcpKeys = $this->createMock(McpKeyStore::class);
+		$this->responsibility = $this->createMock(ResponsibilityService::class);
+		$this->logger = $this->createMock(LoggerInterface::class);
 
 		$this->listener = new UserDeletedListener(
 			$this->contractMapper,
@@ -44,7 +51,9 @@ class UserDeletedListenerTest extends TestCase {
 			$this->settingsService,
 			$this->notificationService,
 			$this->userManager,
-			$logger
+			$this->logger,
+			$this->mcpKeys,
+			$this->responsibility,
 		);
 	}
 
@@ -52,6 +61,31 @@ class UserDeletedListenerTest extends TestCase {
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn($uid);
 		return new UserDeletedEvent($user);
+	}
+
+	public function testMcpKeysOfDeletedUserAreRemoved(): void {
+		$this->settingsService->method('getDeletionSuccessor')->willReturn('');
+
+		$this->mcpKeys->expects($this->once())->method('deleteForUser')->with('alice');
+
+		$this->listener->handle($this->deletionOf('alice'));
+	}
+
+	public function testFailingKeyStoreIsLoggedAndContractCleanupStillRuns(): void {
+		$this->settingsService->method('getDeletionSuccessor')->willReturn('');
+		$this->mcpKeys->method('deleteForUser')->willThrowException(new \RuntimeException('Tabelle fehlt'));
+		$this->logger->expects($this->once())->method('error');
+		$this->optOutMapper->expects($this->once())->method('deleteByUser')->with('alice');
+		$this->notificationService->expects($this->once())->method('notifyAdminsAboutDeletedUser');
+
+		$this->listener->handle($this->deletionOf('alice'));
+	}
+
+	public function testKeysAreRemovedEvenWhenContractCleanupFails(): void {
+		$this->optOutMapper->method('deleteByUser')->willThrowException(new \RuntimeException('DB weg'));
+		$this->mcpKeys->expects($this->once())->method('deleteForUser')->with('alice');
+
+		$this->listener->handle($this->deletionOf('alice'));
 	}
 
 	public function testOptOutsOfDeletedUserAreRemoved(): void {
@@ -81,6 +115,17 @@ class UserDeletedListenerTest extends TestCase {
 			->method('reassignOnOwnerDeletion')
 			->with('alice', 'bob')
 			->willReturn(3);
+
+		$this->listener->handle($this->deletionOf('alice'));
+	}
+
+	public function testHandoverAndCountKnowWhetherGroupsAreActive(): void {
+		$this->settingsService->method('getDeletionSuccessor')->willReturn('bob');
+		$this->userManager->method('userExists')->willReturn(true);
+		$this->responsibility->method('groupsActive')->willReturn(true);
+
+		$this->contractMapper->expects($this->once())->method('reassignOnOwnerDeletion')->with('alice', 'bob', true)->willReturn(1);
+		$this->contractMapper->expects($this->once())->method('countByEffectiveOwner')->with('alice', true)->willReturn(0);
 
 		$this->listener->handle($this->deletionOf('alice'));
 	}
@@ -167,5 +212,31 @@ class UserDeletedListenerTest extends TestCase {
 		$this->listener->handle($this->deletionOf('alice'));
 
 		$this->addToAssertionCount(1);
+	}
+
+	public function testContractsOfAnEmptyGroupCreatedByTheDeletedUserNeedAttention(): void {
+		$this->settingsService->method('getDeletionSuccessor')->willReturn('');
+		$this->responsibility->method('groupsActive')->willReturn(true);
+		$this->responsibility->method('groupHasNoMembers')->willReturnCallback(fn (string $gid): bool => $gid === 'empty');
+		$this->contractMapper->method('countByEffectiveOwner')->willReturn(1);
+		$this->contractMapper->method('countGroupContractsByCreator')->with('alice')->willReturn(['empty' => 2, 'finance' => 5]);
+
+		$this->notificationService->expects($this->once())
+			->method('notifyAdminsAboutDeletedUser')
+			->with('alice', 0, 3);
+
+		$this->listener->handle($this->deletionOf('alice'));
+	}
+
+	public function testGroupContractsAreNotCountedWithoutTheFlag(): void {
+		$this->settingsService->method('getDeletionSuccessor')->willReturn('');
+		$this->contractMapper->method('countByEffectiveOwner')->willReturn(1);
+		$this->contractMapper->expects($this->never())->method('countGroupContractsByCreator');
+
+		$this->notificationService->expects($this->once())
+			->method('notifyAdminsAboutDeletedUser')
+			->with('alice', 0, 1);
+
+		$this->listener->handle($this->deletionOf('alice'));
 	}
 }

@@ -22,6 +22,7 @@ class PermissionService {
 	public function __construct(
 		private IConfig $config,
 		private IGroupManager $groupManager,
+		private ResponsibilityService $responsibility,
 	) {
 	}
 
@@ -124,14 +125,15 @@ class PermissionService {
 	/**
 	 * Whether a user is allowed to see a contract, mirroring
 	 * ContractMapper::findAllVisible: everyone sees non-private contracts,
-	 * private contracts are visible only to their creator or to admins.
+	 * private contracts are visible only to their creator, the responsible
+	 * (person or group member) or to admins.
 	 */
 	public function canUserSeeContract(Contract $contract, string $userId): bool {
 		if (!$contract->getIsPrivate()) {
 			return true;
 		}
 		return $contract->getCreatedBy() === $userId
-			|| $contract->getResponsibleUser() === $userId
+			|| $this->responsibility->isResponsible($contract, $userId)
 			|| $this->isAdmin($userId);
 	}
 

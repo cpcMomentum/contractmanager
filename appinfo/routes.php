@@ -14,6 +14,7 @@ return [
         ['name' => 'contract#permissions', 'url' => '/api/contracts/permissions', 'verb' => 'GET'],
         ['name' => 'contract#vendors', 'url' => '/api/contracts/vendors', 'verb' => 'GET'],
         ['name' => 'contract#searchUsers', 'url' => '/api/contracts/users/search', 'verb' => 'GET'],
+        ['name' => 'contract#searchGroups', 'url' => '/api/contracts/groups/search', 'verb' => 'GET'],
         ['name' => 'contract#transferPreview', 'url' => '/api/contracts/transfer-preview', 'verb' => 'GET'],
         ['name' => 'contract#transfer', 'url' => '/api/contracts/transfer', 'verb' => 'POST'],
         ['name' => 'contract#show', 'url' => '/api/contracts/{id}', 'verb' => 'GET'],
@@ -68,6 +69,7 @@ return [
         // AI Extraction API routes
         ['name' => 'extraction#status', 'url' => '/api/extraction/status', 'verb' => 'GET'],
         ['name' => 'extraction#extract', 'url' => '/api/extraction/extract', 'verb' => 'POST'],
+        ['name' => 'extraction#poll', 'url' => '/api/extraction/poll/{taskId}', 'verb' => 'GET'],
 
         // Berichte (WerkPlus, vw_reports)
         ['name' => 'report#status',   'url' => '/api/reports',        'verb' => 'GET'],
@@ -87,5 +89,10 @@ return [
         ['name' => 'mcpMetadata#protectedResource', 'url' => '/mcp/oauth-protected-resource', 'verb' => 'GET'],
         ['name' => 'mcpSettings#show', 'url' => '/api/settings/mcp', 'verb' => 'GET'],
         ['name' => 'mcpSettings#update', 'url' => '/api/settings/mcp', 'verb' => 'PUT'],
+        ['name' => 'mcpSettings#block', 'url' => '/api/settings/mcp/accesses/{id}/block', 'verb' => 'POST'],
+        ['name' => 'mcpSettings#unblock', 'url' => '/api/settings/mcp/accesses/{id}/unblock', 'verb' => 'POST'],
+        ['name' => 'mcpKey#index', 'url' => '/api/mcp/keys', 'verb' => 'GET'],
+        ['name' => 'mcpKey#create', 'url' => '/api/mcp/keys', 'verb' => 'POST'],
+        ['name' => 'mcpKey#destroy', 'url' => '/api/mcp/keys/{id}', 'verb' => 'DELETE'],
     ]
 ];

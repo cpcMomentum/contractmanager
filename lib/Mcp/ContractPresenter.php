@@ -64,6 +64,7 @@ class ContractPresenter {
 			'private' => (bool)$contract->getIsPrivate(),
 			'archived' => (bool)$contract->getArchived(),
 			'responsible_user' => $contract->getResponsibleUser(),
+			'responsible_group' => $contract->getResponsibleGroup(),
 		];
 	}
 

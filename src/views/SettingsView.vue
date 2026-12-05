@@ -277,6 +277,11 @@
 						</p>
 					</div>
 				</div>
+
+				<div v-show="activeSection === 'mcpKeys'" class="settings-section">
+					<h3>{{ t('contractmanager', 'KI-Zugriff') }}</h3>
+					<McpKeysSettings />
+				</div>
 			</div>
 		</div>
 
@@ -302,6 +307,9 @@
 				</li>
 				<li v-if="importPreview.missingFiles > 0">
 					{{ n('contractmanager', 'Bei %n Vertrag wurde das verknüpfte Dokument oder der Ordner hier nicht gefunden. Der Pfad bleibt erhalten, die Dateien musst du selbst nachkopieren.', 'Bei %n Verträgen wurden verknüpfte Dokumente oder Ordner hier nicht gefunden. Die Pfade bleiben erhalten, die Dateien musst du selbst nachkopieren.', importPreview.missingFiles) }}
+				</li>
+				<li v-if="importPreview.droppedGroups > 0">
+					{{ n('contractmanager', 'Bei %n Vertrag wird die Gruppe als Verantwortliche nicht übernommen, weil sie hier fehlt oder Gruppen als Verantwortliche zu WerkPlus gehören.', 'Bei %n Verträgen werden die Gruppen als Verantwortliche nicht übernommen, weil sie hier fehlen oder Gruppen als Verantwortliche zu WerkPlus gehören.', importPreview.droppedGroups) }}
 				</li>
 				<li v-if="importPreview.unknownUsers > 0">
 					{{ n('contractmanager', 'Bei %n Vertrag gibt es den Zuständigen hier nicht, das Feld bleibt leer.', 'Bei %n Verträgen gibt es den Zuständigen hier nicht, das Feld bleibt leer.', importPreview.unknownUsers) }}
@@ -336,10 +344,12 @@ import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwit
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import BackupRestoreIcon from 'vue-material-design-icons/BackupRestore.vue'
+import ApiIcon from 'vue-material-design-icons/Api.vue'
 import BellIcon from 'vue-material-design-icons/Bell.vue'
 import CalendarIcon from 'vue-material-design-icons/Calendar.vue'
 import CashMultipleIcon from 'vue-material-design-icons/CashMultiple.vue'
 import UploadIcon from 'vue-material-design-icons/Upload.vue'
+import McpKeysSettings from '../components/McpKeysSettings.vue'
 import { useCategoriesStore } from '../store/categories'
 import { useContractsStore } from '../store/contracts'
 import SettingsService from '../services/SettingsService'
@@ -355,6 +365,7 @@ export default {
 		NcCheckboxRadioSwitch,
 		NcLoadingIcon,
 		NcTextField,
+		McpKeysSettings,
 		BackupRestoreIcon,
 		UploadIcon,
 	},
@@ -402,6 +413,7 @@ export default {
 					{ key: 'amount', label: t('contractmanager', 'Betragsangabe'), icon: markRaw(CashMultipleIcon) },
 					{ key: 'backup', label: t('contractmanager', 'Automatisches Backup'), icon: markRaw(BackupRestoreIcon) },
 					{ key: 'calendar', label: t('contractmanager', 'Kalender-Abo'), icon: markRaw(CalendarIcon) },
+					{ key: 'mcpKeys', label: t('contractmanager', 'KI-Zugriff'), icon: markRaw(ApiIcon) },
 				],
 			}]
 		},

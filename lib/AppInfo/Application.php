@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace OCA\ContractManager\AppInfo;
 
+use OCA\ContractManager\Ai\Core\AiApp;
+use OCA\ContractManager\Ai\VertragsWerkAi;
+use OCA\ContractManager\Listener\GroupDeletedListener;
 use OCA\ContractManager\Listener\UserDeletedListener;
 use OCA\ContractManager\Mcp\Core\McpApp;
 use OCA\ContractManager\Mcp\Core\OidcTokenValidator;
@@ -19,6 +22,7 @@ use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use OCP\Group\Events\GroupDeletedEvent;
 use OCP\User\Events\UserDeletedEvent;
 
 class Application extends App implements IBootstrap {
@@ -38,8 +42,10 @@ class Application extends App implements IBootstrap {
         $context->registerSearchProvider(ContractSearchProvider::class);
         $context->registerUserMigrator(ContractMigrator::class);
         $context->registerEventListener(UserDeletedEvent::class, UserDeletedListener::class);
+        $context->registerEventListener(GroupDeletedEvent::class, GroupDeletedListener::class);
         $context->registerNotifierService(Notifier::class);
         $context->registerSetupCheck(McpSetupCheck::class);
+        $context->registerServiceAlias(AiApp::class, VertragsWerkAi::class);
         $context->registerServiceAlias(McpApp::class, VertragsWerkMcp::class);
         $context->registerServiceAlias(ToolProvider::class, VertragsWerkTools::class);
         $context->registerServiceAlias(TokenValidator::class, OidcTokenValidator::class);

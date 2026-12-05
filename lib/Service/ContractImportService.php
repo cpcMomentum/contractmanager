@@ -59,6 +59,7 @@ class ContractImportService {
 		private ITimeFactory $timeFactory,
 		private IL10N $l,
 		private PermissionService $permissionService,
+		private ResponsibilityService $responsibility,
 	) {
 	}
 
@@ -85,7 +86,7 @@ class ContractImportService {
 
 	/**
 	 * @param array<string, mixed> $data result of parse()
-	 * @return array{contracts: int, duplicates: int, inTrash: int, invalid: int, categories: int, missingFiles: int, unknownUsers: int}
+	 * @return array{contracts: int, duplicates: int, inTrash: int, invalid: int, categories: int, missingFiles: int, unknownUsers: int, droppedGroups: int}
 	 */
 	public function preview(string $uid, array $data): array {
 		return $this->run($uid, $data, false);
@@ -93,7 +94,7 @@ class ContractImportService {
 
 	/**
 	 * @param array<string, mixed> $data result of parse()
-	 * @return array{contracts: int, duplicates: int, inTrash: int, invalid: int, categories: int, missingFiles: int, unknownUsers: int}
+	 * @return array{contracts: int, duplicates: int, inTrash: int, invalid: int, categories: int, missingFiles: int, unknownUsers: int, droppedGroups: int}
 	 */
 	public function import(string $uid, array $data): array {
 		return $this->contractMapper->transactional(fn () => $this->run($uid, $data, true));
@@ -103,7 +104,7 @@ class ContractImportService {
 	 * Shared by preview and import so the preview numbers match what the import does.
 	 *
 	 * @param array<string, mixed> $data
-	 * @return array{contracts: int, duplicates: int, inTrash: int, invalid: int, categories: int, missingFiles: int, unknownUsers: int}
+	 * @return array{contracts: int, duplicates: int, inTrash: int, invalid: int, categories: int, missingFiles: int, unknownUsers: int, droppedGroups: int}
 	 */
 	private function run(string $uid, array $data, bool $write): array {
 		$summary = [
@@ -114,6 +115,7 @@ class ContractImportService {
 			'categories' => 0,
 			'missingFiles' => 0,
 			'unknownUsers' => 0,
+			'droppedGroups' => 0,
 		];
 
 		$categoryNames = [];
@@ -169,6 +171,15 @@ class ContractImportService {
 				$responsibleUser = null;
 			}
 
+			// Without the WerkPlus flag an import must not assign groups; the contract itself is still imported.
+			$responsibleGroup = $this->nullableString($c['responsibleGroup'] ?? null, 64);
+			if ($responsibleUser !== null) {
+				$responsibleGroup = null;
+			} elseif ($responsibleGroup !== null && !($this->responsibility->groupsActive() && $this->responsibility->groupExists($responsibleGroup))) {
+				$summary['droppedGroups']++;
+				$responsibleGroup = null;
+			}
+
 			$contractFolder = $this->nullableString($c['contractFolder'] ?? null, 1024);
 			$mainDocument = $this->nullableString($c['mainDocument'] ?? null, 1024);
 			if (!$this->pathResolves($uid, $userFolder, $contractFolder) || !$this->pathResolves($uid, $userFolder, $mainDocument)) {
@@ -209,6 +220,7 @@ class ContractImportService {
 			$contract->setArchived((int)($c['archived'] ?? 0) === 1 ? 1 : 0);
 			$contract->setIsPrivate((int)($c['isPrivate'] ?? 0) === 1 ? 1 : 0);
 			$contract->setResponsibleUser($responsibleUser);
+			$contract->setResponsibleGroup($responsibleGroup);
 			$contactUid = $this->nullableString($c['vendorContactUid'] ?? null);
 			// A cut-off UID would point to nothing, so drop it instead
 			$contract->setVendorContactUid($contactUid !== null && strlen($contactUid) <= 255 ? $contactUid : null);
@@ -265,13 +277,14 @@ class ContractImportService {
 	 */
 	private function visibleKeys(string $uid): array {
 		$isAdmin = $this->permissionService->isAdmin($uid);
+		$groupIds = $this->responsibility->userGroupIds($uid);
 		$active = array_merge(
-			$this->contractMapper->findAllVisible($uid, $isAdmin),
-			$this->contractMapper->findArchivedVisible($uid, $isAdmin),
+			$this->contractMapper->findAllVisible($uid, $isAdmin, $groupIds),
+			$this->contractMapper->findArchivedVisible($uid, $isAdmin, $groupIds),
 		);
 		$trash = $isAdmin
 			? $this->contractMapper->findAllDeleted()
-			: $this->contractMapper->findDeletedRestorableBy($uid, $this->permissionService->isEditor($uid));
+			: $this->contractMapper->findDeletedRestorableBy($uid, $this->permissionService->isEditor($uid), $groupIds);
 
 		$keys = [[], []];
 		foreach ([$active, $trash] as $i => $contracts) {

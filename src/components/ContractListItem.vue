@@ -30,7 +30,11 @@
 					<span class="sep">·</span>
 					<span>{{ t('contractmanager', 'Erstellt von') }}: {{ contract.createdBy }}</span>
 				</template>
-				<template v-if="contract.responsibleUser">
+				<template v-if="contract.responsibleGroup">
+					<span class="sep">·</span>
+					<span class="responsible-group">{{ t('contractmanager', 'Zuständig') }}: <AccountGroupIcon :size="14" :title="t('contractmanager', 'Gruppe')" />{{ contract.responsibleGroup }}</span>
+				</template>
+				<template v-else-if="contract.responsibleUser">
 					<span class="sep">·</span>
 					<span>{{ t('contractmanager', 'Zuständig') }}: {{ contract.responsibleUser }}</span>
 				</template>
@@ -150,6 +154,7 @@ import RestoreIcon from 'vue-material-design-icons/Restore.vue'
 import PencilIcon from 'vue-material-design-icons/Pencil.vue'
 import DeleteIcon from 'vue-material-design-icons/Delete.vue'
 import DeleteForeverIcon from 'vue-material-design-icons/DeleteForever.vue'
+import AccountGroupIcon from 'vue-material-design-icons/AccountGroup.vue'
 import LockIcon from 'vue-material-design-icons/Lock.vue'
 import FileDocumentIcon from 'vue-material-design-icons/FileDocument.vue'
 import FolderOpenIcon from 'vue-material-design-icons/FolderOpen.vue'
@@ -175,6 +180,7 @@ export default {
 		PencilIcon,
 		DeleteIcon,
 		DeleteForeverIcon,
+		AccountGroupIcon,
 		LockIcon,
 		FileDocumentIcon,
 		FolderOpenIcon,
@@ -475,6 +481,12 @@ $st-dark: (
 		color: var(--color-text-maxcontrast);
 
 		.sep { opacity: 0.5; }
+
+		.responsible-group .material-design-icon {
+			display: inline-flex;
+			vertical-align: text-bottom;
+			margin-right: 3px;
+		}
 	}
 
 	&__status {

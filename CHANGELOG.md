@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-05
+
+### Added
+- **Gruppe als Verantwortliche (WerkPlus)**: Statt einer Person kann eine Nextcloud-Gruppe für einen Vertrag zuständig sein. Alle Mitglieder erhalten die Erinnerungen, sehen den Vertrag auch wenn er privat ist und zählen als Betreuer. Ohne WerkPlus lassen sich keine neuen Gruppen zuweisen; gespeicherte Gruppen bleiben erhalten, wirken aber nicht, und die Erinnerungen gehen an den Ersteller des Vertrags. Gelöschte Gruppen werden aus den Verträgen entfernt (#536)
+- **KI-Zugriff per App-Schlüssel (WerkPlus)**: Unter Einstellungen › KI-Zugriff lässt sich ein persönlicher Schlüssel für KI-Werkzeuge wie Claude Code erzeugen, lesend oder mit Schreibrecht, mit Ablaufdatum und jederzeit widerrufbar. Die Verwaltung legt die Laufzeit fest, sieht die Zugriffe und kann einzelne sperren (#561)
+- **KI-Analyse über den Nextcloud-Assistenten**: Die Vertragsanalyse kann wahlweise einen eigenen KI-Anbieter oder den Nextcloud-Assistenten nutzen. Bestehende Installationen bleiben auf der eigenen Eintragung (#565)
+
+### Changed
+- Kontaktadresse im App Store ist jetzt support@werkwolke.de (#557)
+- Wartung: nc-app-tooling 1.28.0, dompurify 3.5.1, Reihenfolge in info.xml an das App-Store-Schema angepasst
+
 ## [1.15.0] - 2026-12-03
 
 ### Added
@@ -592,7 +603,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - German date format (DD.MM.YYYY)
 - Structured cancellation period input
 
-[Unreleased]: https://github.com/cpcMomentum/contractmanager/compare/v1.15.0...HEAD
+[Unreleased]: https://github.com/cpcMomentum/contractmanager/compare/v1.16.0...HEAD
+[1.16.0]: https://github.com/cpcMomentum/contractmanager/compare/v1.15.0...v1.16.0
 [1.15.0]: https://github.com/cpcMomentum/contractmanager/compare/v1.14.1...v1.15.0
 [1.14.1]: https://github.com/cpcMomentum/contractmanager/compare/v1.14.0...v1.14.1
 [1.14.0]: https://github.com/cpcMomentum/contractmanager/compare/v1.13.0...v1.14.0

@@ -15,6 +15,7 @@ vi.mock('@nextcloud/axios', () => ({
 		post: vi.fn(),
 		put: vi.fn(),
 		delete: vi.fn(),
+		isCancel: (e: { name?: string } | null) => e?.name === 'CanceledError',
 	},
 }))
 

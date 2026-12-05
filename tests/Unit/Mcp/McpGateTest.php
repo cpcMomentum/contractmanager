@@ -17,6 +17,7 @@ use OCA\ContractManager\Mcp\Core\JsonRpcDispatcher;
 use OCA\ContractManager\Mcp\Core\McpDiagnosis;
 use OCA\ContractManager\Mcp\Core\McpEndpoint;
 use OCA\ContractManager\Mcp\Core\McpRateLimiter;
+use OCA\ContractManager\Mcp\Core\McpKeyStore;
 use OCA\ContractManager\Mcp\Core\McpSettings;
 use OCA\ContractManager\Mcp\Core\RequestBody;
 use OCA\ContractManager\Mcp\Core\SchemaValidator;
@@ -37,8 +38,11 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IL10N;
 use OCP\IRequest;
+use OCP\IURLGenerator;
+use OCP\IUserManager;
 use OCP\L10N\IFactory;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
 /** Lizenz-Gate und Werkzeugumfang am Endpunkt, wie Claude ihn sieht. */
@@ -220,6 +224,18 @@ class McpGateTest extends TestCase {
 		$settings = $this->settings();
 		$status = new McpStatus($settings, $diagnosis, $this->app(), $factory);
 
-		return new McpSettingsController($this->createStub(IRequest::class), $settings, $status, $this->app(), $l);
+		return new McpSettingsController(
+			$this->createStub(IRequest::class),
+			$settings,
+			$status,
+			$this->app(),
+			$l,
+			$this->createStub(McpKeyStore::class),
+			$this->createStub(IUserManager::class),
+			$this->createStub(IURLGenerator::class),
+			$this->createStub(IAppConfig::class),
+			$this->createStub(LoggerInterface::class),
+			'root',
+		);
 	}
 }

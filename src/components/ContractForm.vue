@@ -64,7 +64,9 @@
 							</template>
 							{{ extracting ? t('contractmanager', 'Analysiere...') : t('contractmanager', 'Dokument analysieren') }}
 						</NcButton>
-						<span class="ai-hint">{{ t('contractmanager', 'PDF-Vertrag analysieren und Felder automatisch ausfüllen') }}</span>
+						<span class="ai-hint">{{ extracting && aiSource === 'assistant'
+							? t('contractmanager', 'Die Analyse läuft über den Nextcloud-Assistenten und kann etwas dauern.')
+							: t('contractmanager', 'PDF-Vertrag analysieren und Felder automatisch ausfüllen') }}</span>
 					</div>
 					<p v-if="extractionNotes" class="extraction-notes">
 						{{ extractionNotes }}
@@ -536,15 +538,19 @@
 						<NcSelect v-if="!readOnly"
 							v-model="form.responsiblePrincipal"
 							class="cm-select"
-							:options="responsibleSearchResults"
+							:options="responsibleOptions"
 							:loading="responsibleSearching"
-							:placeholder="t('contractmanager', 'Benutzer suchen...')"
-							label="displayName"
+							:placeholder="groupResponsibleAvailable ? t('contractmanager', 'Benutzer oder Gruppe suchen...') : t('contractmanager', 'Benutzer suchen...')"
+							label="label"
 							track-by="id"
 							:clearable="true"
 							@open="onResponsibleOpen"
 							@search="onResponsibleSearch" />
-						<span v-else>{{ form.responsiblePrincipal ? form.responsiblePrincipal.displayName : t('contractmanager', 'Ersteller') }}</span>
+						<span v-else>{{ form.responsiblePrincipal ? form.responsiblePrincipal.label : t('contractmanager', 'Ersteller') }}</span>
+						<NcNoteCard v-if="showGroupLicenseHint" type="info">
+							<p>{{ t('contractmanager', 'Gruppe als Verantwortliche ist Teil von WerkPlus. Solange sie nicht freigeschaltet ist, erhält der Ersteller des Vertrags die Erinnerungen.') }}</p>
+							<WerkPlusUnlockLink />
+						</NcNoteCard>
 						<p v-if="!readOnly" class="cm-hint">
 							{{ t('contractmanager', 'Wer diesen Vertrag betreut. Leer lassen, dann bleibt der Ersteller zuständig.') }}
 						</p>
@@ -585,6 +591,7 @@
 </template>
 
 <script>
+import { markRaw } from 'vue'
 import NcModal from '@nextcloud/vue/components/NcModal'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
@@ -594,6 +601,8 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import { getFilePickerBuilder, showSuccess, showError, showWarning } from '@nextcloud/dialogs'
 import { mapState } from 'pinia'
 import { useCategoriesStore } from '../store/categories'
+import { useContractsStore } from '../store/contracts'
+import { principalFromContract, principalToPayload, groupLabel } from '../utils/responsible'
 import Folder from 'vue-material-design-icons/Folder.vue'
 import File from 'vue-material-design-icons/File.vue'
 import Close from 'vue-material-design-icons/Close.vue'
@@ -619,6 +628,7 @@ import ExtractionService from '../services/ExtractionService'
 import SettingsService from '../services/SettingsService'
 import ContactService from '../services/ContactService'
 import VendorContactCard from './VendorContactCard.vue'
+import WerkPlusUnlockLink from './WerkPlusUnlockLink.vue'
 
 export default {
 	name: 'ContractForm',
@@ -637,6 +647,7 @@ export default {
 		LockOpenVariantIcon,
 		FileSearchIcon,
 		VendorContactCard,
+		WerkPlusUnlockLink,
 	},
 	props: {
 		show: {
@@ -661,6 +672,8 @@ export default {
 		return {
 			form: this.getInitialForm(),
 			aiAvailable: false,
+			aiSource: 'own',
+			extractionAbort: null,
 			extracting: false,
 			extractionNotes: null,
 			showUrlInput: false,
@@ -686,6 +699,16 @@ export default {
 	},
 	computed: {
 		...mapState(useCategoriesStore, ['allCategories']),
+		...mapState(useContractsStore, ['groupResponsibleAvailable']),
+		responsibleOptions() {
+			return this.responsibleSearchResults.map((o) => ({
+				...o,
+				label: o.type === 'group' ? groupLabel(o.displayName) : o.displayName,
+			}))
+		},
+		showGroupLicenseHint() {
+			return !this.groupResponsibleAvailable && this.form.responsiblePrincipal?.type === 'group'
+		},
 		isEdit() {
 			return this.contract !== null && this.contract.id != null
 		},
@@ -916,6 +939,11 @@ export default {
 	},
 	watch: {
 		show(newVal) {
+			if (!newVal) {
+				this.extractionAbort?.abort()
+				this.extractionAbort = null
+				this.extracting = false
+			}
 			if (newVal) {
 				this.form = this.getInitialForm()
 				this.responsibleInitialLoaded = false
@@ -942,10 +970,14 @@ export default {
 			this.form.reminderEnabled = reminderEnabledForEndDate(this.form.reminderEnabled, newVal)
 		},
 	},
+	beforeUnmount() {
+		this.extractionAbort?.abort()
+	},
 	async created() {
 		try {
 			const status = await ExtractionService.getStatus()
 			this.aiAvailable = status.configured
+			this.aiSource = status.source || 'own'
 		} catch (e) {
 			this.aiAvailable = false
 		}
@@ -1010,7 +1042,16 @@ export default {
 			try {
 				this.responsibleSearching = true
 				// Editor-zugänglicher User-Such-Endpunkt (nicht der admin-only Principal-Search)
-				this.responsibleSearchResults = await ContractService.searchUsers(query || '')
+				const users = await ContractService.searchUsers(query || '')
+				let groups = []
+				if (this.groupResponsibleAvailable) {
+					try {
+						groups = await ContractService.searchGroups(query || '')
+					} catch (e) {
+						groups = []
+					}
+				}
+				this.responsibleSearchResults = [...users, ...groups]
 			} catch (e) {
 				this.responsibleSearchResults = []
 			} finally {
@@ -1167,9 +1208,7 @@ export default {
 				amountType: contract.amountType || 'netto',
 				isPrivate: contract.isPrivate === true,
 				vendorContactUid: contract.vendorContactUid || null,
-				responsiblePrincipal: contract.responsibleUser
-					? { id: 'user:' + contract.responsibleUser, uid: contract.responsibleUser, displayName: contract.responsibleUser, type: 'user' }
-					: null,
+				responsiblePrincipal: principalFromContract(contract),
 				customField1: contract.customField1 || '',
 				customField2: contract.customField2 || '',
 				customField3: contract.customField3 || '',
@@ -1210,9 +1249,7 @@ export default {
 				notes: this.form.notes.trim() || null,
 				amountType: this.form.amountType,
 				isPrivate: this.form.isPrivate,
-				responsibleUser: this.form.responsiblePrincipal
-					? (this.form.responsiblePrincipal.uid || String(this.form.responsiblePrincipal.id).replace('user:', ''))
-					: null,
+				...principalToPayload(this.form.responsiblePrincipal),
 				customField1: this.form.customField1.trim() || null,
 				customField2: this.form.customField2.trim() || null,
 				customField3: this.form.customField3.trim() || null,
@@ -1295,6 +1332,7 @@ export default {
 			this.showUrlInput = false
 		},
 		async analyzeDocument() {
+			let controller = null
 			try {
 				const picker = getFilePickerBuilder(t('contractmanager', 'PDF-Vertrag auswählen'))
 					.setMultiSelect(false)
@@ -1302,12 +1340,15 @@ export default {
 					.setMimeTypeFilter(['application/pdf'])
 					.build()
 				const path = await picker.pick()
-				if (!path) return
+				if (!path || !this.show) return
 
 				this.extracting = true
 				this.extractionNotes = null
 
-				const result = await ExtractionService.extractFromPdf(path)
+				controller = markRaw(new AbortController())
+				this.extractionAbort = controller
+				const result = await ExtractionService.extractFromPdf(path, controller.signal)
+				if (controller.signal.aborted) return
 
 				if (result.success && result.data) {
 					this.applyExtractedData(result.data)
@@ -1328,11 +1369,16 @@ export default {
 					showError(result.error || t('contractmanager', 'Analyse fehlgeschlagen'))
 				}
 			} catch (e) {
+				// Form closed while waiting: nothing to show.
+				if (e?.name === 'AbortError') return
 				console.error('Document analysis failed:', e)
 				const message = e.response?.data?.error || t('contractmanager', 'Analyse fehlgeschlagen')
 				showError(message)
 			} finally {
-				this.extracting = false
+				if (controller && this.extractionAbort === controller) {
+					this.extractionAbort = null
+					this.extracting = false
+				}
 			}
 		},
 		applyExtractedData(data) {

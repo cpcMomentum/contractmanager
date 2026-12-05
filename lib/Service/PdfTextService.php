@@ -23,7 +23,7 @@ class PdfTextService {
 	 *
 	 * @param string $filePath Path relative to user's files (e.g. /Documents/contract.pdf)
 	 * @param string $userId The user ID
-	 * @return array{text: string, isScanned: bool, pageCount: int, rawContent: string}
+	 * @return array{text: string, isScanned: bool, pageCount: int, rawContent: string, fileId: int}
 	 * @throws NotFoundException
 	 * @throws \Exception
 	 */
@@ -40,6 +40,7 @@ class PdfTextService {
 			throw new \InvalidArgumentException('File is not a PDF');
 		}
 
+		$fileId = $file->getId();
 		$content = $file->getContent();
 		$rawContent = base64_encode($content);
 
@@ -67,6 +68,7 @@ class PdfTextService {
 				'isScanned' => $isScanned,
 				'pageCount' => $pageCount,
 				'rawContent' => $rawContent,
+				'fileId' => $fileId,
 			];
 		} catch (\Exception $e) {
 			$this->logger->warning('PDF text extraction failed, treating as scanned', [
@@ -80,6 +82,7 @@ class PdfTextService {
 				'isScanned' => true,
 				'pageCount' => 0,
 				'rawContent' => $rawContent,
+				'fileId' => $fileId,
 			];
 		}
 	}
