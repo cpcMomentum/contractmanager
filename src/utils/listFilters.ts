@@ -4,6 +4,15 @@ import type { Contract } from '../store/contracts'
 
 export const DEADLINE_WITHIN_OPTIONS = [30, 60, 90, 180]
 
+export const GROUP_FILTER_PREFIX = 'group:'
+
+export function matchesResponsibleFilter(contract: Contract, filter: string): boolean {
+	if (filter.startsWith(GROUP_FILTER_PREFIX)) {
+		return contract.responsibleGroup === filter.slice(GROUP_FILTER_PREFIX.length)
+	}
+	return contract.responsibleUser === filter
+}
+
 // Uses the date of the "Frist / Ende" column, so the filter matches what the list shows.
 export function isDeadlineWithin(contract: Contract, days: number): boolean {
 	const date = getDeadlineInfo(contract).date

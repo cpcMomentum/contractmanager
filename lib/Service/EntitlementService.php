@@ -24,7 +24,7 @@ use Psr\Log\LoggerInterface;
 class EntitlementService {
 
     /** VertragsWerk-Flags aus der Registry `flags.md` des Backends. */
-    public const FLAGS = ['vw_reports', 'vw_mcp'];
+    public const FLAGS = ['vw_reports', 'vw_mcp', 'vw_group_responsible'];
 
     /** Nextcloud-App-IDs der Werk-Apps, gemeldet in `appVersions`. */
     public const WERK_APPS = ['rechnungswerk', 'projektwerk', 'worktime', 'contractmanager'];

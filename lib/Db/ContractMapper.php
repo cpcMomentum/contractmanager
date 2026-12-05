@@ -38,9 +38,10 @@ class ContractMapper extends QBMapper {
      * - Admin sees all contracts
      * - Others see non-private contracts + their own private contracts
      *
+     * @param string[] $groupIds groups of the caller whose members count as responsible; empty while the group feature is off
      * @return Contract[]
      */
-    public function findAllVisible(string $userId, bool $isAdmin): array {
+    public function findAllVisible(string $userId, bool $isAdmin, array $groupIds = []): array {
         $qb = $this->db->getQueryBuilder();
         $qb->select('*')
             ->from($this->getTableName())
@@ -53,7 +54,8 @@ class ContractMapper extends QBMapper {
                 $qb->expr()->orX(
                     $qb->expr()->eq('is_private', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT)),
                     $qb->expr()->eq('created_by', $qb->createNamedParameter($userId)),
-                    $qb->expr()->eq('responsible_user', $qb->createNamedParameter($userId))
+                    $qb->expr()->eq('responsible_user', $qb->createNamedParameter($userId)),
+                    ...$this->groupCondition($qb, $groupIds)
                 )
             );
         }
@@ -66,9 +68,10 @@ class ContractMapper extends QBMapper {
      * Return distinct vendor names from contracts the user may see.
      * Used to power autocomplete suggestions in the contract form.
      *
+     * @param string[] $groupIds see findAllVisible()
      * @return string[] sorted ascending, case-insensitive duplicates collapsed
      */
-    public function findVisibleVendors(string $userId, bool $isAdmin): array {
+    public function findVisibleVendors(string $userId, bool $isAdmin, array $groupIds = []): array {
         $qb = $this->db->getQueryBuilder();
         $qb->selectDistinct('vendor')
             ->from($this->getTableName())
@@ -81,7 +84,8 @@ class ContractMapper extends QBMapper {
                 $qb->expr()->orX(
                     $qb->expr()->eq('is_private', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT)),
                     $qb->expr()->eq('created_by', $qb->createNamedParameter($userId)),
-                    $qb->expr()->eq('responsible_user', $qb->createNamedParameter($userId))
+                    $qb->expr()->eq('responsible_user', $qb->createNamedParameter($userId)),
+                    ...$this->groupCondition($qb, $groupIds)
                 )
             );
         }
@@ -106,9 +110,10 @@ class ContractMapper extends QBMapper {
     /**
      * Find all visible archived contracts (not deleted)
      *
+     * @param string[] $groupIds see findAllVisible()
      * @return Contract[]
      */
-    public function findArchivedVisible(string $userId, bool $isAdmin): array {
+    public function findArchivedVisible(string $userId, bool $isAdmin, array $groupIds = []): array {
         $qb = $this->db->getQueryBuilder();
         $qb->select('*')
             ->from($this->getTableName())
@@ -120,7 +125,8 @@ class ContractMapper extends QBMapper {
                 $qb->expr()->orX(
                     $qb->expr()->eq('is_private', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT)),
                     $qb->expr()->eq('created_by', $qb->createNamedParameter($userId)),
-                    $qb->expr()->eq('responsible_user', $qb->createNamedParameter($userId))
+                    $qb->expr()->eq('responsible_user', $qb->createNamedParameter($userId)),
+                    ...$this->groupCondition($qb, $groupIds)
                 )
             );
         }
@@ -139,13 +145,15 @@ class ContractMapper extends QBMapper {
      * regular visibility rule.
      *
      * @param bool $includeShared true for editors: also non-private contracts of others
+     * @param string[] $groupIds see findAllVisible()
      * @return Contract[]
      */
-    public function findDeletedRestorableBy(string $userId, bool $includeShared): array {
+    public function findDeletedRestorableBy(string $userId, bool $includeShared, array $groupIds = []): array {
         $qb = $this->db->getQueryBuilder();
         $own = [
             $qb->expr()->eq('created_by', $qb->createNamedParameter($userId)),
             $qb->expr()->eq('responsible_user', $qb->createNamedParameter($userId)),
+            ...$this->groupCondition($qb, $groupIds),
         ];
         if ($includeShared) {
             $own[] = $qb->expr()->eq('is_private', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT));
@@ -380,9 +388,10 @@ class ContractMapper extends QBMapper {
      *
      * @param int|null $limit Maximum number of results
      * @param int|null $offset Result offset for pagination
+     * @param string[] $groupIds see findAllVisible()
      * @return Contract[]
      */
-    public function search(string $query, string $userId, bool $isAdmin = false, ?int $limit = null, ?int $offset = null): array {
+    public function search(string $query, string $userId, bool $isAdmin = false, ?int $limit = null, ?int $offset = null, array $groupIds = []): array {
         $qb = $this->db->getQueryBuilder();
         $searchPattern = '%' . $this->db->escapeLikeParameter($query) . '%';
 
@@ -393,7 +402,8 @@ class ContractMapper extends QBMapper {
                 $qb->expr()->orX(
                     $qb->expr()->iLike('name', $qb->createNamedParameter($searchPattern)),
                     $qb->expr()->iLike('vendor', $qb->createNamedParameter($searchPattern)),
-                    $qb->expr()->iLike('responsible_user', $qb->createNamedParameter($searchPattern))
+                    $qb->expr()->iLike('responsible_user', $qb->createNamedParameter($searchPattern)),
+                    $qb->expr()->iLike('responsible_group', $qb->createNamedParameter($searchPattern))
                 )
             );
 
@@ -402,7 +412,8 @@ class ContractMapper extends QBMapper {
                 $qb->expr()->orX(
                     $qb->expr()->eq('is_private', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT)),
                     $qb->expr()->eq('created_by', $qb->createNamedParameter($userId)),
-                    $qb->expr()->eq('responsible_user', $qb->createNamedParameter($userId))
+                    $qb->expr()->eq('responsible_user', $qb->createNamedParameter($userId)),
+                    ...$this->groupCondition($qb, $groupIds)
                 )
             );
         }
@@ -419,33 +430,65 @@ class ContractMapper extends QBMapper {
         return $this->findEntities($qb);
     }
 
-    /**
-     * Build the "effective owner == user" condition: either the user is the
-     * explicit responsible, or no responsible is set and they are the creator.
-     */
-    private function effectiveOwnerExpr(IQueryBuilder $qb, string $userId): \OCP\DB\QueryBuilder\ICompositeExpression {
+    /** A stored group replaces the creator while groups count, so such rows belong to no single person. */
+    private function effectiveOwnerExpr(IQueryBuilder $qb, string $userId, bool $groupsActive): \OCP\DB\QueryBuilder\ICompositeExpression {
+        $creator = [
+            $qb->expr()->isNull('responsible_user'),
+            $qb->expr()->eq('created_by', $qb->createNamedParameter($userId)),
+        ];
+        if ($groupsActive) {
+            $creator[] = $qb->expr()->isNull('responsible_group');
+        }
+
         return $qb->expr()->orX(
             $qb->expr()->eq('responsible_user', $qb->createNamedParameter($userId)),
-            $qb->expr()->andX(
-                $qb->expr()->isNull('responsible_user'),
-                $qb->expr()->eq('created_by', $qb->createNamedParameter($userId))
-            )
+            $qb->expr()->andX(...$creator)
         );
+    }
+
+    /**
+     * @param string[] $groupIds
+     * @return list<string>
+     */
+    private function groupCondition(IQueryBuilder $qb, array $groupIds): array {
+        if ($groupIds === []) {
+            return [];
+        }
+        return [$qb->expr()->in('responsible_group', $qb->createNamedParameter(array_values($groupIds), IQueryBuilder::PARAM_STR_ARRAY))];
     }
 
     /**
      * Count contracts whose effective owner is the given user (excludes trash).
      */
-    public function countByEffectiveOwner(string $userId): int {
+    public function countByEffectiveOwner(string $userId, bool $groupsActive = false): int {
         $qb = $this->db->getQueryBuilder();
         $qb->select($qb->func()->count('*', 'cnt'))
             ->from($this->getTableName())
             ->where($qb->expr()->isNull('deleted_at'))
-            ->andWhere($this->effectiveOwnerExpr($qb, $userId));
+            ->andWhere($this->effectiveOwnerExpr($qb, $userId, $groupsActive));
         $result = $qb->executeQuery();
         $count = (int)$result->fetchOne();
         $result->closeCursor();
         return $count;
+    }
+
+    /** @return array<string, int> group id => contracts created by the user that only a stored group is responsible for */
+    public function countGroupContractsByCreator(string $userId): array {
+        $qb = $this->db->getQueryBuilder();
+        $qb->select('responsible_group', $qb->func()->count('*', 'cnt'))
+            ->from($this->getTableName())
+            ->where($qb->expr()->isNull('deleted_at'))
+            ->andWhere($qb->expr()->eq('created_by', $qb->createNamedParameter($userId)))
+            ->andWhere($qb->expr()->isNull('responsible_user'))
+            ->andWhere($qb->expr()->isNotNull('responsible_group'))
+            ->groupBy('responsible_group');
+        $result = $qb->executeQuery();
+        $counts = [];
+        while (($row = $result->fetch()) !== false) {
+            $counts[(string)$row['responsible_group']] = (int)$row['cnt'];
+        }
+        $result->closeCursor();
+        return $counts;
     }
 
     /**
@@ -454,12 +497,13 @@ class ContractMapper extends QBMapper {
      *
      * @return int Number of contracts updated
      */
-    public function reassignResponsible(string $from, string $to): int {
+    public function reassignResponsible(string $from, string $to, bool $groupsActive = false): int {
         $qb = $this->db->getQueryBuilder();
         $qb->update($this->getTableName())
             ->set('responsible_user', $qb->createNamedParameter($to))
+            ->set('responsible_group', $qb->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
             ->where($qb->expr()->isNull('deleted_at'))
-            ->andWhere($this->effectiveOwnerExpr($qb, $from));
+            ->andWhere($this->effectiveOwnerExpr($qb, $from, $groupsActive));
         return $qb->executeStatement();
     }
 
@@ -480,13 +524,25 @@ class ContractMapper extends QBMapper {
      *
      * @return int Number of contracts updated
      */
-    public function reassignOnOwnerDeletion(string $from, string $to): int {
+    public function reassignOnOwnerDeletion(string $from, string $to, bool $groupsActive = false): int {
         $qb = $this->db->getQueryBuilder();
         $qb->update($this->getTableName())
             ->set('responsible_user', $qb->createNamedParameter($to))
+            ->set('responsible_group', $qb->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
             ->where($qb->expr()->isNull('deleted_at'))
             ->andWhere($qb->expr()->eq('is_private', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT)))
-            ->andWhere($this->effectiveOwnerExpr($qb, $from));
+            ->andWhere($this->effectiveOwnerExpr($qb, $from, $groupsActive));
+        return $qb->executeStatement();
+    }
+
+    /**
+     * @return int Number of contracts updated; the creator counts again
+     */
+    public function clearResponsibleGroup(string $groupId): int {
+        $qb = $this->db->getQueryBuilder();
+        $qb->update($this->getTableName())
+            ->set('responsible_group', $qb->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
+            ->where($qb->expr()->eq('responsible_group', $qb->createNamedParameter($groupId)));
         return $qb->executeStatement();
     }
 }

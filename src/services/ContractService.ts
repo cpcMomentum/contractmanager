@@ -10,6 +10,7 @@ export interface Permissions {
 	isViewer: boolean
 	canEdit: boolean
 	canDeletePermanently: boolean
+	groupResponsibleAvailable?: boolean
 }
 
 export default {
@@ -100,6 +101,12 @@ export default {
 	// Search users for the "responsible" picker (available to editors)
 	async searchUsers(query: string): Promise<Array<{ id: string, uid: string, displayName: string, type: string }>> {
 		const response = await axios.get(`${baseUrl}/users/search`, { params: { query } })
+		return response.data
+	},
+
+	// Groups for the "responsible" picker; empty without the WerkPlus flag
+	async searchGroups(query: string): Promise<Array<{ id: string, gid: string, displayName: string, type: string }>> {
+		const response = await axios.get(`${baseUrl}/groups/search`, { params: { query } })
 		return response.data
 	},
 

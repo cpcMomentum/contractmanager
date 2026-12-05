@@ -82,7 +82,7 @@ class ContractWriter {
 			'reminder_enabled' => ['type' => 'boolean', 'description' => 'Send reminders before the cancellation deadline (needs end_date).'],
 			'reminder_days' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 365, 'description' => 'Days before the deadline for the first reminder; 0 uses the instance default.'],
 			'notes' => $text(5000, 'Free-text notes; "" clears them.'),
-			'responsible_user' => $text(64, 'Nextcloud user id of the responsible person; "" for none. They also see the contract if it is private.'),
+			'responsible_user' => $text(64, 'Nextcloud user id of the responsible person; "" for none: an empty value clears only the person and keeps a group stored in the web UI. They also see the contract if it is private. A non-empty value replaces a group set in the web UI.'),
 			'custom_field_1' => $text(500, 'Custom field 1, see the labels in get_contract.'),
 			'custom_field_2' => $text(500, 'Custom field 2, see the labels in get_contract.'),
 			'custom_field_3' => $text(500, 'Custom field 3, see the labels in get_contract.'),
@@ -99,7 +99,7 @@ class ContractWriter {
 			'cancellationDeadlineType' => Contract::DEADLINE_TYPE_NORMAL, 'renewalPeriod' => null,
 			'categoryId' => null, 'cost' => null, 'currency' => 'EUR', 'costInterval' => null,
 			'amountType' => Contract::AMOUNT_TYPE_NETTO, 'reminderEnabled' => true, 'reminderDays' => null,
-			'notes' => null, 'responsibleUser' => null, 'customField1' => null, 'customField2' => null,
+			'notes' => null, 'responsibleUser' => null, 'responsibleGroup' => null, 'customField1' => null, 'customField2' => null,
 			'customField3' => null, 'cancelledOn' => null, 'cancelledTo' => null,
 		];
 	}
@@ -126,6 +126,7 @@ class ContractWriter {
 			'reminderDays' => $contract->getReminderDays(),
 			'notes' => $contract->getNotes(),
 			'responsibleUser' => $contract->getResponsibleUser(),
+			'responsibleGroup' => $contract->getResponsibleGroup(),
 			'customField1' => $contract->getCustomField1(),
 			'customField2' => $contract->getCustomField2(),
 			'customField3' => $contract->getCustomField3(),
@@ -164,6 +165,11 @@ class ContractWriter {
 
 		// Nur übergebene Werte prüfen: gespeicherte Altwerte aus Import oder KI-Auslesen darf das Modell nicht reparieren müssen.
 		$passed = static fn (string $argument): bool => array_key_exists($argument, $arguments) && $arguments[$argument] !== '';
+		// Eine Person ersetzt die Gruppe; eine Gruppe lässt sich hier nie setzen.
+		if ($passed('responsible_user')) {
+			$fields['responsibleGroup'] = null;
+		}
+
 		foreach (['start_date' => 'startDate', 'end_date' => 'endDate', 'cancelled_on' => 'cancelledOn', 'cancelled_to' => 'cancelledTo'] as $argument => $field) {
 			if ($passed($argument) && !self::isDate($fields[$field])) {
 				$errors[] = $argument . ' must be a date in the form YYYY-MM-DD.';
@@ -208,6 +214,7 @@ class ContractWriter {
 			$fields['costInterval'], null, null, $fields['reminderEnabled'], $fields['reminderDays'], $fields['notes'], $private,
 			$fields['customField1'], $fields['customField2'], $fields['customField3'], $fields['amountType'],
 			$fields['cancelledOn'], $fields['cancelledTo'], $fields['responsibleUser'], $fields['cancellationDeadlineType'], null,
+			$fields['responsibleGroup'],
 		);
 	}
 
@@ -223,7 +230,7 @@ class ContractWriter {
 			$fields['reminderEnabled'], $fields['reminderDays'], $fields['notes'], null,
 			$fields['customField1'], $fields['customField2'], $fields['customField3'], $fields['amountType'],
 			$fields['cancelledOn'], $fields['cancelledTo'], $fields['responsibleUser'], $fields['cancellationDeadlineType'],
-			$fields['vendorContactUid'],
+			$fields['vendorContactUid'], $fields['responsibleGroup'],
 		);
 	}
 

@@ -308,6 +308,9 @@
 				<li v-if="importPreview.missingFiles > 0">
 					{{ n('contractmanager', 'Bei %n Vertrag wurde das verknüpfte Dokument oder der Ordner hier nicht gefunden. Der Pfad bleibt erhalten, die Dateien musst du selbst nachkopieren.', 'Bei %n Verträgen wurden verknüpfte Dokumente oder Ordner hier nicht gefunden. Die Pfade bleiben erhalten, die Dateien musst du selbst nachkopieren.', importPreview.missingFiles) }}
 				</li>
+				<li v-if="importPreview.droppedGroups > 0">
+					{{ n('contractmanager', 'Bei %n Vertrag wird die Gruppe als Verantwortliche nicht übernommen, weil sie hier fehlt oder Gruppen als Verantwortliche zu WerkPlus gehören.', 'Bei %n Verträgen werden die Gruppen als Verantwortliche nicht übernommen, weil sie hier fehlen oder Gruppen als Verantwortliche zu WerkPlus gehören.', importPreview.droppedGroups) }}
+				</li>
 				<li v-if="importPreview.unknownUsers > 0">
 					{{ n('contractmanager', 'Bei %n Vertrag gibt es den Zuständigen hier nicht, das Feld bleibt leer.', 'Bei %n Verträgen gibt es den Zuständigen hier nicht, das Feld bleibt leer.', importPreview.unknownUsers) }}
 				</li>

@@ -11,6 +11,7 @@ export interface ImportSummary {
 	categories: number
 	missingFiles: number
 	unknownUsers: number
+	droppedGroups?: number
 }
 
 export default {

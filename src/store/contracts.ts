@@ -49,6 +49,7 @@ export interface Contract {
 	deletedBy?: string | null
 	createdBy?: string
 	responsibleUser?: string | null
+	responsibleGroup?: string | null
 	createdAt?: string
 	updatedAt?: string
 }
@@ -68,6 +69,7 @@ export const useContractsStore = defineStore('contracts', () => {
 		isViewer: false,
 		canEdit: false,
 		canDeletePermanently: false,
+		groupResponsibleAvailable: false,
 	})
 
 	const allContracts = computed(() => contracts.value)
@@ -78,6 +80,7 @@ export const useContractsStore = defineStore('contracts', () => {
 	const isViewer = computed(() => permissions.value.isViewer)
 	const canEdit = computed(() => permissions.value.canEdit)
 	const canDeletePermanently = computed(() => permissions.value.canDeletePermanently)
+	const groupResponsibleAvailable = computed(() => permissions.value.groupResponsibleAvailable === true)
 	// The app is enabled for every account; without one of the three roles the
 	// server refuses all contract data.
 	const hasRole = computed(() => permissions.value.isAdmin || permissions.value.isEditor || permissions.value.isViewer)
@@ -294,6 +297,7 @@ export const useContractsStore = defineStore('contracts', () => {
 		loading,
 		error,
 		permissions,
+		groupResponsibleAvailable,
 		allContracts,
 		isLoading,
 		getContractById,

@@ -655,7 +655,16 @@
 			"Ein Schlüssel gilt %n Tag.",
 			"Ein Schlüssel gilt %n Tage."
 		],
-		"Zwischen {min} und {max} Tagen. Gilt für Schlüssel, die danach erzeugt werden.": "Zwischen {min} und {max} Tagen. Gilt für Schlüssel, die danach erzeugt werden."
+		"Zwischen {min} und {max} Tagen. Gilt für Schlüssel, die danach erzeugt werden.": "Zwischen {min} und {max} Tagen. Gilt für Schlüssel, die danach erzeugt werden.",
+		"Benutzer oder Gruppe suchen...": "Benutzer oder Gruppe suchen...",
+		"Gruppe als Verantwortliche ist Teil von WerkPlus. Solange sie nicht freigeschaltet ist, erhält der Ersteller des Vertrags die Erinnerungen.": "Gruppe als Verantwortliche ist Teil von WerkPlus. Solange sie nicht freigeschaltet ist, erhält der Ersteller des Vertrags die Erinnerungen.",
+		"{name} (Gruppe)": "{name} (Gruppe)",
+		"_Bei %n Vertrag wird die Gruppe als Verantwortliche nicht übernommen, weil sie hier fehlt oder Gruppen als Verantwortliche zu WerkPlus gehören._::_Bei %n Verträgen werden die Gruppen als Verantwortliche nicht übernommen, weil sie hier fehlen oder Gruppen als Verantwortliche zu WerkPlus gehören._": [
+			"Bei %n Vertrag wird die Gruppe als Verantwortliche nicht übernommen, weil sie hier fehlt oder Gruppen als Verantwortliche zu WerkPlus gehören.",
+			"Bei %n Verträgen werden die Gruppen als Verantwortliche nicht übernommen, weil sie hier fehlen oder Gruppen als Verantwortliche zu WerkPlus gehören."
+		],
+		"Gruppen als Verantwortliche gehören zu WerkPlus.": "Gruppen als Verantwortliche gehören zu WerkPlus.",
+		"Die Gruppe existiert nicht.": "Die Gruppe existiert nicht."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

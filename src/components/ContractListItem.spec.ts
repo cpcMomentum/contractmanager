@@ -161,3 +161,27 @@ describe('ContractListItem: Status-Chip', () => {
 		expect(deadlineLabelOf(contract)).toBe(label)
 	})
 })
+
+describe('ContractListItem: Zuständig', () => {
+	beforeEach(() => {
+		setActivePinia(createPinia())
+	})
+
+	const mountWith = (teil: Record<string, unknown>) => mount(ContractListItem, { global, props: { contract: { id: 1, name: 'X', vendor: 'Y', ...teil } } })
+
+	it('zeigt eine Person wie bisher', () => {
+		const wrapper = mountWith({ responsibleUser: 'anna' })
+		expect(wrapper.text()).toContain('Zuständig: anna')
+		expect(wrapper.find('.responsible-group').exists()).toBe(false)
+	})
+
+	it('zeigt eine Gruppe mit Gruppen-Kennzeichen', () => {
+		const wrapper = mountWith({ responsibleGroup: 'buchhaltung' })
+		expect(wrapper.find('.responsible-group').text()).toContain('Zuständig:')
+		expect(wrapper.find('.responsible-group').text()).toContain('buchhaltung')
+	})
+
+	it('zeigt nichts ohne Verantwortliche', () => {
+		expect(mountWith({}).text()).not.toContain('Zuständig')
+	})
+})

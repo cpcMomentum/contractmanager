@@ -71,6 +71,7 @@ class ImportContracts extends Command {
 		$output->writeln('  new categories:         ' . $summary['categories']);
 		$output->writeln('  file paths not found:   ' . $summary['missingFiles']);
 		$output->writeln('  unknown responsible:    ' . $summary['unknownUsers']);
+		$output->writeln('  groups dropped:         ' . $summary['droppedGroups']);
 		return 0;
 	}
 }

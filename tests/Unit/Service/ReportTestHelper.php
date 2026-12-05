@@ -13,6 +13,7 @@ use OCA\ContractManager\Service\ContractFigures;
 use OCA\ContractManager\Service\EmailService;
 use OCA\ContractManager\Service\PermissionService;
 use OCA\ContractManager\Service\ReminderService;
+use OCA\ContractManager\Service\ResponsibilityService;
 use OCA\ContractManager\Service\SettingsService;
 use OCA\ContractManager\Service\TalkService;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -35,6 +36,7 @@ trait ReportTestHelper {
 			$mock(ReminderOptOutMapper::class),
 			$mock(ITimeFactory::class),
 			$mock(IDateTimeZone::class),
+			$mock(ResponsibilityService::class),
 		));
 	}
 

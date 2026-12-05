@@ -88,6 +88,17 @@ class ContractExportServiceTest extends TestCase {
 		$this->assertSame(11, $doc['optouts'][0]['contractExportId']);
 	}
 
+	public function testExportCarriesTheResponsibleGroup(): void {
+		$c = $this->makeContract(11, 'Strom', null);
+		$c->setResponsibleGroup('finance');
+		$this->contractMapper->method('findAllByOwner')->willReturn([$c, $this->makeContract(12, 'Handy', null)]);
+
+		$doc = $this->service->buildExportDocument('alice');
+
+		$this->assertSame('finance', $doc['contracts'][0]['responsibleGroup']);
+		$this->assertNull($doc['contracts'][1]['responsibleGroup']);
+	}
+
 	public function testExportJsonIsValidJson(): void {
 		$this->contractMapper->method('findAllByOwner')->willReturn([]);
 

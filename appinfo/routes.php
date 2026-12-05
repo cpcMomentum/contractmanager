@@ -14,6 +14,7 @@ return [
         ['name' => 'contract#permissions', 'url' => '/api/contracts/permissions', 'verb' => 'GET'],
         ['name' => 'contract#vendors', 'url' => '/api/contracts/vendors', 'verb' => 'GET'],
         ['name' => 'contract#searchUsers', 'url' => '/api/contracts/users/search', 'verb' => 'GET'],
+        ['name' => 'contract#searchGroups', 'url' => '/api/contracts/groups/search', 'verb' => 'GET'],
         ['name' => 'contract#transferPreview', 'url' => '/api/contracts/transfer-preview', 'verb' => 'GET'],
         ['name' => 'contract#transfer', 'url' => '/api/contracts/transfer', 'verb' => 'POST'],
         ['name' => 'contract#show', 'url' => '/api/contracts/{id}', 'verb' => 'GET'],

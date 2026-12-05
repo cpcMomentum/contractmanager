@@ -9,6 +9,7 @@ use OCA\ContractManager\Db\ContractMapper;
 use OCA\ContractManager\Db\ReminderOptOutMapper;
 use OCA\ContractManager\Mcp\Core\McpKeyStore;
 use OCA\ContractManager\Notification\NotificationService;
+use OCA\ContractManager\Service\ResponsibilityService;
 use OCA\ContractManager\Service\SettingsService;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
@@ -44,6 +45,7 @@ class UserDeletedListener implements IEventListener {
 		private IUserManager $userManager,
 		private LoggerInterface $logger,
 		private McpKeyStore $mcpKeys,
+		private ResponsibilityService $responsibility,
 	) {
 	}
 
@@ -70,14 +72,23 @@ class UserDeletedListener implements IEventListener {
 		try {
 			$removedOptOuts = $this->optOutMapper->deleteByUser($uid);
 
+			$groupsActive = $this->responsibility->groupsActive();
 			$successor = $this->resolveSuccessor($uid);
 			$reassigned = $successor === null
 				? 0
-				: $this->contractMapper->reassignOnOwnerDeletion($uid, $successor);
+				: $this->contractMapper->reassignOnOwnerDeletion($uid, $successor, $groupsActive);
 
 			// Counted AFTER the handover, so this is exactly what is left over:
 			// private contracts, or everything when no successor is configured.
-			$needsAttention = $this->contractMapper->countByEffectiveOwner($uid);
+			$needsAttention = $this->contractMapper->countByEffectiveOwner($uid, $groupsActive);
+			if ($groupsActive) {
+				// A group without members leaves the creator as the only fallback, and that account is gone.
+				foreach ($this->contractMapper->countGroupContractsByCreator($uid) as $gid => $count) {
+					if ($this->responsibility->groupHasNoMembers((string)$gid)) {
+						$needsAttention += $count;
+					}
+				}
+			}
 
 			$this->logger->info('Handled contract data of deleted user', [
 				'app' => Application::APP_ID,

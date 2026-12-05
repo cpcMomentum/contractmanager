@@ -7,6 +7,7 @@ namespace OCA\ContractManager\BackgroundJob;
 use DateTime;
 use OCA\ContractManager\AppInfo\Application;
 use OCA\ContractManager\Db\ContractMapper;
+use OCA\ContractManager\Service\ResponsibilityService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
 use OCP\IGroupManager;
@@ -35,6 +36,7 @@ class TrashCleanupJob extends TimedJob {
 		private IGroupManager $groupManager,
 		private IUserManager $userManager,
 		private LoggerInterface $logger,
+		private ResponsibilityService $responsibility,
 	) {
 		parent::__construct($time);
 
@@ -89,10 +91,8 @@ class TrashCleanupJob extends TimedJob {
 		$orphanedCount = 0;
 		$foreignCount = 0;
 		foreach ($expiredContracts as $contract) {
-			// Deleted by someone other than the owner, or by an unknown
-			// deleter (trashed before #438, deleted_by NULL — never equal to
-			// the owner): never purge automatically.
-			if ($contract->getDeletedBy() !== $contract->getEffectiveOwner()) {
+			// Never purge what someone other than an owner (or an unknown deleter, deleted_by NULL) trashed.
+			if (!in_array($contract->getDeletedBy(), $this->responsibility->effectiveOwnerUids($contract), true)) {
 				$foreignCount++;
 				continue;
 			}

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { hasMonthlyCostAtLeast, isDeadlineWithin } from './listFilters'
+import { GROUP_FILTER_PREFIX, hasMonthlyCostAtLeast, isDeadlineWithin, matchesResponsibleFilter } from './listFilters'
 import type { Contract } from '../store/contracts'
 
 const FAKE_NOW = new Date('2026-06-15T08:00:00Z')
@@ -64,5 +64,18 @@ describe('hasMonthlyCostAtLeast', () => {
 
 	it('accepts amounts exactly at the minimum', () => {
 		expect(hasMonthlyCostAtLeast({ id: 5, cost: '49.99', costInterval: 'monthly' }, 49.99)).toBe(true)
+	})
+})
+
+describe('matchesResponsibleFilter', () => {
+	it('trifft eine Person über responsibleUser', () => {
+		expect(matchesResponsibleFilter({ responsibleUser: 'anna' } as Contract, 'anna')).toBe(true)
+		expect(matchesResponsibleFilter({ responsibleGroup: 'anna' } as Contract, 'anna')).toBe(false)
+	})
+
+	it('trifft eine Gruppe über das Präfix group:', () => {
+		expect(matchesResponsibleFilter({ responsibleGroup: 'buchhaltung' } as Contract, GROUP_FILTER_PREFIX + 'buchhaltung')).toBe(true)
+		expect(matchesResponsibleFilter({ responsibleGroup: 'einkauf' } as Contract, GROUP_FILTER_PREFIX + 'buchhaltung')).toBe(false)
+		expect(matchesResponsibleFilter({ responsibleUser: 'buchhaltung' } as Contract, GROUP_FILTER_PREFIX + 'buchhaltung')).toBe(false)
 	})
 })

@@ -13,6 +13,7 @@ use OCA\ContractManager\Db\ReminderSentMapper;
 use OCA\ContractManager\Service\EmailService;
 use OCA\ContractManager\Service\PermissionService;
 use OCA\ContractManager\Service\ReminderService;
+use OCA\ContractManager\Service\ResponsibilityService;
 use OCA\ContractManager\Service\SettingsService;
 use OCA\ContractManager\Service\TalkService;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -33,6 +34,7 @@ class ReminderServiceTest extends TestCase {
 	private LoggerInterface $logger;
 	private PermissionService $permissionService;
 	private ReminderOptOutMapper $optOutMapper;
+	private ResponsibilityService $responsibility;
 	private ReminderService $service;
 
 	private const BEFORE_DECEMBER_DEADLINE = '2026-11-15 12:00:00';
@@ -59,6 +61,10 @@ class ReminderServiceTest extends TestCase {
 		$this->logger = $this->createMock(LoggerInterface::class);
 		$this->permissionService = $this->createMock(PermissionService::class);
 		$this->optOutMapper = $this->createMock(ReminderOptOutMapper::class);
+		$this->responsibility = $this->createMock(ResponsibilityService::class);
+		$this->responsibility->method('effectiveOwnerUids')->willReturnCallback(
+			static fn (Contract $c): array => [$c->getEffectiveOwner()],
+		);
 
 		// User reminder settings default to "no personal override" so the
 		// effective lead time falls back to the per-contract/admin values.
@@ -88,6 +94,7 @@ class ReminderServiceTest extends TestCase {
 			$this->optOutMapper,
 			$timeFactory,
 			$dateTimeZone,
+			$this->responsibility,
 		);
 	}
 

@@ -614,6 +614,12 @@ OC.L10N.register(
     "Die Gültigkeit muss zwischen %1$s und %2$s Tagen liegen." : "Die Gültigkeit muss zwischen %1$s und %2$s Tagen liegen.",
     "_Höchstens %n gültiger Schlüssel._::_Höchstens %n gültige Schlüssel._" : ["Höchstens %n gültiger Schlüssel.","Höchstens %n gültige Schlüssel."],
     "_Ein Schlüssel gilt %n Tag._::_Ein Schlüssel gilt %n Tage._" : ["Ein Schlüssel gilt %n Tag.","Ein Schlüssel gilt %n Tage."],
-    "Zwischen {min} und {max} Tagen. Gilt für Schlüssel, die danach erzeugt werden." : "Zwischen {min} und {max} Tagen. Gilt für Schlüssel, die danach erzeugt werden."
+    "Zwischen {min} und {max} Tagen. Gilt für Schlüssel, die danach erzeugt werden." : "Zwischen {min} und {max} Tagen. Gilt für Schlüssel, die danach erzeugt werden.",
+    "Benutzer oder Gruppe suchen..." : "Benutzer oder Gruppe suchen...",
+    "Gruppe als Verantwortliche ist Teil von WerkPlus. Solange sie nicht freigeschaltet ist, erhält der Ersteller des Vertrags die Erinnerungen." : "Gruppe als Verantwortliche ist Teil von WerkPlus. Solange sie nicht freigeschaltet ist, erhält der Ersteller des Vertrags die Erinnerungen.",
+    "{name} (Gruppe)" : "{name} (Gruppe)",
+    "_Bei %n Vertrag wird die Gruppe als Verantwortliche nicht übernommen, weil sie hier fehlt oder Gruppen als Verantwortliche zu WerkPlus gehören._::_Bei %n Verträgen werden die Gruppen als Verantwortliche nicht übernommen, weil sie hier fehlen oder Gruppen als Verantwortliche zu WerkPlus gehören._" : ["Bei %n Vertrag wird die Gruppe als Verantwortliche nicht übernommen, weil sie hier fehlt oder Gruppen als Verantwortliche zu WerkPlus gehören.","Bei %n Verträgen werden die Gruppen als Verantwortliche nicht übernommen, weil sie hier fehlen oder Gruppen als Verantwortliche zu WerkPlus gehören."],
+    "Gruppen als Verantwortliche gehören zu WerkPlus." : "Gruppen als Verantwortliche gehören zu WerkPlus.",
+    "Die Gruppe existiert nicht." : "Die Gruppe existiert nicht."
 },
 "nplurals=2; plural=(n != 1);");
