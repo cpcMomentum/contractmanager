@@ -22,7 +22,7 @@ class PermissionServiceGroupTest extends TestCase {
 		$responsibility->method('isResponsible')->willReturnCallback(fn (): bool => $this->responsible);
 		$groups = $this->createMock(IGroupManager::class);
 		$groups->method('isAdmin')->willReturnCallback(static fn (string $uid): bool => $uid === 'admin');
-		$this->service = new PermissionService($this->createMock(IConfig::class), $groups, $responsibility);
+		$this->service = new PermissionService($this->createMock(IConfig::class), $groups, $responsibility, $this->createMock(\OCA\ContractManager\Service\ContractAccessService::class));
 	}
 
 	private function privateContract(): Contract {
@@ -50,5 +50,16 @@ class PermissionServiceGroupTest extends TestCase {
 		$contract->setIsPrivate(0);
 
 		$this->assertTrue($this->service->canUserSeeContract($contract, 'anna'));
+	}
+
+	public function testSharedPersonSeesARestrictedContract(): void {
+		$access = $this->createMock(\OCA\ContractManager\Service\ContractAccessService::class);
+		$access->method('grants')->willReturnCallback(static fn (Contract $c, string $uid): bool => $uid === 'dora');
+		$groups = $this->createMock(IGroupManager::class);
+		$groups->method('isAdmin')->willReturn(false);
+		$service = new PermissionService($this->createMock(IConfig::class), $groups, $this->createMock(ResponsibilityService::class), $access);
+
+		$this->assertTrue($service->canUserSeeContract($this->privateContract(), 'dora'));
+		$this->assertFalse($service->canUserSeeContract($this->privateContract(), 'emil'));
 	}
 }

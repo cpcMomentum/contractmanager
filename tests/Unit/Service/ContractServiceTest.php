@@ -46,7 +46,7 @@ class ContractServiceTest extends TestCase {
 			static fn (Contract $c): array => [$c->getEffectiveOwner()],
 		);
 		$this->responsibility->method('userGroupIds')->willReturn([]);
-		$this->service = new ContractService($this->mapper, $this->optOutMapper, $this->l10nFactory, $this->notificationService, $this->responsibility);
+		$this->service = new ContractService($this->mapper, $this->optOutMapper, $this->l10nFactory, $this->notificationService, $this->responsibility, $this->createMock(\OCA\ContractManager\Service\ContractAccessService::class));
 	}
 
 	// ========================================

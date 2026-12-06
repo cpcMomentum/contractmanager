@@ -40,7 +40,13 @@ class ContractService {
 		private IFactory $l10nFactory,
 		private NotificationService $notificationService,
 		private ResponsibilityService $responsibility,
+		private ContractAccessService $access,
 	) {
+	}
+
+	/** @template T @param callable():T $fn @return T */
+	public function transactional(callable $fn): mixed {
+		return $this->mapper->transactional($fn);
 	}
 
 	/**
@@ -186,7 +192,8 @@ class ContractService {
 		// Private contracts are only visible to creator or the responsible user
 		if ($contract->getIsPrivate()
 			&& $contract->getCreatedBy() !== $userId
-			&& !$this->responsibility->isResponsible($contract, $userId)) {
+			&& !$this->responsibility->isResponsible($contract, $userId)
+			&& !$this->access->grants($contract, $userId)) {
 			throw new ForbiddenException($this->l()->t('Kein Zugriff auf diesen privaten Vertrag'));
 		}
 	}
@@ -231,7 +238,7 @@ class ContractService {
 			return;
 		}
 
-		if ($isEditor && !$contract->getIsPrivate()) {
+		if ($isEditor && (!$contract->getIsPrivate() || $this->access->grants($contract, $userId))) {
 			return;
 		}
 
@@ -256,7 +263,7 @@ class ContractService {
      * @return Contract[]
      */
     public function findAllVisible(string $userId, bool $isAdmin): array {
-        return $this->mapper->findAllVisible($userId, $isAdmin, $this->responsibility->userGroupIds($userId));
+        return $this->mapper->findAllVisible($userId, $isAdmin, $this->responsibility->userGroupIds($userId), $this->access->accessGroupIds($userId));
     }
 
     /**
@@ -265,7 +272,7 @@ class ContractService {
      * @return string[]
      */
     public function findVisibleVendors(string $userId, bool $isAdmin): array {
-        return $this->mapper->findVisibleVendors($userId, $isAdmin, $this->responsibility->userGroupIds($userId));
+        return $this->mapper->findVisibleVendors($userId, $isAdmin, $this->responsibility->userGroupIds($userId), $this->access->accessGroupIds($userId));
     }
 
     /**
@@ -274,7 +281,7 @@ class ContractService {
      * @return Contract[]
      */
     public function findArchivedVisible(string $userId, bool $isAdmin): array {
-        return $this->mapper->findArchivedVisible($userId, $isAdmin, $this->responsibility->userGroupIds($userId));
+        return $this->mapper->findArchivedVisible($userId, $isAdmin, $this->responsibility->userGroupIds($userId), $this->access->accessGroupIds($userId));
     }
 
     /**
@@ -283,7 +290,7 @@ class ContractService {
      * @return Contract[]
      */
     public function findDeletedRestorableBy(string $userId, bool $isEditor): array {
-        return $this->mapper->findDeletedRestorableBy($userId, $isEditor, $this->responsibility->userGroupIds($userId));
+        return $this->mapper->findDeletedRestorableBy($userId, $isEditor, $this->responsibility->userGroupIds($userId), $this->access->accessGroupIds($userId));
     }
 
     /**
@@ -326,7 +333,7 @@ class ContractService {
      * @return Contract[]
      */
     public function search(string $query, string $userId, bool $isAdmin = false, ?int $limit = null, ?int $offset = null): array {
-        return $this->mapper->search($query, $userId, $isAdmin, $limit, $offset, $this->responsibility->userGroupIds($userId));
+        return $this->mapper->search($query, $userId, $isAdmin, $limit, $offset, $this->responsibility->userGroupIds($userId), $this->access->accessGroupIds($userId));
     }
 
     public function create(
@@ -571,6 +578,7 @@ class ContractService {
         }
 
         $this->optOutMapper->deleteByContract($id);
+        $this->access->deleteForContract($id);
         $this->mapper->delete($contract);
     }
 
@@ -585,6 +593,7 @@ class ContractService {
 
         foreach ($contracts as $contract) {
             $this->optOutMapper->deleteByContract($contract->getId());
+            $this->access->deleteForContract($contract->getId());
             $this->mapper->delete($contract);
             $count++;
         }

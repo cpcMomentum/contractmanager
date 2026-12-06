@@ -40,5 +40,5 @@ export function principalToPayload(principal: ResponsiblePrincipal | null): { re
 
 export function saveErrorMessage(error: unknown, fallback: string): string {
 	const data = (error as { response?: { data?: { error?: string, errors?: Record<string, string> } } })?.response?.data
-	return data?.error || data?.errors?.responsibleGroup || fallback
+	return data?.error || data?.errors?.responsibleGroup || data?.errors?.access || fallback
 }

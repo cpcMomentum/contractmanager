@@ -34,6 +34,8 @@ class UserDeletedListenerTest extends TestCase {
 	private LoggerInterface $logger;
 	private UserDeletedListener $listener;
 
+	private \OCA\ContractManager\Db\AccessEntryMapper $accessEntries;
+
 	protected function setUp(): void {
 		parent::setUp();
 		$this->contractMapper = $this->createMock(ContractMapper::class);
@@ -45,6 +47,7 @@ class UserDeletedListenerTest extends TestCase {
 		$this->responsibility = $this->createMock(ResponsibilityService::class);
 		$this->logger = $this->createMock(LoggerInterface::class);
 
+		$this->accessEntries = $this->createMock(\OCA\ContractManager\Db\AccessEntryMapper::class);
 		$this->listener = new UserDeletedListener(
 			$this->contractMapper,
 			$this->optOutMapper,
@@ -54,6 +57,7 @@ class UserDeletedListenerTest extends TestCase {
 			$this->logger,
 			$this->mcpKeys,
 			$this->responsibility,
+			$this->accessEntries,
 		);
 	}
 
@@ -236,6 +240,12 @@ class UserDeletedListenerTest extends TestCase {
 		$this->notificationService->expects($this->once())
 			->method('notifyAdminsAboutDeletedUser')
 			->with('alice', 0, 1);
+
+		$this->listener->handle($this->deletionOf('alice'));
+	}
+
+	public function testAccessEntriesOfTheDeletedAccountAreRemoved(): void {
+		$this->accessEntries->expects($this->once())->method('deleteByParticipant')->with(\OCA\ContractManager\Db\AccessEntry::TYPE_USER, 'alice');
 
 		$this->listener->handle($this->deletionOf('alice'));
 	}

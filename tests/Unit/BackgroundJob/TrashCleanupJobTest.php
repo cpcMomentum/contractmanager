@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\ContractManager\Tests\Unit\BackgroundJob;
 
 use OCA\ContractManager\BackgroundJob\TrashCleanupJob;
+use OCA\ContractManager\Db\AccessEntryMapper;
 use OCA\ContractManager\Db\Contract;
 use OCA\ContractManager\Db\ContractMapper;
 use OCA\ContractManager\Service\ResponsibilityService;
@@ -28,6 +29,8 @@ class TrashCleanupJobTest extends TestCase {
 	/** @var list<string> */
 	private array $groupMembers = [];
 
+	private AccessEntryMapper $accessEntries;
+
 	protected function setUp(): void {
 		parent::setUp();
 		$time = $this->createMock(ITimeFactory::class);
@@ -50,7 +53,8 @@ class TrashCleanupJobTest extends TestCase {
 			$groupManager,
 			$this->userManager,
 			$logger,
-			$this->responsibility
+			$this->responsibility,
+			$this->accessEntries = $this->createMock(AccessEntryMapper::class)
 		);
 	}
 
@@ -212,6 +216,34 @@ class TrashCleanupJobTest extends TestCase {
 		$this->userManager->method('userExists')->willReturn(true);
 
 		$this->contractMapper->expects($this->never())->method('delete');
+
+		$this->invokeRun();
+	}
+
+	public function testPurgedContractTakesItsAccessEntriesAlong(): void {
+		$contract = $this->contractOf('alice');
+		$contract->setId(12);
+		$this->contractMapper->method('findExpiredDeleted')->willReturn([$contract]);
+		$this->userManager->method('userExists')->willReturn(true);
+		$order = [];
+		$this->accessEntries->expects($this->once())->method('deleteByContract')->with(12)
+			->willReturnCallback(function () use (&$order): int {
+				$order[] = 'entries';
+				return 1;
+			});
+		$this->contractMapper->method('delete')->willReturnCallback(function (Contract $c) use (&$order): Contract {
+			$order[] = 'contract';
+			return $c;
+		});
+
+		$this->invokeRun();
+
+		$this->assertSame(['entries', 'contract'], $order);
+	}
+
+	public function testKeptContractKeepsItsAccessEntries(): void {
+		$this->contractMapper->method('findExpiredDeleted')->willReturn([$this->contractOf('alice', 'bob')]);
+		$this->accessEntries->expects($this->never())->method('deleteByContract');
 
 		$this->invokeRun();
 	}

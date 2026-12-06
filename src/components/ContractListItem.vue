@@ -44,9 +44,9 @@
 			<span class="cm-chip" :class="'cm-chip--' + statusChip.cls" :title="statusChip.title">
 				{{ statusChip.label }}
 			</span>
-			<span v-if="contract.isPrivate" class="cm-chip cm-chip--lock" :title="t('contractmanager', 'Privater Vertrag (nur für mich sichtbar)')">
+			<span v-if="contract.isPrivate" class="cm-chip cm-chip--lock" :title="t('contractmanager', 'Eingeschränkter Vertrag')">
 				<LockIcon :size="14" />
-				{{ t('contractmanager', 'Privat') }}
+				{{ t('contractmanager', 'Eingeschränkt') }}
 			</span>
 		</div>
 		<div class="contract-list-item__cost"

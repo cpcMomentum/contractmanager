@@ -31,6 +31,7 @@ class ContractControllerGroupTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->service = $this->createMock(ContractService::class);
+		$this->service->method('transactional')->willReturnCallback(static fn (callable $fn) => $fn());
 		$this->permissions = $this->createMock(PermissionService::class);
 		$this->permissions->method('canEdit')->willReturn(true);
 		$this->permissions->method('isAdmin')->willReturn(false);
@@ -47,7 +48,7 @@ class ContractControllerGroupTest extends TestCase {
 
 		return new ContractController(
 			$this->createMock(IRequest::class), $this->service, $this->permissions, $l,
-			$this->createMock(IUserManager::class), $this->groupManager, $this->responsibility, 'anna',
+			$this->createMock(IUserManager::class), $this->groupManager, $this->responsibility, $this->createMock(\OCA\ContractManager\Service\ContractAccessService::class), 'anna',
 		);
 	}
 
@@ -165,7 +166,7 @@ class ContractControllerGroupTest extends TestCase {
 		$l = $this->createMock(IL10N::class);
 		$controller = new ContractController(
 			$this->createMock(IRequest::class), $this->service, $permissions, $l,
-			$users, $this->groupManager, $this->responsibility, 'admin',
+			$users, $this->groupManager, $this->responsibility, $this->createMock(\OCA\ContractManager\Service\ContractAccessService::class), 'admin',
 		);
 
 		return $controller->index()->getData();

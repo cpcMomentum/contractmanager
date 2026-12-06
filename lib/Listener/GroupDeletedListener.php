@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace OCA\ContractManager\Listener;
 
 use OCA\ContractManager\AppInfo\Application;
+use OCA\ContractManager\Db\AccessEntry;
+use OCA\ContractManager\Db\AccessEntryMapper;
 use OCA\ContractManager\Db\ContractMapper;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
@@ -18,6 +20,7 @@ class GroupDeletedListener implements IEventListener {
 
 	public function __construct(
 		private ContractMapper $contractMapper,
+		private AccessEntryMapper $accessEntries,
 		private LoggerInterface $logger,
 	) {
 	}
@@ -28,6 +31,15 @@ class GroupDeletedListener implements IEventListener {
 		}
 
 		$gid = $event->getGroup()->getGID();
+		try {
+			$this->accessEntries->deleteByParticipant(AccessEntry::TYPE_GROUP, $gid);
+		} catch (\Throwable $e) {
+			$this->logger->error('Failed to remove access entries of deleted group: ' . $e->getMessage(), [
+				'app' => Application::APP_ID,
+				'gid' => $gid,
+				'exception' => $e,
+			]);
+		}
 		try {
 			$cleared = $this->contractMapper->clearResponsibleGroup($gid);
 			if ($cleared > 0) {

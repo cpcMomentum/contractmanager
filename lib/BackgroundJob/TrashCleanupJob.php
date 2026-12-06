@@ -6,6 +6,7 @@ namespace OCA\ContractManager\BackgroundJob;
 
 use DateTime;
 use OCA\ContractManager\AppInfo\Application;
+use OCA\ContractManager\Db\AccessEntryMapper;
 use OCA\ContractManager\Db\ContractMapper;
 use OCA\ContractManager\Service\ResponsibilityService;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -37,6 +38,7 @@ class TrashCleanupJob extends TimedJob {
 		private IUserManager $userManager,
 		private LoggerInterface $logger,
 		private ResponsibilityService $responsibility,
+		private AccessEntryMapper $accessEntries,
 	) {
 		parent::__construct($time);
 
@@ -107,6 +109,7 @@ class TrashCleanupJob extends TimedJob {
 			}
 
 			try {
+				$this->accessEntries->deleteByContract((int)$contract->getId());
 				$this->contractMapper->delete($contract);
 				$deletedCount++;
 

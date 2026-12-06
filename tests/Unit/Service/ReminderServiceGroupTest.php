@@ -10,6 +10,7 @@ use OCA\ContractManager\Db\ContractMapper;
 use OCA\ContractManager\Db\ReminderOptOutMapper;
 use OCA\ContractManager\Db\ReminderSent;
 use OCA\ContractManager\Db\ReminderSentMapper;
+use OCA\ContractManager\Service\ContractAccessService;
 use OCA\ContractManager\Service\EmailService;
 use OCA\ContractManager\Service\EntitlementService;
 use OCA\ContractManager\Service\PermissionService;
@@ -44,6 +45,7 @@ class ReminderServiceGroupTest extends TestCase {
 	private IGroupManager $groupManager;
 	private EntitlementService $entitlement;
 	private ?PermissionService $realPermissions = null;
+	private bool $doraShared = false;
 
 	protected function setUp(): void {
 		parent::setUp();
@@ -191,7 +193,9 @@ class ReminderServiceGroupTest extends TestCase {
 
 	private function useRealVisibility(): void {
 		$config = $this->createMock(\OCP\IConfig::class);
-		$this->realPermissions = new PermissionService($config, $this->groupManager, $this->responsibility);
+		$access = $this->createMock(ContractAccessService::class);
+		$access->method('grants')->willReturnCallback(fn (Contract $c, string $uid): bool => $this->doraShared && $uid === 'dora');
+		$this->realPermissions = new PermissionService($config, $this->groupManager, $this->responsibility, $access);
 	}
 
 	public function testPrivateGroupContractWithoutFlagIsHiddenFromMembersInModeAllButNotFromTheCreator(): void {
@@ -228,5 +232,19 @@ class ReminderServiceGroupTest extends TestCase {
 		$second->setId(4);
 		$this->assertSame(['anna'], $responsibility->effectiveOwnerUids($first));
 		$this->assertSame(['anna'], $responsibility->effectiveOwnerUids($second));
+	}
+
+	public function testSharedRoleHolderIsRemindedOfARestrictedContractOnlyWhileTheShareCounts(): void {
+		$this->useRealVisibility();
+		$contract = $this->groupContract();
+		$contract->setIsPrivate(true);
+		$this->modes = ['dora' => 'all'];
+
+		$this->doraShared = true;
+		$this->assertContains('dora', $this->recipients());
+
+		$this->mailed = [];
+		$this->doraShared = false;
+		$this->assertNotContains('dora', $this->recipients());
 	}
 }

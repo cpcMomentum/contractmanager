@@ -549,6 +549,7 @@
 							class="cm-select"
 							:options="responsibleOptions"
 							:loading="responsibleSearching"
+							:filterable="false"
 							:placeholder="groupResponsibleAvailable ? t('contractmanager', 'Benutzer oder Gruppe suchen...') : t('contractmanager', 'Benutzer suchen...')"
 							label="label"
 							track-by="id"
@@ -575,9 +576,38 @@
 								<LockOpenVariantIcon v-else :size="20" />
 							</template>
 							{{ form.isPrivate
-								? t('contractmanager', 'Privater Vertrag (nur für mich sichtbar)')
+								? t('contractmanager', 'Eingeschränkter Vertrag')
 								: t('contractmanager', 'Öffentlicher Vertrag (für alle Berechtigten sichtbar)') }}
 						</NcCheckboxRadioSwitch>
+						<p v-if="form.isPrivate" class="cm-hint">
+							{{ contractAccessAvailable
+								? t('contractmanager', 'Sichtbar für Ersteller, Zuständige, Administratoren und die unten eingetragenen Personen und Gruppen.')
+								: t('contractmanager', 'Sichtbar für Ersteller, Zuständige und Administratoren.') }}
+						</p>
+					</div>
+					<div v-if="showAccessField" class="cm-field">
+						<span>{{ t('contractmanager', 'Zusätzlich sichtbar für') }}</span>
+						<NcSelect v-if="!readOnly"
+							v-model="form.access"
+							class="cm-select"
+							:options="accessOptions"
+							:loading="accessSearching"
+							:filterable="false"
+							:multiple="true"
+							:placeholder="contractAccessAvailable ? t('contractmanager', 'Benutzer oder Gruppe suchen...') : ''"
+							label="label"
+							track-by="id"
+							@open="onAccessOpen"
+							@search="onAccessSearch">
+							<template #option="option">
+								<span class="responsible-option">{{ option.label }}</span>
+							</template>
+						</NcSelect>
+						<span v-else>{{ (form.access || []).map((o) => o.label).join(', ') }}</span>
+						<NcNoteCard v-if="showAccessLicenseHint" type="info">
+							<p>{{ t('contractmanager', 'Sichtbarkeit für weitere Personen und Gruppen ist Teil von WerkPlus. Solange sie nicht freigeschaltet ist, sehen nur Ersteller, Zuständige und Administratoren diesen Vertrag.') }}</p>
+							<WerkPlusUnlockLink />
+						</NcNoteCard>
 					</div>
 				</div>
 
@@ -616,6 +646,7 @@ import { mapState } from 'pinia'
 import { useCategoriesStore } from '../store/categories'
 import { useContractsStore } from '../store/contracts'
 import { principalFromContract, principalToPayload, groupLabel } from '../utils/responsible'
+import { accessToOptions, optionsToPayload, searchResultToOption } from '../utils/contractAccess'
 import Folder from 'vue-material-design-icons/Folder.vue'
 import File from 'vue-material-design-icons/File.vue'
 import Close from 'vue-material-design-icons/Close.vue'
@@ -703,6 +734,8 @@ export default {
 			defaultReminderDays: 14,
 			responsibleSearchResults: [],
 			responsibleSearching: false,
+			accessSearchResults: [],
+			accessSearching: false,
 			responsibleInitialLoaded: false,
 			contactsAvailable: false,
 			contactResults: [],
@@ -713,7 +746,19 @@ export default {
 	},
 	computed: {
 		...mapState(useCategoriesStore, ['allCategories']),
-		...mapState(useContractsStore, ['groupResponsibleAvailable']),
+		...mapState(useContractsStore, ['groupResponsibleAvailable', 'contractAccessAvailable']),
+		accessOptions() {
+			return this.contractAccessAvailable ? this.accessSearchResults : []
+		},
+		showAccessField() {
+			if (!this.form.isPrivate || !Array.isArray(this.form.access)) {
+				return false
+			}
+			return this.form.access.length > 0 || (this.contractAccessAvailable && !this.readOnly)
+		},
+		showAccessLicenseHint() {
+			return !this.contractAccessAvailable && Array.isArray(this.form.access) && this.form.access.length > 0
+		},
 		responsibleOptions() {
 			return this.responsibleSearchResults.map((o) => ({
 				...o,
@@ -1079,6 +1124,30 @@ export default {
 				this.responsibleSearching = false
 			}
 		},
+		async onAccessOpen() {
+			await this.fetchAccessCandidates('')
+		},
+		async onAccessSearch(query) {
+			await this.fetchAccessCandidates(query)
+		},
+		async fetchAccessCandidates(query) {
+			if (!this.contractAccessAvailable) {
+				this.accessSearchResults = []
+				return
+			}
+			try {
+				this.accessSearching = true
+				const [users, groups] = await Promise.all([
+					ContractService.searchUsers(query || ''),
+					ContractService.searchGroups(query || '', 'access').catch(() => []),
+				])
+				this.accessSearchResults = [...users, ...groups].map(searchResultToOption)
+			} catch (e) {
+				this.accessSearchResults = []
+			} finally {
+				this.accessSearching = false
+			}
+		},
 		async onContactSearch(query) {
 			try {
 				this.contactSearching = true
@@ -1167,6 +1236,7 @@ export default {
 				reminderDays: '',
 				notes: '',
 				isPrivate: false,
+				access: [],
 				responsiblePrincipal: null,
 				customField1: '',
 				customField2: '',
@@ -1231,6 +1301,7 @@ export default {
 				notes: contract.notes || '',
 				amountType: contract.amountType || 'netto',
 				isPrivate: contract.isPrivate === true,
+				access: accessToOptions(contract.access),
 				vendorContactUid: contract.vendorContactUid || null,
 				responsiblePrincipal: principalFromContract(contract, contract.responsibleGroupName),
 				customField1: contract.customField1 || '',
@@ -1274,6 +1345,7 @@ export default {
 				amountType: this.form.amountType,
 				isPrivate: this.form.isPrivate,
 				...principalToPayload(this.form.responsiblePrincipal),
+				...optionsToPayload(this.form.access),
 				customField1: this.form.customField1.trim() || null,
 				customField2: this.form.customField2.trim() || null,
 				customField3: this.form.customField3.trim() || null,
