@@ -632,6 +632,15 @@ OC.L10N.register(
     "Sichtbarkeit für weitere Personen und Gruppen ist Teil von WerkPlus." : "Visibility for additional people and groups is part of WerkPlus.",
     "Die Person existiert nicht." : "The person does not exist.",
     "Höchstens %d Freigaben je Vertrag." : "At most %d sharing entries per contract.",
-    "Eingeschränkt" : "Restricted"
+    "Eingeschränkt" : "Restricted",
+    "Einnahme" : "Income",
+    "Einnahme statt Kosten" : "Income instead of cost",
+    "Für Verträge, die Geld einbringen, etwa eine Vermietung. Der Betrag wird ohne Minus eingetragen." : "For contracts that bring in money, such as a rental. Enter the amount without a minus sign.",
+    "Einnahmen ca. {amount}" : "Income approx. {amount}",
+    "Kosten monatlich" : "Monthly cost",
+    "Einnahmen monatlich" : "Monthly income",
+    "Saldo monatlich" : "Monthly balance",
+    "Saldo jährlich" : "Yearly balance",
+    "Saldo = Kosten minus Einnahmen." : "Balance = cost minus income."
 },
 "nplurals=2; plural=(n != 1);");

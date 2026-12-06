@@ -6,16 +6,7 @@ namespace OCA\ContractManager\Db;
 
 use OCP\AppFramework\Db\Entity;
 
-/**
- * A person or group who may additionally see one restricted contract.
- *
- * @method int getContractId()
- * @method void setContractId(int $contractId)
- * @method string getParticipant()
- * @method void setParticipant(string $participant)
- * @method int getType()
- * @method void setType(int $type)
- */
+/** A person or group who may additionally see one restricted contract. */
 class AccessEntry extends Entity {
 
 	public const TYPE_USER = 0;

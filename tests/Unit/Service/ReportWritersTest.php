@@ -88,11 +88,66 @@ class ReportWritersTest extends TestCase {
 		$this->assertSame(array_map('strval', range(1, 60)), $seen);
 	}
 
+	/** @return array<string, mixed> */
+	private static function costsWithIncome(): array {
+		$sum = ['label' => null, 'currency' => 'EUR', 'amountType' => 'netto', 'count' => 2, 'costs' => 100.0, 'income' => 130.0, 'monthly' => -30.0, 'yearly' => -360.0];
+		return [
+			'today' => new DateTime('2026-11-18'),
+			'hasIncome' => true,
+			'byCategory' => [$sum + ['label' => 'Miete']],
+			'byVendor' => [],
+			'totals' => [$sum],
+			'irregular' => [['name' => 'Verkauf', 'vendor' => 'K', 'category' => null, 'costInterval' => 'one_time', 'cost' => -500.0, 'currency' => 'EUR', 'amountType' => 'netto']],
+		];
+	}
+
+	public function testPdfShowsIncomeAndBalanceColumnsWhenThereIsIncome(): void {
+		$text = (new Parser())->parseContent((new ReportPdfWriter($this->formatter()))->costs(self::costsWithIncome()))->getText();
+
+		$this->assertStringContainsString('Einnahmen', $text);
+		$this->assertStringContainsString('Saldo', $text);
+		$this->assertStringContainsString('130,00', $text);
+		$this->assertStringContainsString('-30,00 EUR', $text);
+		$this->assertMatchesRegularExpression('/500,00 EUR Netto\s+\(Einnahme\)/u', $text);
+	}
+
+	public function testPdfWithoutIncomeHasNoIncomeColumns(): void {
+		$report = self::costsWithIncome();
+		$report['hasIncome'] = false;
+		$report['irregular'] = [];
+		foreach (['byCategory', 'totals'] as $key) {
+			$report[$key][0] = array_merge($report[$key][0], ['income' => 0.0, 'monthly' => 100.0, 'yearly' => 1200.0]);
+		}
+
+		$text = (new Parser())->parseContent((new ReportPdfWriter($this->formatter()))->costs($report))->getText();
+
+		$this->assertStringNotContainsString('Saldo', $text);
+		$this->assertStringNotContainsString('Einnahme', $text);
+	}
+
+	public function testCsvAddsIncomeColumnsWhenThereIsIncome(): void {
+		$csv = (new ReportCsvWriter($this->formatter()))->costs(self::costsWithIncome());
+		$lines = explode("\r\n", $csv);
+
+		$this->assertStringContainsString('"Kosten monatlich";"Einnahmen monatlich";"Saldo monatlich";"Saldo jährlich"', $lines[0]);
+		$this->assertStringContainsString(';100,00;130,00;-30,00;-360,00;', $csv);
+	}
+
+	public function testCsvWithoutIncomeKeepsItsColumns(): void {
+		$report = self::costsWithIncome();
+		$report['hasIncome'] = false;
+
+		$header = explode("\r\n", (new ReportCsvWriter($this->formatter()))->costs($report))[0];
+
+		$this->assertStringNotContainsString('Saldo', $header);
+		$this->assertStringContainsString('Monatlich;Jährlich', $header);
+	}
+
 	public function testPdfWritesAllReportsWithoutData(): void {
 		$writer = new ReportPdfWriter($this->formatter());
 		$today = new DateTime('2026-11-18');
 
-		$costs = $writer->costs(['today' => $today, 'byCategory' => [], 'byVendor' => [], 'totals' => [], 'irregular' => []]);
+		$costs = $writer->costs(['today' => $today, 'hasIncome' => false, 'byCategory' => [], 'byVendor' => [], 'totals' => [], 'irregular' => []]);
 		$deadlines = $writer->deadlines(['today' => $today, 'until' => new DateTime('2027-02-18'), 'months' => 3, 'rows' => []]);
 
 		$this->assertStringContainsString('Keine Einträge.', (new Parser())->parseContent($costs)->getText());

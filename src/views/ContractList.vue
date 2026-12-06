@@ -277,7 +277,8 @@ import ContractListItem from '../components/ContractListItem.vue'
 import { getDeadlineInfo, getEffectiveEndDate } from '../utils/periodUtils.js'
 import { DEFAULT_REMINDER_DAYS_1, getDisplayStatus, isEndingSoon, isPlanned } from '../utils/contractStatus'
 import { contractForDuplicate } from '../utils/contractDuplicate'
-import { hasMonthlyEquivalent, monthlyCost } from '../utils/costInterval'
+import { hasMonthlyEquivalent } from '../utils/costInterval'
+import { monthlyTotals } from '../utils/income'
 import { normalizeCostInput } from '../utils/costFormat'
 import { toLocalDate } from '../utils/dateUtils.js'
 import { DEADLINE_WITHIN_OPTIONS, GROUP_FILTER_PREFIX, hasMonthlyCostAtLeast, isDeadlineWithin, matchesResponsibleFilter } from '../utils/listFilters'
@@ -530,13 +531,11 @@ export default {
 		kpiLeadCurrency() {
 			return userDefaults.defaultCurrency
 		},
+		kpiMonthlyTotals() {
+			return monthlyTotals(this.kpiCostContracts.filter(c => (c.currency || 'EUR') === this.kpiLeadCurrency))
+		},
 		kpiMonthlyTotal() {
-			let sum = 0
-			this.kpiCostContracts.forEach(c => {
-				if ((c.currency || 'EUR') !== this.kpiLeadCurrency) return
-				sum += monthlyCost(parseFloat(c.cost), c.costInterval)
-			})
-			return sum
+			return this.kpiMonthlyTotals.costs
 		},
 		kpiForeignCurrencyCount() {
 			return this.kpiCostContracts.filter(c => (c.currency || 'EUR') !== this.kpiLeadCurrency).length
@@ -555,6 +554,10 @@ export default {
 		},
 		kpiMonthlySub() {
 			const parts = [t('contractmanager', 'Grobe Orientierung · laufende Verträge auf den Monat')]
+			if (this.kpiMonthlyTotals.incomeCount > 0) {
+				const income = new Intl.NumberFormat(getCanonicalLocale(), { style: 'currency', currency: this.kpiLeadCurrency }).format(this.kpiMonthlyTotals.income)
+				parts.push(t('contractmanager', 'Einnahmen ca. {amount}', { amount: income }))
+			}
 			if (this.kpiAmountTypeMixed) {
 				parts.push(t('contractmanager', 'netto und brutto gemischt'))
 			}

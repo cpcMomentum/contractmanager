@@ -43,10 +43,15 @@ class ReportCsvWriter {
 	/** @param array<string, mixed> $report */
 	public function costs(array $report): string {
 		$l = $this->f->l10n();
+		$withIncome = (bool)($report['hasIncome'] ?? false);
+		$sumColumns = $withIncome
+			? [$l->t('Kosten monatlich'), $l->t('Einnahmen monatlich'), $l->t('Saldo monatlich'), $l->t('Saldo jährlich')]
+			: [$l->t('Monatlich'), $l->t('Jährlich')];
 		$rows = [[
 			$l->t('Bereich'), $l->t('Bezeichnung'), $l->t('Anzahl Verträge'), $l->t('Währung'),
-			$l->t('Netto/Brutto'), $l->t('Monatlich'), $l->t('Jährlich'), $l->t('Betrag'), $l->t('Zahlungsweise'),
+			$l->t('Netto/Brutto'), ...$sumColumns, $l->t('Betrag'), $l->t('Zahlungsweise'),
 		]];
+		$blankSums = array_fill(0, count($sumColumns), '');
 		$sections = [
 			[$l->t('Kategorie'), $report['byCategory'], fn (?string $label): string => $this->f->category($label)],
 			[$l->t('Vertragspartner'), $report['byVendor'], fn (?string $label): string => $label ?? $l->t('Ohne Vertragspartner')],
@@ -60,8 +65,10 @@ class ReportCsvWriter {
 					(string)$sum['count'],
 					$sum['currency'],
 					$this->f->amountType($sum['amountType']),
-					$this->f->number($sum['monthly'], false),
-					$this->f->number($sum['yearly'], false),
+					...array_map(
+						fn (float $amount): string => $this->f->number($amount, false),
+						$withIncome ? [$sum['costs'], $sum['income'], $sum['monthly'], $sum['yearly']] : [$sum['monthly'], $sum['yearly']],
+					),
 					'',
 					'',
 				];
@@ -74,8 +81,7 @@ class ReportCsvWriter {
 				'1',
 				$row['currency'],
 				$this->f->amountType($row['amountType']),
-				'',
-				'',
+				...$blankSums,
 				$this->f->number($row['cost'], false),
 				$this->f->interval($row['costInterval']),
 			];

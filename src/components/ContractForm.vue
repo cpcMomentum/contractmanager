@@ -46,7 +46,7 @@
 							<b>{{ calculatedCancellationDeadline }}</b>
 						</div>
 						<div v-if="form.cost" class="fact">
-							<span>{{ t('contractmanager', 'Kosten') }}</span>
+							<span>{{ summaryCostKind }}</span>
 							<b>{{ summaryCostLabel }}</b>
 						</div>
 					</div>
@@ -338,6 +338,15 @@
 					<NcNoteCard v-if="costError" type="error">
 						{{ costError }}
 					</NcNoteCard>
+
+					<div class="cm-field cm-field--switch">
+						<NcCheckboxRadioSwitch v-model="form.isIncome" type="switch" :disabled="readOnly">
+							{{ t('contractmanager', 'Einnahme statt Kosten') }}
+						</NcCheckboxRadioSwitch>
+						<p v-if="!readOnly" class="cm-hint">
+							{{ t('contractmanager', 'Für Verträge, die Geld einbringen, etwa eine Vermietung. Der Betrag wird ohne Minus eingetragen.') }}
+						</p>
+					</div>
 
 					<div class="cm-field-row">
 						<label class="cm-field">
@@ -655,7 +664,8 @@ import { isUrl, isInternalUrl, getDisplayName } from '../utils/documentUtils.js'
 import { linkifyText } from '../utils/linkify.js'
 import { reminderEnabledForEndDate } from '../utils/reminderForm'
 import { isEndDateApplicable, endDateForSave, effectiveEndForForm } from '../utils/contractFormRules'
-import { normalizeCostInput, costForApi, costValidationError } from '../utils/costFormat'
+import { costValidationError } from '../utils/costFormat'
+import { signedCostForApi, splitSignedCost } from '../utils/income'
 import ContractService from '../services/ContractService'
 import ExtractionService from '../services/ExtractionService'
 import SettingsService from '../services/SettingsService'
@@ -909,10 +919,15 @@ export default {
 			const opt = this.contractTypeOptions.find(o => o.value === this.form.contractType)
 			return opt ? opt.label : '—'
 		},
+		summaryCostKind() {
+			return this.form.isIncome || splitSignedCost(this.form.cost).income
+				? t('contractmanager', 'Einnahme')
+				: t('contractmanager', 'Kosten')
+		},
 		summaryCostLabel() {
 			const amount = parseFloat(this.form.cost)
 			if (!Number.isFinite(amount)) return '—'
-			return new Intl.NumberFormat(getCanonicalLocale(), { style: 'currency', currency: this.form.currency || 'EUR' }).format(amount)
+			return new Intl.NumberFormat(getCanonicalLocale(), { style: 'currency', currency: this.form.currency || 'EUR' }).format(Math.abs(amount))
 		},
 		categoryOptions() {
 			return [
@@ -1064,7 +1079,9 @@ export default {
 		// Erst beim Verlassen des Felds formatieren, nicht beim Tippen — sonst
 		// springt der Cursor waehrend der Eingabe (#305).
 		normalizeCostField() {
-			this.form.cost = normalizeCostInput(this.form.cost)
+			const { amount, income } = splitSignedCost(this.form.cost)
+			this.form.cost = amount
+			if (income) this.form.isIncome = true
 		},
 		onEscape(event) {
 			// Esc in einem offenen Dropdown (NcSelect) soll nur das Dropdown
@@ -1207,6 +1224,7 @@ export default {
 				renewalPeriodValue: '1',
 				renewalPeriodUnit: 'months',
 				cost: '',
+				isIncome: false,
 				currency: userDefaults.defaultCurrency,
 				costInterval: 'monthly',
 				amountType: userDefaults.defaultAmountType,
@@ -1250,6 +1268,7 @@ export default {
 		contractToForm(contract) {
 			const cancellation = this.parsePeriodForForm(contract.cancellationPeriod, '1')
 			const renewal = this.parsePeriodForForm(contract.renewalPeriod, '1')
+			const cost = splitSignedCost(contract.cost)
 			const startDate = parseLocalDate(contract.startDate)
 			const endDate = parseLocalDate(contract.endDate)
 			return {
@@ -1269,7 +1288,8 @@ export default {
 				renewalPeriodUnit: renewal.unit,
 				// Normalisieren statt uebernehmen: auf SQLite liefert die
 				// DECIMAL(10,2)-Spalte bereits "10.5" statt "10.50" (#305).
-				cost: normalizeCostInput(contract.cost),
+				cost: cost.amount,
+				isIncome: cost.income,
 				currency: contract.currency || 'EUR',
 				costInterval: contract.costInterval || 'monthly',
 				contractFolder: contract.contractFolder || '',
@@ -1312,7 +1332,7 @@ export default {
 					: null,
 				// Zwei Nachkommastellen, auch wenn das Feld nie verlassen wurde
 				// (Speichern direkt aus dem fokussierten Feld heraus) — #305.
-				cost: costForApi(this.form.cost),
+				cost: signedCostForApi(this.form.cost, this.form.isIncome),
 				currency: this.form.currency,
 				costInterval: this.form.costInterval || null,
 				contractFolder: this.form.contractFolder.trim() || null,
@@ -1460,7 +1480,11 @@ export default {
 			if (data.vendor) this.form.vendor = data.vendor
 			if (data.contractType) this.form.contractType = data.contractType
 			if (data.currency) this.form.currency = data.currency
-			if (data.cost) this.form.cost = normalizeCostInput(data.cost)
+			if (data.cost) {
+				const { amount, income } = splitSignedCost(data.cost)
+				this.form.cost = amount
+				if (income) this.form.isIncome = true
+			}
 			if (data.startDate) {
 				const start = parseLocalDate(data.startDate)
 				if (start && !isNaN(start.getTime())) {

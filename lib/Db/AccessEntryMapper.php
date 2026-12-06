@@ -33,10 +33,7 @@ class AccessEntryMapper extends QBMapper {
 		return array_values($this->findEntities($qb));
 	}
 
-	/**
-	 * @param int[] $contractIds
-	 * @return array<int, list<AccessEntry>>
-	 */
+	/** @return array<int, list<AccessEntry>> */
 	public function findByContracts(array $contractIds): array {
 		$byContract = [];
 		foreach (array_chunk(array_values(array_unique($contractIds)), 1000) as $chunk) {
@@ -53,11 +50,7 @@ class AccessEntryMapper extends QBMapper {
 		return $byContract;
 	}
 
-	/**
-	 * Replace the entries of a contract with exactly the given ones.
-	 *
-	 * @param list<array{type: int, id: string}> $entries
-	 */
+	/** @param list<array{type: int, id: string}> $entries */
 	public function replaceForContract(int $contractId, array $entries): void {
 		$this->atomic(function () use ($contractId, $entries): void {
 			$this->deleteByContract($contractId);

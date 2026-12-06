@@ -49,8 +49,10 @@
 				{{ t('contractmanager', 'Eingeschränkt') }}
 			</span>
 		</div>
-		<div class="contract-list-item__cost">
-			{{ contract.cost ? formatCost(contract.cost, contract.currency) : '—' }}
+		<div class="contract-list-item__cost"
+			:class="{ 'contract-list-item__cost--income': amount.income }"
+			:title="amount.income ? t('contractmanager', 'Einnahme') : undefined">
+			{{ amount.text || '—' }}
 		</div>
 		<div class="contract-list-item__deadline">
 			<span v-if="deadlineLabel" class="contract-list-item__deadline-label">{{ deadlineLabel }}</span>
@@ -166,6 +168,7 @@ import { formatPeriod, getDeadlineInfo } from '../utils/periodUtils.js'
 import { getDisplayStatus, isExpiredFixed } from '../utils/contractStatus'
 import { isUrl } from '../utils/documentUtils.js'
 import { CONTRACT_DND_TYPE } from '../utils/categoryDrop'
+import { formatContractAmount } from '../utils/income'
 import { showSuccess, showError } from '@nextcloud/dialogs'
 
 export default {
@@ -214,6 +217,9 @@ export default {
 		}
 	},
 	computed: {
+		amount() {
+			return formatContractAmount(this.contract.cost, this.contract.currency, getCanonicalLocale())
+		},
 		...mapState(useContractsStore, ['isAdmin', 'canEdit']),
 		// Same key as the status filter, so chip and filter never disagree.
 		statusChip() {
@@ -314,14 +320,6 @@ export default {
 			} finally {
 				this.showDeleteDialog = false
 			}
-		},
-		formatCost(cost, currency) {
-			if (!cost) return ''
-			const amount = parseFloat(cost)
-			return new Intl.NumberFormat(getCanonicalLocale(), {
-				style: 'currency',
-				currency: currency || 'EUR',
-			}).format(amount)
 		},
 		openFolder() {
 			if (!this.contract.contractFolder) return
@@ -501,6 +499,10 @@ $st-dark: (
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
+
+		&--income {
+			color: var(--color-success-text);
+		}
 	}
 
 	&__deadline {

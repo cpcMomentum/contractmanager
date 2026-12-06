@@ -34,11 +34,7 @@ class ContractAccessService {
 		return $this->entitlement->hasFeature(self::FLAG);
 	}
 
-	/**
-	 * Groups of the caller for the visibility queries; null while entries do not count.
-	 *
-	 * @return string[]|null
-	 */
+	/** @return string[]|null null while the entries do not count, so the queries skip them */
 	public function accessGroupIds(string $userId): ?array {
 		if (!$this->active()) {
 			return null;
@@ -70,11 +66,7 @@ class ContractAccessService {
 		return $this->entryCache[$contractId] ??= $this->mapper->findByContract($contractId);
 	}
 
-	/**
-	 * Loads the entries of many contracts in one query, so lists do not ask once per contract.
-	 *
-	 * @param Contract[] $contracts
-	 */
+	/** @param Contract[] $contracts loaded in one query, so lists do not ask once per contract */
 	public function preload(array $contracts): void {
 		$ids = [];
 		foreach ($contracts as $contract) {
@@ -92,11 +84,7 @@ class ContractAccessService {
 		}
 	}
 
-	/**
-	 * Entries as the frontend shows them, with display names.
-	 *
-	 * @return list<array{type: string, id: string, displayName: string}>
-	 */
+	/** @return list<array{type: string, id: string, displayName: string}> */
 	public function describe(int $contractId): array {
 		$out = [];
 		foreach ($this->entries($contractId) as $entry) {
