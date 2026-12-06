@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Ende von WerkPlus melden**: Endet WerkPlus (Ablauf, Kündigung oder Sperre), bekommen die Administratoren einmal eine Nextcloud-Benachrichtigung, welche Funktionen von VertragsWerk jetzt aus sind, mit Link zum Verlängern. Auch ohne Verbindung zum Lizenzserver; nicht beim Ende eines Testzeitraums oder einer freien Lizenz, auch wenn diese erst nach Ablauf gesehen wird (#573)
+- **Einnahmen erfassen**: Ein Vertrag kann statt Kosten eine Einnahme sein, etwa eine Vermietung. Im Formular gibt es dafür den Schalter „Einnahme statt Kosten“. Die Liste zeigt Einnahmen grün mit Plus, die Kachel „Monatliche Kosten“ zählt nur Kosten und nennt die Einnahmen darunter. Die Kostenübersicht weist Kosten, Einnahmen und Saldo getrennt aus. Wer bisher negative Beträge eingetragen hat, sieht diese Verträge jetzt als Einnahmen; dadurch sinkt die Kachel „Monatliche Kosten“, weil Einnahmen nicht mehr gegengerechnet werden. In CSV-Exporten bleiben Einnahmen negative Beträge (#411)
 
 ## [1.16.0] - 2026-12-05
 

@@ -117,6 +117,41 @@ class ReportServiceTest extends TestCase {
 		$this->assertCount(4, $report['byVendor']);
 	}
 
+	public function testCostOverviewShowsCostsIncomeAndBalanceSeparately(): void {
+		$base = ['startDate' => '2026-01-01', 'endDate' => '2027-12-31', 'categoryId' => 2, 'vendor' => 'X', 'amountType' => 'netto', 'currency' => 'EUR'];
+		$this->visible = [
+			self::contract($base + ['cost' => '100', 'costInterval' => 'monthly'], 1),
+			self::contract($base + ['cost' => '-1200', 'costInterval' => 'yearly'], 2),
+			self::contract($base + ['cost' => '-30', 'costInterval' => 'monthly'], 3),
+		];
+
+		$report = $this->service->costOverview('alice', false);
+
+		$total = $report['totals'][0];
+		$this->assertTrue($report['hasIncome']);
+		$this->assertSame(3, $total['count']);
+		$this->assertEqualsWithDelta(100.0, $total['costs'], 0.0001);
+		$this->assertEqualsWithDelta(130.0, $total['income'], 0.0001);
+		$this->assertEqualsWithDelta(-30.0, $total['monthly'], 0.0001);
+		$this->assertEqualsWithDelta(-360.0, $total['yearly'], 0.0001);
+	}
+
+	public function testCostOverviewWithoutIncomeKeepsItsShape(): void {
+		$this->visible = [self::contract(['cost' => '10', 'costInterval' => 'monthly', 'startDate' => '2026-01-01', 'endDate' => '2027-12-31'], 1)];
+
+		$report = $this->service->costOverview('alice', false);
+
+		$this->assertFalse($report['hasIncome']);
+		$this->assertEqualsWithDelta(10.0, $report['totals'][0]['costs'], 0.0001);
+		$this->assertSame(0.0, $report['totals'][0]['income']);
+	}
+
+	public function testAOneTimeIncomeMarksTheReportAsHavingIncome(): void {
+		$this->visible = [self::contract(['cost' => '-500', 'costInterval' => 'one_time', 'startDate' => '2026-01-01', 'endDate' => '2027-12-31'], 1)];
+
+		$this->assertTrue($this->service->costOverview('alice', false)['hasIncome']);
+	}
+
 	public function testCostOverviewListsIrregularPaymentsSeparatelyAndSkipsWhatDoesNotRun(): void {
 		$this->visible = [
 			self::contract(['name' => 'Einmal', 'cost' => '500', 'costInterval' => 'one_time', 'startDate' => '2026-01-01', 'endDate' => '2027-01-01'], 1),

@@ -623,6 +623,15 @@ OC.L10N.register(
     "Die Gruppe existiert nicht." : "Die Gruppe existiert nicht.",
     "WerkPlus ist für diese Nextcloud nicht mehr aktiv. %s sind jetzt aus, deine gespeicherten Daten bleiben erhalten." : "WerkPlus ist für diese Nextcloud nicht mehr aktiv. %s sind jetzt aus, Ihre gespeicherten Daten bleiben erhalten.",
     "WerkPlus verlängern" : "WerkPlus verlängern",
-    "Gruppen als Verantwortliche" : "Gruppen als Verantwortliche"
+    "Gruppen als Verantwortliche" : "Gruppen als Verantwortliche",
+    "Einnahme" : "Einnahme",
+    "Einnahme statt Kosten" : "Einnahme statt Kosten",
+    "Für Verträge, die Geld einbringen, etwa eine Vermietung. Der Betrag wird ohne Minus eingetragen." : "Für Verträge, die Geld einbringen, etwa eine Vermietung. Der Betrag wird ohne Minus eingetragen.",
+    "Einnahmen ca. {amount}" : "Einnahmen ca. {amount}",
+    "Kosten monatlich" : "Kosten monatlich",
+    "Einnahmen monatlich" : "Einnahmen monatlich",
+    "Saldo monatlich" : "Saldo monatlich",
+    "Saldo jährlich" : "Saldo jährlich",
+    "Saldo = Kosten minus Einnahmen." : "Saldo = Kosten minus Einnahmen."
 },
 "nplurals=2; plural=(n != 1);");

@@ -65,6 +65,10 @@ class ReportPdfWriter {
 		$l = $this->f->l10n();
 		$this->start(ReportService::TYPE_COSTS, $this->f->asOf($report['today']));
 		$this->note($l->t('Laufende Verträge, umgerechnet auf Monat und Jahr. Netto, Brutto und Währungen werden getrennt summiert.'));
+		$withIncome = (bool)($report['hasIncome'] ?? false);
+		if ($withIncome) {
+			$this->note($l->t('Saldo = Kosten minus Einnahmen.'));
+		}
 
 		$sums = [
 			[$l->t('Nach Kategorie'), $l->t('Kategorie'), $report['byCategory'], fn (?string $label): string => $this->f->category($label)],
@@ -73,7 +77,15 @@ class ReportPdfWriter {
 		];
 		foreach ($sums as [$heading, $first, $list, $label]) {
 			$this->heading($heading);
-			$this->columns = [
+			$this->columns = $withIncome ? [
+				[$first, 77, 'L'],
+				[$l->t('Netto/Brutto'), 25, 'L'],
+				[$l->t('Anzahl Verträge'), 25, 'R'],
+				[$l->t('Kosten monatlich'), 37, 'R'],
+				[$l->t('Einnahmen monatlich'), 37, 'R'],
+				[$l->t('Saldo monatlich'), 38, 'R'],
+				[$l->t('Saldo jährlich'), 38, 'R'],
+			] : [
 				[$first, 97, 'L'],
 				[$l->t('Netto/Brutto'), 30, 'L'],
 				[$l->t('Anzahl Verträge'), 30, 'R'],
@@ -85,12 +97,14 @@ class ReportPdfWriter {
 				$this->empty();
 			}
 			foreach ($list as $sum) {
+				$amounts = $withIncome
+					? [$sum['costs'], $sum['income'], $sum['monthly'], $sum['yearly']]
+					: [$sum['monthly'], $sum['yearly']];
 				$this->row([
 					$label($sum['label']),
 					$this->f->amountType($sum['amountType']),
 					(string)$sum['count'],
-					$this->f->money($sum['monthly'], $sum['currency']),
-					$this->f->money($sum['yearly'], $sum['currency']),
+					...array_map(fn (float $amount): string => $this->f->money($amount, $sum['currency']), $amounts),
 				]);
 			}
 		}
@@ -157,7 +171,10 @@ class ReportPdfWriter {
 		if ($cost === null) {
 			return '';
 		}
-		$text = $this->f->money($cost, $currency) . ' ' . $this->f->amountType($amountType);
+		$text = $this->f->money(abs($cost), $currency) . ' ' . $this->f->amountType($amountType);
+		if ($cost < 0) {
+			$text .= ' (' . $this->f->l10n()->t('Einnahme') . ')';
+		}
 		$interval = $interval === null ? '' : $this->f->interval($interval);
 		return $interval === '' ? $text : $text . "\n" . $interval;
 	}

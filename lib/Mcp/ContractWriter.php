@@ -23,7 +23,7 @@ class ContractWriter {
 
 	private const PERIOD = '/^(\d+)\s+(day|days|week|weeks|month|months|year|years)$/i';
 	/** Wie die Spalte DECIMAL(10,2) und die Obergrenze im Formular. */
-	private const COST = '/^\d{1,8}(\.\d{1,2})?$/';
+	private const COST = '/^(?!-0+(\.0{1,2})?$)-?\d{1,8}(\.\d{1,2})?$/';
 
 	/** Argument => Feld im ContractService; ein leerer String leert ein optionales Feld. */
 	private const FIELDS = [
@@ -75,7 +75,7 @@ class ContractWriter {
 			'cancellation_deadline_type' => ['type' => 'string', 'enum' => [Contract::DEADLINE_TYPE_NORMAL, Contract::DEADLINE_TYPE_MONTH_END], 'description' => '"month_end" moves the cancellation deadline to the end of its month.'],
 			'renewal_period' => $text(30, 'How long an auto_renewal contract renews for, e.g. "12 months"; "" for none.'),
 			'category_id' => ['type' => 'integer', 'minimum' => 0, 'description' => 'Category id from list_categories; 0 for none.'],
-			'cost' => $text(20, 'Amount per cost_interval as a decimal number with a dot, e.g. "39.99"; "" for none.'),
+			'cost' => $text(20, 'Amount per cost_interval as a decimal number with a dot, e.g. "39.99"; a negative amount is income the contract brings in, e.g. "-850.00" for rent received; "" for none.'),
 			'currency' => ['type' => 'string', 'minLength' => 3, 'maxLength' => 3, 'description' => 'ISO currency code, default EUR.'],
 			'cost_interval' => ['type' => 'string', 'enum' => ['', Contract::INTERVAL_WEEKLY, Contract::INTERVAL_MONTHLY, Contract::INTERVAL_QUARTERLY, Contract::INTERVAL_SEMI_ANNUAL, Contract::INTERVAL_YEARLY, Contract::INTERVAL_ONE_TIME], 'description' => 'How often cost is paid; "" for none.'],
 			'amount_type' => ['type' => 'string', 'enum' => [Contract::AMOUNT_TYPE_NETTO, Contract::AMOUNT_TYPE_BRUTTO], 'description' => 'Whether cost is net or gross.'],
@@ -181,7 +181,7 @@ class ContractWriter {
 			}
 		}
 		if ($passed('cost') && preg_match(self::COST, (string)$fields['cost']) !== 1) {
-			$errors[] = 'cost must be a decimal number with a dot and at most two decimals, up to 99999999.99, e.g. "39.99".';
+			$errors[] = 'cost must be a decimal number with a dot and at most two decimals, up to 99999999.99, e.g. "39.99" or "-850.00" for income.';
 		}
 		if ($passed('currency') && preg_match('/^[A-Z]{3}$/', (string)$fields['currency']) !== 1) {
 			$errors[] = 'currency must be a three-letter code such as EUR.';
