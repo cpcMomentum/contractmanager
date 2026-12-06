@@ -155,3 +155,54 @@ describe('ContractForm: Gruppen als Verantwortliche', () => {
 		expect(hint.call({ groupResponsibleAvailable: false, form: { responsiblePrincipal: null } })).toBe(false)
 	})
 })
+
+describe('ContractForm: Einnahmen (#411)', () => {
+	type Ctx = Record<string, unknown>
+	const methods = ContractForm.methods as unknown as Record<string, (this: Ctx, ...args: unknown[]) => unknown>
+
+	const ctx = () => ({ formatDateForApi: (d: string) => d, formatPeriod: methods.formatPeriod, parsePeriodForForm: methods.parsePeriodForForm })
+
+	const payloadFor = (cost: string, isIncome: boolean) => {
+		const form = { ...(methods.getInitialForm.call({}) as Ctx), name: 'X', vendor: 'Y', cost, isIncome }
+		return methods.formToPayload.call({ ...ctx(), form }) as Ctx
+	}
+
+	it('speichert eine Einnahme als negativen Betrag', () => {
+		expect(payloadFor('50,5', true).cost).toBe('-50.50')
+		expect(payloadFor('50,5', false).cost).toBe('50.50')
+	})
+
+	it('zeigt einen negativen Bestandsbetrag als Einnahme ohne Minus', () => {
+		const form = methods.contractToForm.call(ctx(), { id: 1, name: 'Miete', vendor: 'M', cost: '-800.00', costInterval: 'monthly' }) as Ctx
+		expect(form.cost).toBe('800.00')
+		expect(form.isIncome).toBe(true)
+	})
+
+	it('stellt beim Verlassen des Felds ein getipptes Minus auf Einnahme um', () => {
+		const self = { form: { cost: '-20', isIncome: false } }
+		methods.normalizeCostField.call(self)
+		expect(self.form).toEqual({ cost: '20.00', isIncome: true })
+	})
+
+	it('übernimmt aus der KI-Analyse das Vorzeichen als Einnahme', () => {
+		const self = { form: { ...(methods.getInitialForm.call({}) as Ctx), isIncome: false } as Ctx }
+		methods.applyExtractedData.call(self, { cost: '-850.00' })
+		expect(self.form.cost).toBe('850.00')
+		expect(self.form.isIncome).toBe(true)
+
+		methods.applyExtractedData.call(self, { cost: '49.9' })
+		expect(self.form.cost).toBe('49.90')
+		expect(self.form.isIncome).toBe(true)
+	})
+
+	it('nennt im Kopf eine getippte Einnahme schon vor dem Verlassen des Felds Einnahme', () => {
+		const label = (ContractForm.computed as unknown as Record<string, (this: Ctx) => unknown>).summaryCostKind
+		expect(label.call({ form: { cost: '-50', isIncome: false } })).toBe('Einnahme')
+		expect(label.call({ form: { cost: '50', isIncome: true } })).toBe('Einnahme')
+		expect(label.call({ form: { cost: '50', isIncome: false } })).toBe('Kosten')
+	})
+
+	it('ein neuer Vertrag ist keine Einnahme', () => {
+		expect((methods.getInitialForm.call({}) as Ctx).isIncome).toBe(false)
+	})
+})

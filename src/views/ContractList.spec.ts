@@ -123,8 +123,27 @@ describe('ContractList: Status-Filter und KPI', () => {
 		const ctx: Record<string, unknown> = { kpiCostContracts: costs }
 		ctx.kpiLeadCurrency = computed.kpiLeadCurrency.call(ctx)
 		expect(ctx.kpiLeadCurrency).toBe('CHF')
+		ctx.kpiMonthlyTotals = computed.kpiMonthlyTotals.call(ctx)
 		expect(computed.kpiMonthlyTotal.call(ctx)).toBe(200)
 		expect(computed.kpiForeignCurrencyCount.call(ctx)).toBe(1)
+	})
+
+	it('zählt Einnahmen nicht als Kosten und nennt sie unter der Kachel (#411)', () => {
+		userDefaults.defaultCurrency = 'EUR'
+		const ctx: Record<string, unknown> = {
+			kpiCostContracts: [
+				{ currency: 'EUR', cost: '100', costInterval: 'monthly', amountType: 'netto' },
+				{ currency: 'EUR', cost: '-800', costInterval: 'monthly', amountType: 'netto' },
+			],
+		}
+		ctx.kpiLeadCurrency = computed.kpiLeadCurrency.call(ctx)
+		ctx.kpiMonthlyTotals = computed.kpiMonthlyTotals.call(ctx)
+		ctx.kpiAmountTypeMixed = false
+		ctx.kpiForeignCurrencyCount = 0
+		expect(computed.kpiMonthlyTotal.call(ctx)).toBe(100)
+		vi.stubGlobal('t', (_app: string, text: string, vars: Record<string, unknown> = {}) => text.replace(/{(\w+)}/g, (_m, k) => String(vars[k])))
+		expect(computed.kpiMonthlySub.call(ctx)).toMatch(/Einnahmen ca\. \D*800[.,]00/)
+		vi.unstubAllGlobals()
 	})
 })
 

@@ -65,6 +65,11 @@ describe('hasMonthlyCostAtLeast', () => {
 	it('accepts amounts exactly at the minimum', () => {
 		expect(hasMonthlyCostAtLeast({ id: 5, cost: '49.99', costInterval: 'monthly' }, 49.99)).toBe(true)
 	})
+
+	it('never counts an income as a cost (#411)', () => {
+		expect(hasMonthlyCostAtLeast({ id: 6, cost: '-500', costInterval: 'monthly' }, 0)).toBe(false)
+		expect(hasMonthlyCostAtLeast({ id: 6, cost: '-500', costInterval: 'monthly' }, -1000)).toBe(false)
+	})
 })
 
 describe('matchesResponsibleFilter', () => {
