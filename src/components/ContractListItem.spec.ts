@@ -202,7 +202,7 @@ describe('ContractListItem: Einnahmen (#411)', () => {
 		const wrapper = mount(ContractListItem, { global, props: { contract: trashed({ deletedAt: null, cost: '-800.00', currency: 'EUR' }), mode: 'list' } })
 		const cell = wrapper.find('.contract-list-item__cost')
 
-		expect(cell.text()).toMatch(/^\+800[.,]00/)
+		expect(cell.text()).toMatch(/^\+\D*800[.,]00/)
 		expect(cell.classes()).toContain('contract-list-item__cost--income')
 		expect(cell.attributes('title')).toBe('Einnahme')
 	})

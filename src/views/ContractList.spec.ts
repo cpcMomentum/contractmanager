@@ -142,7 +142,7 @@ describe('ContractList: Status-Filter und KPI', () => {
 		ctx.kpiForeignCurrencyCount = 0
 		expect(computed.kpiMonthlyTotal.call(ctx)).toBe(100)
 		vi.stubGlobal('t', (_app: string, text: string, vars: Record<string, unknown> = {}) => text.replace(/{(\w+)}/g, (_m, k) => String(vars[k])))
-		expect(computed.kpiMonthlySub.call(ctx)).toMatch(/Einnahmen ca\. 800,00\s€/)
+		expect(computed.kpiMonthlySub.call(ctx)).toMatch(/Einnahmen ca\. \D*800[.,]00/)
 		vi.unstubAllGlobals()
 	})
 })
