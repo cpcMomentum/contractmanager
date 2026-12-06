@@ -1,4 +1,38 @@
 {
+	"1.17.0": [
+		{
+			"title": {
+				"de": "Verträge für weitere Personen und Gruppen freigeben",
+				"en": "Share contracts with more people and groups"
+			},
+			"text": {
+				"de": "Ein eingeschränkter Vertrag lässt sich zusätzlich für ausgewählte Personen und Nextcloud-Gruppen sichtbar machen.",
+				"en": "A restricted contract can also be made visible to selected people and Nextcloud groups."
+			},
+			"icon": "account-group",
+			"where": {
+				"de": "Vertrag › Zugriff & Zuständigkeit",
+				"en": "Contract › Access & responsibility"
+			},
+			"plus": true
+		},
+		{
+			"title": {
+				"de": "Einnahmen erfassen",
+				"en": "Record income"
+			},
+			"text": {
+				"de": "Ein Vertrag kann statt Kosten eine Einnahme sein, etwa eine Vermietung. Die Kostenübersicht weist Kosten, Einnahmen und Saldo getrennt aus.",
+				"en": "A contract can be income instead of a cost, for example a rental. The cost overview shows costs, income and balance separately."
+			},
+			"icon": "chart-bar",
+			"where": {
+				"de": "Vertrag › Kosten",
+				"en": "Contract › Costs"
+			},
+			"plus": false
+		}
+	],
 	"1.16.0": [
 		{
 			"title": {
