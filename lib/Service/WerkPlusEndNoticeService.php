@@ -75,8 +75,8 @@ class WerkPlusEndNoticeService {
         }
 
         $ended = $token === null || $token->stateAt($now) === EntitlementToken::STATE_EXPIRED;
-        // Eine freie Lizenz ist kein WerkPlus, ihr Ende darf nichts melden.
-        if (!$ended && $token->tier !== 'werkplus') {
+        // Eine freie Lizenz ist kein WerkPlus, auch abgelaufen nie ein Ende.
+        if ($token !== null && $token->tier !== 'werkplus') {
             $this->clear();
             return;
         }
