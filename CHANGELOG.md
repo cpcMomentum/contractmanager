@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Der Schalter „Privater Vertrag (nur für mich sichtbar)“ heißt jetzt „Eingeschränkter Vertrag“ und nennt darunter, wer den Vertrag sieht. Die Bezeichnung war schon vorher ungenau, weil auch Zuständige und Administratoren private Verträge sehen (#304)
 
+### Fixed
+- Die Personensuche im Feld „Zuständig“ findet Personen jetzt auch über ihre Kennung, nicht nur über den Anzeigenamen. Gruppen, die nicht zum Suchtext passen, werden nicht mehr vorgeschlagen (#304)
+
 ## [1.16.0] - 2026-12-05
 
 ### Added

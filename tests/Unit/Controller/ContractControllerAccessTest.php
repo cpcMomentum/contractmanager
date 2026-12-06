@@ -154,6 +154,20 @@ class ContractControllerAccessTest extends TestCase {
 		$this->assertSame([], $this->controller()->searchGroups('fin', 'access')->getData());
 	}
 
+	public function testGroupSearchDropsGroupsTheBackendReturnsForAnyQuery(): void {
+		$groups = [];
+		foreach ([['finance', 'Finanzen'], ['guest_app', 'Guests'], ['ops', 'Team Finanzbuchhaltung']] as [$gid, $name]) {
+			$group = $this->createMock(IGroup::class);
+			$group->method('getGID')->willReturn($gid);
+			$group->method('getDisplayName')->willReturn($name);
+			$groups[] = $group;
+		}
+		$this->groupManager->method('search')->willReturn($groups);
+
+		$this->assertSame(['finance', 'ops'], array_column($this->controller()->searchGroups('FIN', 'access')->getData(), 'gid'));
+		$this->assertCount(3, $this->controller()->searchGroups('', 'access')->getData(), 'an empty query lists the first groups');
+	}
+
 	public function testContractAndEntriesAreWrittenInOneTransaction(): void {
 		$this->access->method('resolve')->willReturn([['type' => 0, 'id' => 'dora']]);
 		$this->service->method('create')->willReturnCallback(function (): Contract {

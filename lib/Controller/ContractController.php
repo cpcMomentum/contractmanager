@@ -84,6 +84,10 @@ class ContractController extends Controller {
 		$results = [];
 		if ($purpose === 'access' ? $this->contractAccess->active() : $this->responsibility->groupsActive()) {
 			foreach ($this->groupManager->search($query, 25) as $group) {
+				// Some backends (the Guests app) return their group for any query.
+				if ($query !== '' && mb_stripos($group->getGID() . ' ' . $group->getDisplayName(), $query) === false) {
+					continue;
+				}
 				$results[] = [
 					'id' => 'group:' . $group->getGID(),
 					'gid' => $group->getGID(),
