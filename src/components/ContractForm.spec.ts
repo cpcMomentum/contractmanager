@@ -116,6 +116,12 @@ describe('ContractForm: Gruppen als Verantwortliche', () => {
 		expect(loaded.responsiblePrincipal).toMatchObject({ type: 'group', gid: 'buchhaltung' })
 	})
 
+	it('zeigt beim Öffnen den Anzeigenamen der Gruppe, gespeichert bleibt die Kennung', () => {
+		const ctx: Ctx = { parsePeriodForForm: () => ({ value: '1', unit: 'months' }) }
+		const loaded = methods.contractToForm.call(ctx, { id: 1, name: 'X', vendor: 'Y', responsibleGroup: 'buchhaltung', responsibleGroupName: 'Buchhaltung & Finanzen' }) as Ctx
+		expect(loaded.responsiblePrincipal).toMatchObject({ gid: 'buchhaltung', label: 'Buchhaltung & Finanzen (Gruppe)' })
+	})
+
 	it('mischt Personen und Gruppen im Picker, Gruppen mit Kennzeichnung', () => {
 		const options = computedFns.responsibleOptions.call({ responsibleSearchResults: [user, group] }) as { label: string }[]
 		expect(options[0].label).toBe('Anna')
@@ -147,5 +153,118 @@ describe('ContractForm: Gruppen als Verantwortliche', () => {
 		expect(hint.call({ groupResponsibleAvailable: true, form: { responsiblePrincipal: group } })).toBe(false)
 		expect(hint.call({ groupResponsibleAvailable: false, form: { responsiblePrincipal: user } })).toBe(false)
 		expect(hint.call({ groupResponsibleAvailable: false, form: { responsiblePrincipal: null } })).toBe(false)
+	})
+})
+
+describe('ContractForm: Freigaben für weitere Personen und Gruppen', () => {
+	type Ctx = Record<string, unknown>
+	const methods = ContractForm.methods as unknown as Record<string, (this: Ctx, ...args: unknown[]) => unknown>
+	const computedFns = ContractForm.computed as unknown as Record<string, (this: Ctx) => unknown>
+	const stored = [{ id: 'user:dora', type: 'user', uid: 'dora', displayName: 'Dora', label: 'Dora' }]
+
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
+
+	it('zeigt das Feld bei eingeschränkten Verträgen mit WerkPlus', () => {
+		const show = computedFns.showAccessField
+		expect(show.call({ contractAccessAvailable: true, readOnly: false, form: { isPrivate: true, access: [] } })).toBe(true)
+		expect(show.call({ contractAccessAvailable: true, readOnly: false, form: { isPrivate: false, access: stored } })).toBe(false)
+	})
+
+	it('blendet das leere Feld ohne WerkPlus aus, zeigt gespeicherte Freigaben aber weiter', () => {
+		const show = computedFns.showAccessField
+		expect(show.call({ contractAccessAvailable: false, readOnly: false, form: { isPrivate: true, access: [] } })).toBe(false)
+		expect(show.call({ contractAccessAvailable: false, readOnly: false, form: { isPrivate: true, access: stored } })).toBe(true)
+	})
+
+	it('zeigt keine Auswahl, solange die Freigaben nicht geladen sind', () => {
+		expect(computedFns.showAccessField.call({ contractAccessAvailable: true, readOnly: false, form: { isPrivate: true, access: null } })).toBe(false)
+	})
+
+	it('nennt WerkPlus nur bei gespeicherten Freigaben ohne Freischaltung', () => {
+		const hint = computedFns.showAccessLicenseHint
+		expect(hint.call({ contractAccessAvailable: false, form: { access: stored } })).toBe(true)
+		expect(hint.call({ contractAccessAvailable: false, form: { access: [] } })).toBe(false)
+		expect(hint.call({ contractAccessAvailable: true, form: { access: stored } })).toBe(false)
+	})
+
+	it('bietet ohne WerkPlus nichts zum Hinzufügen an und fragt den Server nicht', async () => {
+		const users = vi.spyOn(ContractService, 'searchUsers').mockResolvedValue([])
+		const ctx: Ctx = { contractAccessAvailable: false, accessSearchResults: [{ id: 'x' }], accessSearching: false }
+		await methods.fetchAccessCandidates.call(ctx, 'a')
+		expect(users).not.toHaveBeenCalled()
+		expect(ctx.accessSearchResults).toEqual([])
+		expect(computedFns.accessOptions.call({ contractAccessAvailable: false, accessSearchResults: stored })).toEqual([])
+	})
+
+	it('sucht mit WerkPlus Personen und Gruppen für die Freigabe', async () => {
+		vi.spyOn(ContractService, 'searchUsers').mockResolvedValue([{ id: 'user:dora', uid: 'dora', displayName: 'Dora', type: 'user' }])
+		const groups = vi.spyOn(ContractService, 'searchGroups').mockResolvedValue([{ id: 'group:einkauf', gid: 'einkauf', displayName: 'Einkauf', type: 'group' }])
+		const ctx: Ctx = { contractAccessAvailable: true, accessSearchResults: [], accessSearching: false }
+		await methods.fetchAccessCandidates.call(ctx, 'e')
+		expect(groups).toHaveBeenCalledWith('e', 'access')
+		expect((ctx.accessSearchResults as Array<{ id: string }>).map((o) => o.id)).toEqual(['user:dora', 'group:einkauf'])
+	})
+
+	it('schickt die Freigaben beim Speichern mit, und eine leere Liste nach dem Entfernen', () => {
+		const payload = (access: unknown) => {
+			const form = { ...(methods.getInitialForm.call({}) as Ctx), name: 'X', vendor: 'Y', isPrivate: true, access }
+			return methods.formToPayload.call({ form, formatDateForApi: (d: string) => d, formatPeriod: methods.formatPeriod }) as Ctx
+		}
+		expect(payload(stored).access).toEqual([{ type: 'user', id: 'dora' }])
+		expect(payload([]).access).toEqual([])
+		expect(payload(null)).not.toHaveProperty('access')
+	})
+})
+
+describe('ContractForm: Einnahmen (#411)', () => {
+	type Ctx = Record<string, unknown>
+	const methods = ContractForm.methods as unknown as Record<string, (this: Ctx, ...args: unknown[]) => unknown>
+
+	const ctx = () => ({ formatDateForApi: (d: string) => d, formatPeriod: methods.formatPeriod, parsePeriodForForm: methods.parsePeriodForForm })
+
+	const payloadFor = (cost: string, isIncome: boolean) => {
+		const form = { ...(methods.getInitialForm.call({}) as Ctx), name: 'X', vendor: 'Y', cost, isIncome }
+		return methods.formToPayload.call({ ...ctx(), form }) as Ctx
+	}
+
+	it('speichert eine Einnahme als negativen Betrag', () => {
+		expect(payloadFor('50,5', true).cost).toBe('-50.50')
+		expect(payloadFor('50,5', false).cost).toBe('50.50')
+	})
+
+	it('zeigt einen negativen Bestandsbetrag als Einnahme ohne Minus', () => {
+		const form = methods.contractToForm.call(ctx(), { id: 1, name: 'Miete', vendor: 'M', cost: '-800.00', costInterval: 'monthly' }) as Ctx
+		expect(form.cost).toBe('800.00')
+		expect(form.isIncome).toBe(true)
+	})
+
+	it('stellt beim Verlassen des Felds ein getipptes Minus auf Einnahme um', () => {
+		const self = { form: { cost: '-20', isIncome: false } }
+		methods.normalizeCostField.call(self)
+		expect(self.form).toEqual({ cost: '20.00', isIncome: true })
+	})
+
+	it('übernimmt aus der KI-Analyse das Vorzeichen als Einnahme', () => {
+		const self = { form: { ...(methods.getInitialForm.call({}) as Ctx), isIncome: false } as Ctx }
+		methods.applyExtractedData.call(self, { cost: '-850.00' })
+		expect(self.form.cost).toBe('850.00')
+		expect(self.form.isIncome).toBe(true)
+
+		methods.applyExtractedData.call(self, { cost: '49.9' })
+		expect(self.form.cost).toBe('49.90')
+		expect(self.form.isIncome).toBe(true)
+	})
+
+	it('nennt im Kopf eine getippte Einnahme schon vor dem Verlassen des Felds Einnahme', () => {
+		const label = (ContractForm.computed as unknown as Record<string, (this: Ctx) => unknown>).summaryCostKind
+		expect(label.call({ form: { cost: '-50', isIncome: false } })).toBe('Einnahme')
+		expect(label.call({ form: { cost: '50', isIncome: true } })).toBe('Einnahme')
+		expect(label.call({ form: { cost: '50', isIncome: false } })).toBe('Kosten')
+	})
+
+	it('ein neuer Vertrag ist keine Einnahme', () => {
+		expect((methods.getInitialForm.call({}) as Ctx).isIncome).toBe(false)
 	})
 })

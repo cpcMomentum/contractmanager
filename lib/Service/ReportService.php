@@ -79,11 +79,13 @@ class ReportService {
 		$byVendor = [];
 		$totals = [];
 		$irregular = [];
+		$hasIncome = false;
 		foreach ($this->visibleById($userId, $isAdmin) as $contract) {
 			$cost = ContractFigures::cost($contract);
 			if ($cost === null || !$this->figures->isRunning($contract, $today)) {
 				continue;
 			}
+			$hasIncome = $hasIncome || $cost < 0;
 			$category = $names[$contract->getCategoryId() ?? 0] ?? null;
 			$currency = $contract->getCurrency() ?: 'EUR';
 			$amountType = $contract->getAmountType();
@@ -111,6 +113,7 @@ class ReportService {
 		usort($irregular, fn (array $a, array $b): int => strcasecmp($a['name'], $b['name']));
 		return [
 			'today' => $today,
+			'hasIncome' => $hasIncome,
 			'byCategory' => self::sortedSums($byCategory),
 			'byVendor' => self::sortedSums($byVendor),
 			'totals' => self::sortedSums($totals),
@@ -209,8 +212,9 @@ class ReportService {
 	/** @param array<string, array<string, mixed>> $sums */
 	private static function add(array &$sums, ?string $label, string $currency, string $amountType, float $monthly): void {
 		$key = ($label ?? '') . "\0" . $currency . "\0" . $amountType;
-		$sums[$key] ??= ['label' => $label, 'currency' => $currency, 'amountType' => $amountType, 'count' => 0, 'monthly' => 0.0, 'yearly' => 0.0];
+		$sums[$key] ??= ['label' => $label, 'currency' => $currency, 'amountType' => $amountType, 'count' => 0, 'costs' => 0.0, 'income' => 0.0, 'monthly' => 0.0, 'yearly' => 0.0];
 		$sums[$key]['count']++;
+		$sums[$key][$monthly < 0 ? 'income' : 'costs'] += abs($monthly);
 		$sums[$key]['monthly'] += $monthly;
 		$sums[$key]['yearly'] += $monthly * 12;
 	}

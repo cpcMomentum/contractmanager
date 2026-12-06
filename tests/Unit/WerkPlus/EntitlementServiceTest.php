@@ -14,6 +14,7 @@ use OCA\ContractManager\Notification\NotificationService;
 use OCA\ContractManager\Service\EntitlementService;
 use OCA\ContractManager\Service\TrialNoticeService;
 use OCA\ContractManager\Service\WerkPlusClient;
+use OCA\ContractManager\Service\WerkPlusEndNoticeService;
 use OCA\ContractManager\Service\WerkwolkeStore;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -34,6 +35,8 @@ class EntitlementServiceTest extends TestCase {
     private array $config = [];
     /** @var array<string, bool> */
     private array $sensitive = [];
+    /** @var array<string, int> */
+    private array $reads = [];
     /** @var array<string, string> */
     private array $installedApps = [];
     private int $now = self::NOW;
@@ -55,7 +58,10 @@ class EntitlementServiceTest extends TestCase {
     private function service(): EntitlementService {
         $appConfig = $this->createMock(IAppConfig::class);
         $appConfig->method('getValueString')->willReturnCallback(
-            fn (string $app, string $key, string $default = '') => $this->config["$app/$key"] ?? $default
+            function (string $app, string $key, string $default = '') {
+                $this->reads["$app/$key"] = ($this->reads["$app/$key"] ?? 0) + 1;
+                return $this->config["$app/$key"] ?? $default;
+            }
         );
         $appConfig->method('setValueString')->willReturnCallback(
             function (string $app, string $key, string $value, bool $lazy = false, bool $sensitive = false): bool {
@@ -90,6 +96,7 @@ class EntitlementServiceTest extends TestCase {
             $appManager,
             $this->logger,
             new TrialNoticeService($store, $this->notifications, $time),
+            new WerkPlusEndNoticeService($appConfig, $store, $this->verifier(), $this->notifications, $time, $this->logger),
         );
     }
 
@@ -648,7 +655,18 @@ class EntitlementServiceTest extends TestCase {
                 $this->assertSame('storeTooNew', $e->getMessage());
             }
         }
-        $this->assertSame($before, $this->config);
+        // Die Meldung zum Ende schreibt nur in die eigene Konfiguration, das ist auch hier erlaubt.
+        $this->assertSame($before, $this->withoutEndNotice($this->config));
+    }
+
+    /** @param array<string, string> $config @return array<string, string> */
+    private function withoutEndNotice(array $config): array {
+        return array_filter($config, static fn (string $k) => !in_array($k, [
+            'contractmanager/' . WerkPlusEndNoticeService::K_CHECKED_AT,
+            'contractmanager/' . WerkPlusEndNoticeService::K_SEEN_KEY,
+            'contractmanager/' . WerkPlusEndNoticeService::K_SEEN_UNTIL,
+            'contractmanager/' . WerkPlusEndNoticeService::K_NOTICE_END,
+        ], true), ARRAY_FILTER_USE_KEY);
     }
 
     public function testStatusHidesAnOldErrorWhenNoKeyIsStored(): void {
@@ -946,5 +964,48 @@ class EntitlementServiceTest extends TestCase {
     public function testTrialEndsAtMatchesTheNoticeValueWithoutLicenseEnd(): void {
         $this->storeToken(['trial' => true, 'licenseValidUntil' => null]);
         $this->assertSame(self::NOW + 30 * 86400, $this->service()->trialEndsAt());
+    }
+
+    public function testEveryLicenseQueryReportsTheEndOfWerkPlus(): void {
+        $this->storeToken(['licenseValidUntil' => self::NOW + 10 * 86400]);
+        $this->assertTrue($this->service()->hasFeature('vw_reports'));
+
+        unset($this->config['werkwolke/token']);
+        $this->now += 86400;
+        $this->notifications->expects($this->once())->method('notifyAdminsAboutWerkPlusEnd')->with(self::NOW + 10 * 86400);
+
+        $this->assertFalse($this->service()->hasFeature('vw_reports'));
+    }
+
+    public function testEndIsCheckedOncePerProcessAndDay(): void {
+        $this->storeToken();
+        $service = $this->service();
+
+        $service->hasFeature('vw_reports');
+        $afterFirst = $this->reads['contractmanager/' . WerkPlusEndNoticeService::K_CHECKED_AT];
+        $service->hasFeature('vw_mcp');
+        $service->tier();
+
+        $this->assertSame($afterFirst, $this->reads['contractmanager/' . WerkPlusEndNoticeService::K_CHECKED_AT]);
+    }
+
+    public function testNotifierQueryingTheLicenseWhileSendingDoesNotCheckAgain(): void {
+        $this->storeToken(['licenseValidUntil' => self::NOW + 10 * 86400]);
+        $this->service()->hasFeature('vw_reports');
+        unset($this->config['werkwolke/token']);
+        $this->now += 86400;
+        $service = $this->service();
+        $key = 'contractmanager/' . WerkPlusEndNoticeService::K_CHECKED_AT;
+        $nestedReads = null;
+        $this->notifications->expects($this->once())->method('notifyAdminsAboutWerkPlusEnd')
+            ->willReturnCallback(function () use ($service, $key, &$nestedReads): void {
+                $this->config[$key] = '0';
+                $before = $this->reads[$key];
+                $service->tier();
+                $nestedReads = $this->reads[$key] - $before;
+            });
+
+        $this->assertFalse($service->hasFeature('vw_reports'));
+        $this->assertSame(0, $nestedReads);
     }
 }

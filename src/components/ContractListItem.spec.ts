@@ -181,7 +181,38 @@ describe('ContractListItem: Zuständig', () => {
 		expect(wrapper.find('.responsible-group').text()).toContain('buchhaltung')
 	})
 
+	it('zeigt den Anzeigenamen der Gruppe statt der Kennung', () => {
+		const wrapper = mountWith({ responsibleGroup: 'buchhaltung', responsibleGroupName: 'Buchhaltung & Finanzen' })
+		expect(wrapper.find('.responsible-group').text()).toContain('Buchhaltung & Finanzen')
+		expect(wrapper.find('.responsible-group').text()).not.toContain('buchhaltung')
+	})
+
 	it('zeigt nichts ohne Verantwortliche', () => {
 		expect(mountWith({}).text()).not.toContain('Zuständig')
+	})
+})
+
+describe('ContractListItem: Einnahmen (#411)', () => {
+	beforeEach(() => {
+		setActivePinia(createPinia())
+		asUser(true)
+	})
+
+	it('zeigt eine Einnahme mit Plus und Kennzeichnung', () => {
+		const wrapper = mount(ContractListItem, { global, props: { contract: trashed({ deletedAt: null, cost: '-800.00', currency: 'EUR' }), mode: 'list' } })
+		const cell = wrapper.find('.contract-list-item__cost')
+
+		expect(cell.text()).toMatch(/^\+\D*800[.,]00/)
+		expect(cell.classes()).toContain('contract-list-item__cost--income')
+		expect(cell.attributes('title')).toBe('Einnahme')
+	})
+
+	it('zeigt Kosten wie bisher', () => {
+		const wrapper = mount(ContractListItem, { global, props: { contract: trashed({ deletedAt: null, cost: '49.90', currency: 'EUR' }), mode: 'list' } })
+		const cell = wrapper.find('.contract-list-item__cost')
+
+		expect(cell.text()).not.toContain('+')
+		expect(cell.classes()).not.toContain('contract-list-item__cost--income')
+		expect(cell.attributes('title')).toBeUndefined()
 	})
 })

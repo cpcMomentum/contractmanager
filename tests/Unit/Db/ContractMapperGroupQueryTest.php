@@ -72,7 +72,16 @@ class ContractMapperGroupQueryTest extends TestCase {
 			return $name;
 		});
 		$qb->method('func')->willReturn($this->createMock(\OCP\DB\QueryBuilder\IFunctionBuilder::class));
-		foreach (['select', 'selectDistinct', 'from', 'orderBy', 'setMaxResults', 'setFirstResult', 'update'] as $method) {
+		$qb->method('getSQL')->willReturn('SUBQUERY');
+		$qb->method('createFunction')->willReturnCallback(static fn (string $sql): \OCP\DB\QueryBuilder\IQueryFunction => new class($sql) implements \OCP\DB\QueryBuilder\IQueryFunction {
+			public function __construct(private string $sql) {
+			}
+
+			public function __toString(): string {
+				return $this->sql;
+			}
+		});
+		foreach (['select', 'selectDistinct', 'from', 'orderBy', 'addOrderBy', 'setMaxResults', 'setFirstResult', 'update'] as $method) {
 			$qb->method($method)->willReturnSelf();
 		}
 		$qb->method('set')->willReturnCallback(function (string $column, string $value) use ($qb) {
@@ -170,5 +179,61 @@ class ContractMapperGroupQueryTest extends TestCase {
 		$this->assertNull($this->params[$this->sets['responsible_group']]);
 		$this->assertStringContainsString('responsible_group = ', $this->where());
 		$this->assertContains('finance', $this->params);
+	}
+
+	public function testAccessEntriesAreIgnoredWhileTheyDoNotCount(): void {
+		foreach (['findAllVisible', 'findArchivedVisible', 'findVisibleVendors'] as $method) {
+			$mapper = $this->mapper();
+			$mapper->$method('anna', false, [], null);
+
+			$this->assertStringNotContainsString('a.participant', $this->where(), $method);
+			$this->assertStringNotContainsString('id IN', $this->where(), $method);
+		}
+	}
+
+	public function testVisibleListsIncludeContractsSharedWithTheCallerOrTheirGroups(): void {
+		foreach (['findAllVisible', 'findArchivedVisible', 'findVisibleVendors'] as $method) {
+			$mapper = $this->mapper();
+			$mapper->$method('anna', false, [], ['finance']);
+
+			$where = $this->where();
+			$this->assertStringContainsString('id IN SUBQUERY', $where, $method);
+			$this->assertStringContainsString('a.participant =', $where, $method);
+			$this->assertStringContainsString('a.participant IN', $where, $method);
+			$this->assertContains('anna', $this->params, $method);
+			$this->assertContains(['finance'], $this->params, $method);
+		}
+	}
+
+	public function testCallerWithoutGroupsIsMatchedByNameOnly(): void {
+		$mapper = $this->mapper();
+		$mapper->findAllVisible('anna', false, [], []);
+
+		$this->assertStringContainsString('a.participant =', $this->where());
+		$this->assertStringNotContainsString('a.participant IN', $this->where());
+	}
+
+	public function testSearchIncludesSharedContracts(): void {
+		$mapper = $this->mapper();
+		$mapper->search('strom', 'anna', false, null, null, [], ['finance']);
+
+		$this->assertStringContainsString('id IN SUBQUERY', $this->where());
+	}
+
+	public function testAdminsQueryIsNotNarrowedByEntries(): void {
+		$mapper = $this->mapper();
+		$mapper->findAllVisible('admin', true, [], ['finance']);
+
+		$this->assertStringNotContainsString('id IN', $this->where());
+	}
+
+	public function testOnlyEditorsSeeSharedContractsInTheTrash(): void {
+		$mapper = $this->mapper();
+		$mapper->findDeletedRestorableBy('anna', false, [], ['finance']);
+		$this->assertStringNotContainsString('id IN', $this->where());
+
+		$mapper = $this->mapper();
+		$mapper->findDeletedRestorableBy('anna', true, [], ['finance']);
+		$this->assertStringContainsString('id IN SUBQUERY', $this->where());
 	}
 }

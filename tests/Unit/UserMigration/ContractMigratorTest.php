@@ -68,6 +68,7 @@ class ContractMigratorTest extends TestCase {
 			$l10n,
 			$this->createMock(PermissionService::class),
 			$this->createMock(ResponsibilityService::class),
+			$this->createMock(\OCA\ContractManager\Service\ContractAccessService::class),
 		);
 
 		$this->migrator = new ContractMigrator(

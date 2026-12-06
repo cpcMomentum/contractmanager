@@ -46,7 +46,7 @@
 							<b>{{ calculatedCancellationDeadline }}</b>
 						</div>
 						<div v-if="form.cost" class="fact">
-							<span>{{ t('contractmanager', 'Kosten') }}</span>
+							<span>{{ summaryCostKind }}</span>
 							<b>{{ summaryCostLabel }}</b>
 						</div>
 					</div>
@@ -339,6 +339,15 @@
 						{{ costError }}
 					</NcNoteCard>
 
+					<div class="cm-field cm-field--switch">
+						<NcCheckboxRadioSwitch v-model="form.isIncome" type="switch" :disabled="readOnly">
+							{{ t('contractmanager', 'Einnahme statt Kosten') }}
+						</NcCheckboxRadioSwitch>
+						<p v-if="!readOnly" class="cm-hint">
+							{{ t('contractmanager', 'Für Verträge, die Geld einbringen, etwa eine Vermietung. Der Betrag wird ohne Minus eingetragen.') }}
+						</p>
+					</div>
+
 					<div class="cm-field-row">
 						<label class="cm-field">
 							<span>{{ t('contractmanager', 'Zahlweise') }}</span>
@@ -540,12 +549,17 @@
 							class="cm-select"
 							:options="responsibleOptions"
 							:loading="responsibleSearching"
+							:filterable="false"
 							:placeholder="groupResponsibleAvailable ? t('contractmanager', 'Benutzer oder Gruppe suchen...') : t('contractmanager', 'Benutzer suchen...')"
 							label="label"
 							track-by="id"
 							:clearable="true"
 							@open="onResponsibleOpen"
-							@search="onResponsibleSearch" />
+							@search="onResponsibleSearch">
+							<template #option="option">
+								<span class="responsible-option">{{ option.label }}</span>
+							</template>
+						</NcSelect>
 						<span v-else>{{ form.responsiblePrincipal ? form.responsiblePrincipal.label : t('contractmanager', 'Ersteller') }}</span>
 						<NcNoteCard v-if="showGroupLicenseHint" type="info">
 							<p>{{ t('contractmanager', 'Gruppe als Verantwortliche ist Teil von WerkPlus. Solange sie nicht freigeschaltet ist, erhält der Ersteller des Vertrags die Erinnerungen.') }}</p>
@@ -562,9 +576,38 @@
 								<LockOpenVariantIcon v-else :size="20" />
 							</template>
 							{{ form.isPrivate
-								? t('contractmanager', 'Privater Vertrag (nur für mich sichtbar)')
+								? t('contractmanager', 'Eingeschränkter Vertrag')
 								: t('contractmanager', 'Öffentlicher Vertrag (für alle Berechtigten sichtbar)') }}
 						</NcCheckboxRadioSwitch>
+						<p v-if="form.isPrivate" class="cm-hint">
+							{{ contractAccessAvailable
+								? t('contractmanager', 'Sichtbar für Ersteller, Zuständige, Administratoren und die unten eingetragenen Personen und Gruppen.')
+								: t('contractmanager', 'Sichtbar für Ersteller, Zuständige und Administratoren.') }}
+						</p>
+					</div>
+					<div v-if="showAccessField" class="cm-field">
+						<span>{{ t('contractmanager', 'Zusätzlich sichtbar für') }}</span>
+						<NcSelect v-if="!readOnly"
+							v-model="form.access"
+							class="cm-select"
+							:options="accessOptions"
+							:loading="accessSearching"
+							:filterable="false"
+							:multiple="true"
+							:placeholder="contractAccessAvailable ? t('contractmanager', 'Benutzer oder Gruppe suchen...') : ''"
+							label="label"
+							track-by="id"
+							@open="onAccessOpen"
+							@search="onAccessSearch">
+							<template #option="option">
+								<span class="responsible-option">{{ option.label }}</span>
+							</template>
+						</NcSelect>
+						<span v-else>{{ (form.access || []).map((o) => o.label).join(', ') }}</span>
+						<NcNoteCard v-if="showAccessLicenseHint" type="info">
+							<p>{{ t('contractmanager', 'Sichtbarkeit für weitere Personen und Gruppen ist Teil von WerkPlus. Solange sie nicht freigeschaltet ist, sehen nur Ersteller, Zuständige und Administratoren diesen Vertrag.') }}</p>
+							<WerkPlusUnlockLink />
+						</NcNoteCard>
 					</div>
 				</div>
 
@@ -603,6 +646,7 @@ import { mapState } from 'pinia'
 import { useCategoriesStore } from '../store/categories'
 import { useContractsStore } from '../store/contracts'
 import { principalFromContract, principalToPayload, groupLabel } from '../utils/responsible'
+import { accessToOptions, optionsToPayload, searchResultToOption } from '../utils/contractAccess'
 import Folder from 'vue-material-design-icons/Folder.vue'
 import File from 'vue-material-design-icons/File.vue'
 import Close from 'vue-material-design-icons/Close.vue'
@@ -622,7 +666,8 @@ import { isUrl, isInternalUrl, getDisplayName } from '../utils/documentUtils.js'
 import { linkifyText } from '../utils/linkify.js'
 import { reminderEnabledForEndDate } from '../utils/reminderForm'
 import { isEndDateApplicable, endDateForSave, effectiveEndForForm } from '../utils/contractFormRules'
-import { normalizeCostInput, costForApi, costValidationError } from '../utils/costFormat'
+import { costValidationError } from '../utils/costFormat'
+import { signedCostForApi, splitSignedCost } from '../utils/income'
 import ContractService from '../services/ContractService'
 import ExtractionService from '../services/ExtractionService'
 import SettingsService from '../services/SettingsService'
@@ -689,6 +734,8 @@ export default {
 			defaultReminderDays: 14,
 			responsibleSearchResults: [],
 			responsibleSearching: false,
+			accessSearchResults: [],
+			accessSearching: false,
 			responsibleInitialLoaded: false,
 			contactsAvailable: false,
 			contactResults: [],
@@ -699,7 +746,19 @@ export default {
 	},
 	computed: {
 		...mapState(useCategoriesStore, ['allCategories']),
-		...mapState(useContractsStore, ['groupResponsibleAvailable']),
+		...mapState(useContractsStore, ['groupResponsibleAvailable', 'contractAccessAvailable']),
+		accessOptions() {
+			return this.contractAccessAvailable ? this.accessSearchResults : []
+		},
+		showAccessField() {
+			if (!this.form.isPrivate || !Array.isArray(this.form.access)) {
+				return false
+			}
+			return this.form.access.length > 0 || (this.contractAccessAvailable && !this.readOnly)
+		},
+		showAccessLicenseHint() {
+			return !this.contractAccessAvailable && Array.isArray(this.form.access) && this.form.access.length > 0
+		},
 		responsibleOptions() {
 			return this.responsibleSearchResults.map((o) => ({
 				...o,
@@ -862,10 +921,15 @@ export default {
 			const opt = this.contractTypeOptions.find(o => o.value === this.form.contractType)
 			return opt ? opt.label : '—'
 		},
+		summaryCostKind() {
+			return this.form.isIncome || splitSignedCost(this.form.cost).income
+				? t('contractmanager', 'Einnahme')
+				: t('contractmanager', 'Kosten')
+		},
 		summaryCostLabel() {
 			const amount = parseFloat(this.form.cost)
 			if (!Number.isFinite(amount)) return '—'
-			return new Intl.NumberFormat(getCanonicalLocale(), { style: 'currency', currency: this.form.currency || 'EUR' }).format(amount)
+			return new Intl.NumberFormat(getCanonicalLocale(), { style: 'currency', currency: this.form.currency || 'EUR' }).format(Math.abs(amount))
 		},
 		categoryOptions() {
 			return [
@@ -1017,7 +1081,9 @@ export default {
 		// Erst beim Verlassen des Felds formatieren, nicht beim Tippen — sonst
 		// springt der Cursor waehrend der Eingabe (#305).
 		normalizeCostField() {
-			this.form.cost = normalizeCostInput(this.form.cost)
+			const { amount, income } = splitSignedCost(this.form.cost)
+			this.form.cost = amount
+			if (income) this.form.isIncome = true
 		},
 		onEscape(event) {
 			// Esc in einem offenen Dropdown (NcSelect) soll nur das Dropdown
@@ -1056,6 +1122,30 @@ export default {
 				this.responsibleSearchResults = []
 			} finally {
 				this.responsibleSearching = false
+			}
+		},
+		async onAccessOpen() {
+			await this.fetchAccessCandidates('')
+		},
+		async onAccessSearch(query) {
+			await this.fetchAccessCandidates(query)
+		},
+		async fetchAccessCandidates(query) {
+			if (!this.contractAccessAvailable) {
+				this.accessSearchResults = []
+				return
+			}
+			try {
+				this.accessSearching = true
+				const [users, groups] = await Promise.all([
+					ContractService.searchUsers(query || ''),
+					ContractService.searchGroups(query || '', 'access').catch(() => []),
+				])
+				this.accessSearchResults = [...users, ...groups].map(searchResultToOption)
+			} catch (e) {
+				this.accessSearchResults = []
+			} finally {
+				this.accessSearching = false
 			}
 		},
 		async onContactSearch(query) {
@@ -1136,6 +1226,7 @@ export default {
 				renewalPeriodValue: '1',
 				renewalPeriodUnit: 'months',
 				cost: '',
+				isIncome: false,
 				currency: userDefaults.defaultCurrency,
 				costInterval: 'monthly',
 				amountType: userDefaults.defaultAmountType,
@@ -1145,6 +1236,7 @@ export default {
 				reminderDays: '',
 				notes: '',
 				isPrivate: false,
+				access: [],
 				responsiblePrincipal: null,
 				customField1: '',
 				customField2: '',
@@ -1178,6 +1270,7 @@ export default {
 		contractToForm(contract) {
 			const cancellation = this.parsePeriodForForm(contract.cancellationPeriod, '1')
 			const renewal = this.parsePeriodForForm(contract.renewalPeriod, '1')
+			const cost = splitSignedCost(contract.cost)
 			const startDate = parseLocalDate(contract.startDate)
 			const endDate = parseLocalDate(contract.endDate)
 			return {
@@ -1197,7 +1290,8 @@ export default {
 				renewalPeriodUnit: renewal.unit,
 				// Normalisieren statt uebernehmen: auf SQLite liefert die
 				// DECIMAL(10,2)-Spalte bereits "10.5" statt "10.50" (#305).
-				cost: normalizeCostInput(contract.cost),
+				cost: cost.amount,
+				isIncome: cost.income,
 				currency: contract.currency || 'EUR',
 				costInterval: contract.costInterval || 'monthly',
 				contractFolder: contract.contractFolder || '',
@@ -1207,8 +1301,9 @@ export default {
 				notes: contract.notes || '',
 				amountType: contract.amountType || 'netto',
 				isPrivate: contract.isPrivate === true,
+				access: accessToOptions(contract.access),
 				vendorContactUid: contract.vendorContactUid || null,
-				responsiblePrincipal: principalFromContract(contract),
+				responsiblePrincipal: principalFromContract(contract, contract.responsibleGroupName),
 				customField1: contract.customField1 || '',
 				customField2: contract.customField2 || '',
 				customField3: contract.customField3 || '',
@@ -1239,7 +1334,7 @@ export default {
 					: null,
 				// Zwei Nachkommastellen, auch wenn das Feld nie verlassen wurde
 				// (Speichern direkt aus dem fokussierten Feld heraus) — #305.
-				cost: costForApi(this.form.cost),
+				cost: signedCostForApi(this.form.cost, this.form.isIncome),
 				currency: this.form.currency,
 				costInterval: this.form.costInterval || null,
 				contractFolder: this.form.contractFolder.trim() || null,
@@ -1250,6 +1345,7 @@ export default {
 				amountType: this.form.amountType,
 				isPrivate: this.form.isPrivate,
 				...principalToPayload(this.form.responsiblePrincipal),
+				...optionsToPayload(this.form.access),
 				customField1: this.form.customField1.trim() || null,
 				customField2: this.form.customField2.trim() || null,
 				customField3: this.form.customField3.trim() || null,
@@ -1386,7 +1482,11 @@ export default {
 			if (data.vendor) this.form.vendor = data.vendor
 			if (data.contractType) this.form.contractType = data.contractType
 			if (data.currency) this.form.currency = data.currency
-			if (data.cost) this.form.cost = normalizeCostInput(data.cost)
+			if (data.cost) {
+				const { amount, income } = splitSignedCost(data.cost)
+				this.form.cost = amount
+				if (income) this.form.isIncome = true
+			}
 			if (data.startDate) {
 				const start = parseLocalDate(data.startDate)
 				if (start && !isNaN(start.getTime())) {
@@ -1789,6 +1889,9 @@ textarea.cm-input {
  * .cm-input frame so it does not read as a leftover pill among the native fields.
  */
 .cm-select {
+	width: 100%;
+	max-width: 420px;
+
 	:deep(.vs__dropdown-toggle) {
 		min-height: 36px;
 		padding-bottom: 0;
@@ -1857,5 +1960,11 @@ textarea.cm-input {
 
 @media (max-width: 720px) {
 	.cm-field-row { grid-template-columns: 1fr; gap: 12px; }
+}
+
+// Long group names wrap instead of being cut in the middle.
+.responsible-option {
+	white-space: normal;
+	overflow-wrap: anywhere;
 }
 </style>

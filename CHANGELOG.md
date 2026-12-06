@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-12-06
+
+### Added
+- **Ende von WerkPlus melden**: Endet WerkPlus (Ablauf, Kündigung oder Sperre), bekommen die Administratoren einmal eine Nextcloud-Benachrichtigung, welche Funktionen von VertragsWerk jetzt aus sind, mit Link zum Verlängern. Auch ohne Verbindung zum Lizenzserver; nicht beim Ende eines Testzeitraums oder einer freien Lizenz, auch wenn diese erst nach Ablauf gesehen wird (#573)
+- **Sichtbarkeit für weitere Personen und Gruppen (WerkPlus)**: Ein eingeschränkter Vertrag kann zusätzlich für ausgewählte Personen und Nextcloud-Gruppen sichtbar gemacht werden, sofern diese eine Rolle in VertragsWerk haben. Ohne WerkPlus lassen sich keine neuen Freigaben anlegen; gespeicherte bleiben erhalten, wirken aber nicht, und der Vertrag ist wie bisher nur für Ersteller, Zuständige und Administratoren sichtbar. Freigaben gelöschter Konten und Gruppen werden entfernt (#304)
+- **Einnahmen erfassen**: Ein Vertrag kann statt Kosten eine Einnahme sein, etwa eine Vermietung. Im Formular gibt es dafür den Schalter „Einnahme statt Kosten“. Die Liste zeigt Einnahmen grün mit Plus, die Kachel „Monatliche Kosten“ zählt nur Kosten und nennt die Einnahmen darunter. Die Kostenübersicht weist Kosten, Einnahmen und Saldo getrennt aus. Wer bisher negative Beträge eingetragen hat, sieht diese Verträge jetzt als Einnahmen; dadurch steigt die Kachel „Monatliche Kosten“, weil Einnahmen nicht mehr von den Kosten abgezogen werden. In CSV-Exporten bleiben Einnahmen negative Beträge (#411)
+
+### Changed
+- Der Schalter „Privater Vertrag (nur für mich sichtbar)“ heißt jetzt „Eingeschränkter Vertrag“ und nennt darunter, wer den Vertrag sieht. Die Bezeichnung war schon vorher ungenau, weil auch Zuständige und Administratoren private Verträge sehen (#304)
+
+### Fixed
+- Liste, Filter, Suche und Formular zeigen bei einer zuständigen Gruppe deren Anzeigenamen statt der Kennung; lange Namen werden im Feld „Zuständig“ nicht mehr abgeschnitten (#571)
+- Die Personensuche im Feld „Zuständig“ findet Personen jetzt auch über ihre Kennung, nicht nur über den Anzeigenamen. Gruppen, die nicht zum Suchtext passen, werden nicht mehr vorgeschlagen (#304)
+
 ## [1.16.0] - 2026-12-05
 
 ### Added
@@ -603,7 +617,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - German date format (DD.MM.YYYY)
 - Structured cancellation period input
 
-[Unreleased]: https://github.com/cpcMomentum/contractmanager/compare/v1.16.0...HEAD
+[Unreleased]: https://github.com/cpcMomentum/contractmanager/compare/v1.17.0...HEAD
+[1.17.0]: https://github.com/cpcMomentum/contractmanager/compare/v1.16.0...v1.17.0
 [1.16.0]: https://github.com/cpcMomentum/contractmanager/compare/v1.15.0...v1.16.0
 [1.15.0]: https://github.com/cpcMomentum/contractmanager/compare/v1.14.1...v1.15.0
 [1.14.1]: https://github.com/cpcMomentum/contractmanager/compare/v1.14.0...v1.14.1

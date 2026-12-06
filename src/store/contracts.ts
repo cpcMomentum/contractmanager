@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import ContractService, { type Permissions } from '../services/ContractService'
+import type { AccessEntry } from '../utils/contractAccess'
 
 export type ContractStatus = 'active' | 'cancelled' | 'ended'
 export type ContractType = 'fixed' | 'auto_renewal' | 'unlimited'
@@ -42,6 +43,7 @@ export interface Contract {
 	customField1?: string | null
 	customField2?: string | null
 	customField3?: string | null
+	access?: AccessEntry[] | null
 	archived?: boolean
 	isPrivate?: boolean
 	deletedAt?: string | null
@@ -50,6 +52,7 @@ export interface Contract {
 	createdBy?: string
 	responsibleUser?: string | null
 	responsibleGroup?: string | null
+	responsibleGroupName?: string | null
 	createdAt?: string
 	updatedAt?: string
 }
@@ -70,6 +73,7 @@ export const useContractsStore = defineStore('contracts', () => {
 		canEdit: false,
 		canDeletePermanently: false,
 		groupResponsibleAvailable: false,
+		contractAccessAvailable: false,
 	})
 
 	const allContracts = computed(() => contracts.value)
@@ -81,6 +85,7 @@ export const useContractsStore = defineStore('contracts', () => {
 	const canEdit = computed(() => permissions.value.canEdit)
 	const canDeletePermanently = computed(() => permissions.value.canDeletePermanently)
 	const groupResponsibleAvailable = computed(() => permissions.value.groupResponsibleAvailable === true)
+	const contractAccessAvailable = computed(() => permissions.value.contractAccessAvailable === true)
 	// The app is enabled for every account; without one of the three roles the
 	// server refuses all contract data.
 	const hasRole = computed(() => permissions.value.isAdmin || permissions.value.isEditor || permissions.value.isViewer)
@@ -298,6 +303,7 @@ export const useContractsStore = defineStore('contracts', () => {
 		error,
 		permissions,
 		groupResponsibleAvailable,
+		contractAccessAvailable,
 		allContracts,
 		isLoading,
 		getContractById,

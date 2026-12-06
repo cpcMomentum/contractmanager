@@ -65,7 +65,7 @@ class ContractServiceGroupTest extends TestCase {
 		$this->mapper->method('update')->willReturnArgument(0);
 		$this->mapper->method('find')->willReturnCallback(fn (): Contract => $this->stored);
 		$this->notifications = $this->createMock(NotificationService::class);
-		$this->service = new ContractService($this->mapper, $this->createMock(ReminderOptOutMapper::class), $factory, $this->notifications, $responsibility);
+		$this->service = new ContractService($this->mapper, $this->createMock(ReminderOptOutMapper::class), $factory, $this->notifications, $responsibility, $this->createMock(\OCA\ContractManager\Service\ContractAccessService::class));
 	}
 
 	private function stored(?string $user, ?string $group): void {

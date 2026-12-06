@@ -106,3 +106,16 @@ describe('contractForDuplicate responsible group', () => {
 		expect(contractForDuplicate(person, 'Kopie', false).responsibleUser).toBe('anna')
 	})
 })
+
+describe('contractForDuplicate: Freigaben', () => {
+	const shared: Contract = { ...cancelled, isPrivate: true, access: [{ type: 'group', id: 'einkauf', displayName: 'Einkauf' }] }
+
+	it('copies no access entries without WerkPlus, so the server has nothing new to refuse', () => {
+		expect(contractForDuplicate(shared, 'Kopie', false, false).access).toEqual([])
+		expect(contractForDuplicate(shared, 'Kopie').access).toEqual([])
+	})
+
+	it('keeps the access entries with WerkPlus', () => {
+		expect(contractForDuplicate(shared, 'Kopie', false, true).access).toEqual(shared.access)
+	})
+})

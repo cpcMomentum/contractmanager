@@ -327,6 +327,16 @@ class McpToolsTest extends TestCase {
 		$this->assertSame('39.99', $this->db[1]->getCost());
 	}
 
+	public function testANegativeCostRecordsAnIncome(): void {
+		$result = $this->call($this->update(), 'erika', ['contract_id' => 1, 'cost' => '-850.00']);
+
+		$this->assertFalse($result->isError(), $result->text());
+		$this->assertSame('-850.00', $this->db[1]->getCost());
+		foreach (['--5', '-', '- 5', '-123456789', '-0', '-0.00'] as $cost) {
+			$this->assertStringContainsString('cost must be', $this->call($this->update(), 'erika', ['contract_id' => 1, 'cost' => $cost])->text(), $cost);
+		}
+	}
+
 	public function testVisibilityAndCancellationAreNotPartOfUpdate(): void {
 		$schema = $this->update()->inputSchema();
 		$validator = new SchemaValidator();
@@ -399,7 +409,7 @@ class McpToolsTest extends TestCase {
 		$groups->method('isAdmin')->willReturnCallback(static fn (string $uid): bool => $uid === 'admin');
 		$groups->method('isInGroup')->willReturnCallback(static fn (string $uid, string $group): bool => $uid === 'vera' && $group === 'buero');
 
-		return new PermissionService($config, $groups, $this->responsibility());
+		return new PermissionService($config, $groups, $this->responsibility(), $this->createMock(\OCA\ContractManager\Service\ContractAccessService::class));
 	}
 
 	private function contractService(): ContractService {
@@ -425,7 +435,7 @@ class McpToolsTest extends TestCase {
 		$factory = $this->createStub(IFactory::class);
 		$factory->method('get')->willReturn($l);
 
-		return new ContractService($mapper, $this->createStub(ReminderOptOutMapper::class), $factory, $this->createStub(NotificationService::class), $this->responsibility());
+		return new ContractService($mapper, $this->createStub(ReminderOptOutMapper::class), $factory, $this->createStub(NotificationService::class), $this->responsibility(), $this->createMock(\OCA\ContractManager\Service\ContractAccessService::class));
 	}
 
 	private function responsibility(): ResponsibilityService {

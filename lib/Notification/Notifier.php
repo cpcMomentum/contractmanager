@@ -15,6 +15,7 @@ use OCP\AppFramework\Db\MultipleObjectsReturnedException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IDateTimeFormatter;
 use OCP\IDateTimeZone;
+use OCP\IL10N;
 use OCP\IURLGenerator;
 use OCP\IUserManager;
 use OCP\L10N\IFactory;
@@ -29,6 +30,8 @@ class Notifier implements INotifier {
 	public const SUBJECT_USER_DELETED = 'user_deleted';
 	public const SUBJECT_CONTRACT_TRASHED = 'contract_trashed';
 	public const SUBJECT_TRIAL = 'werkplus_trial';
+	public const SUBJECT_WERKPLUS_END = 'werkplus_end';
+	public const OBJECT_WERKPLUS_END = 'werkplus_end';
 
 	public function __construct(
 		private IURLGenerator $urlGenerator,
@@ -164,6 +167,20 @@ class Notifier implements INotifier {
 				$notification->addParsedAction($buy);
 				break;
 
+			case self::SUBJECT_WERKPLUS_END:
+				if ($this->entitlement->tier() === 'werkplus') {
+					throw new AlreadyProcessedException();
+				}
+				$features = implode(', ', array_values(array_intersect_key(self::featureLabels($l), array_flip(EntitlementService::GATED_FLAGS))));
+				$notification->setParsedSubject($l->t('WerkPlus ist für diese Nextcloud nicht mehr aktiv. %s sind jetzt aus, deine gespeicherten Daten bleiben erhalten.', [$features]));
+				$renew = $notification->createAction();
+				$renew->setLabel('renew')
+					->setParsedLabel($l->t('WerkPlus verlängern'))
+					->setLink(WerkPlusLinks::BUY, IAction::TYPE_WEB)
+					->setPrimary(true);
+				$notification->addParsedAction($renew);
+				break;
+
 			default:
 				throw new UnknownNotificationException();
 		}
@@ -184,6 +201,16 @@ class Notifier implements INotifier {
 		);
 
 		return $notification;
+	}
+
+	/** @return array<string, string> literale t()-Aufrufe, damit die Extraktion die Texte findet */
+	public static function featureLabels(IL10N $l): array {
+		return [
+			'vw_reports' => $l->t('Berichte'),
+			'vw_mcp' => $l->t('KI-Zugriff über MCP'),
+			'vw_group_responsible' => $l->t('Gruppen als Verantwortliche'),
+			'vw_contract_access' => $l->t('Sichtbarkeit für weitere Personen und Gruppen'),
+		];
 	}
 
 	// Nach Kauf, nächster Stufe oder neuem Testzeitraum ist die Erinnerung überholt.

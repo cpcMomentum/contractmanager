@@ -11,6 +11,7 @@ export interface Permissions {
 	canEdit: boolean
 	canDeletePermanently: boolean
 	groupResponsibleAvailable?: boolean
+	contractAccessAvailable?: boolean
 }
 
 export default {
@@ -105,8 +106,8 @@ export default {
 	},
 
 	// Groups for the "responsible" picker; empty without the WerkPlus flag
-	async searchGroups(query: string): Promise<Array<{ id: string, gid: string, displayName: string, type: string }>> {
-		const response = await axios.get(`${baseUrl}/groups/search`, { params: { query } })
+	async searchGroups(query: string, purpose: 'responsible' | 'access' = 'responsible'): Promise<Array<{ id: string, gid: string, displayName: string, type: string }>> {
+		const response = await axios.get(`${baseUrl}/groups/search`, { params: { query, purpose } })
 		return response.data
 	},
 

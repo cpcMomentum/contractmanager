@@ -30,7 +30,7 @@ export function isDeadlineWithin(contract: Contract, days: number): boolean {
 
 export function hasMonthlyCostAtLeast(contract: Contract, minimum: number): boolean {
 	const cost = parseFloat(String(contract.cost ?? ''))
-	if (!Number.isFinite(cost)) return false
+	if (!Number.isFinite(cost) || cost < 0) return false
 	const monthly = monthlyCost(cost, contract.costInterval)
 	if (monthly === null) return false
 	// Cent rounding, so 120 € yearly still counts as "ab 10 €".
