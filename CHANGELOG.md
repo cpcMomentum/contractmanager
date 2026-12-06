@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **Ende von WerkPlus melden**: Endet WerkPlus (Ablauf, Kündigung oder Sperre), bekommen die Administratoren einmal eine Nextcloud-Benachrichtigung, welche Funktionen von VertragsWerk jetzt aus sind, mit Link zum Verlängern. Auch ohne Verbindung zum Lizenzserver; nicht beim Ende eines Testzeitraums oder einer freien Lizenz (#573)
+- **Ende von WerkPlus melden**: Endet WerkPlus (Ablauf, Kündigung oder Sperre), bekommen die Administratoren einmal eine Nextcloud-Benachrichtigung, welche Funktionen von VertragsWerk jetzt aus sind, mit Link zum Verlängern. Auch ohne Verbindung zum Lizenzserver; nicht beim Ende eines Testzeitraums oder einer freien Lizenz, auch wenn diese erst nach Ablauf gesehen wird (#573)
 
 ## [1.16.0] - 2026-12-05
 

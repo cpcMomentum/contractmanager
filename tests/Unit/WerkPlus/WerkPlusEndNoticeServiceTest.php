@@ -412,4 +412,23 @@ class WerkPlusEndNoticeServiceTest extends TestCase {
 
         $this->assertSame([], $this->sent);
     }
+
+    public function testFreeTokenFirstSeenAfterGraceDoesNotReport(): void {
+        $this->storeToken();
+        $this->check();
+
+        $this->storeToken(['tier' => 'free', 'features' => []]);
+        $this->now = self::NOW + 60 * self::DAY;
+        $this->check();
+
+        $this->assertSame([], $this->sent);
+        $this->assertNull($this->own('werkplus_seen_key'));
+        $this->assertNull($this->own('werkplus_seen_until'));
+        $this->assertNull($this->own('werkplus_notice_end'));
+
+        unset($this->config['werkwolke/token']);
+        $this->nextDay();
+        $this->check();
+        $this->assertSame([], $this->sent);
+    }
 }
