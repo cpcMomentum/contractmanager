@@ -132,6 +132,8 @@ class Contract extends Entity implements JsonSerializable {
     protected ?DateTime $updatedAt = null;
     // Leading underscore keeps Entity from treating it as a column.
     private ?string $_responsibleGroupName = null;
+    /** @var list<array{type: string, id: string, displayName: string}>|null */
+    private ?array $_access = null;
 
     public function __construct() {
         $this->addType('id', 'integer');
@@ -242,6 +244,11 @@ class Contract extends Entity implements JsonSerializable {
         $this->_responsibleGroupName = $name;
     }
 
+    /** @param list<array{type: string, id: string, displayName: string}>|null $access */
+    public function setAccess(?array $access): void {
+        $this->_access = $access;
+    }
+
     public function jsonSerialize(): array {
         return [
             'id' => $this->id,
@@ -278,6 +285,7 @@ class Contract extends Entity implements JsonSerializable {
             'responsibleUser' => $this->responsibleUser,
             'responsibleGroup' => $this->responsibleGroup,
             'responsibleGroupName' => $this->_responsibleGroupName,
+            'access' => $this->_access,
             'createdAt' => $this->createdAt?->format('c'),
             'updatedAt' => $this->updatedAt?->format('c'),
         ];

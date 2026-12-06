@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace OCA\ContractManager\Listener;
 
 use OCA\ContractManager\AppInfo\Application;
+use OCA\ContractManager\Db\AccessEntry;
+use OCA\ContractManager\Db\AccessEntryMapper;
 use OCA\ContractManager\Db\ContractMapper;
 use OCA\ContractManager\Db\ReminderOptOutMapper;
 use OCA\ContractManager\Mcp\Core\McpKeyStore;
@@ -46,6 +48,7 @@ class UserDeletedListener implements IEventListener {
 		private LoggerInterface $logger,
 		private McpKeyStore $mcpKeys,
 		private ResponsibilityService $responsibility,
+		private AccessEntryMapper $accessEntries,
 	) {
 	}
 
@@ -61,6 +64,17 @@ class UserDeletedListener implements IEventListener {
 			$this->mcpKeys->deleteForUser($uid);
 		} catch (\Throwable $e) {
 			$this->logger->error('Failed to remove MCP keys of deleted user: ' . $e->getMessage(), [
+				'app' => Application::APP_ID,
+				'uid' => $uid,
+				'exception' => $e,
+			]);
+		}
+
+		// Freigaben gelten der Person, nicht der Kennung: ein späteres Konto mit gleicher Kennung erbt nichts.
+		try {
+			$this->accessEntries->deleteByParticipant(AccessEntry::TYPE_USER, $uid);
+		} catch (\Throwable $e) {
+			$this->logger->error('Failed to remove access entries of deleted user: ' . $e->getMessage(), [
 				'app' => Application::APP_ID,
 				'uid' => $uid,
 				'exception' => $e,

@@ -18,11 +18,13 @@ class GroupDeletedListenerTest extends TestCase {
 	private LoggerInterface $logger;
 	private GroupDeletedListener $listener;
 
+	private \OCA\ContractManager\Db\AccessEntryMapper $accessEntries;
+
 	protected function setUp(): void {
 		parent::setUp();
 		$this->mapper = $this->createMock(ContractMapper::class);
 		$this->logger = $this->createMock(LoggerInterface::class);
-		$this->listener = new GroupDeletedListener($this->mapper, $this->logger);
+		$this->listener = new GroupDeletedListener($this->mapper, $this->accessEntries = $this->createMock(\OCA\ContractManager\Db\AccessEntryMapper::class), $this->logger);
 	}
 
 	private function deletionOf(string $gid): GroupDeletedEvent {
@@ -46,6 +48,20 @@ class GroupDeletedListenerTest extends TestCase {
 
 	public function testFailureIsLoggedAndNeverBubblesUp(): void {
 		$this->mapper->method('clearResponsibleGroup')->willThrowException(new \RuntimeException('DB weg'));
+		$this->logger->expects($this->once())->method('error');
+
+		$this->listener->handle($this->deletionOf('finance'));
+	}
+
+	public function testAccessEntriesOfTheDeletedGroupAreRemoved(): void {
+		$this->accessEntries->expects($this->once())->method('deleteByParticipant')->with(\OCA\ContractManager\Db\AccessEntry::TYPE_GROUP, 'finance');
+
+		$this->listener->handle($this->deletionOf('finance'));
+	}
+
+	public function testGroupIsStillClearedWhenTheEntryCleanupFails(): void {
+		$this->accessEntries->method('deleteByParticipant')->willThrowException(new \RuntimeException('db down'));
+		$this->mapper->expects($this->once())->method('clearResponsibleGroup')->with('finance')->willReturn(0);
 		$this->logger->expects($this->once())->method('error');
 
 		$this->listener->handle($this->deletionOf('finance'));

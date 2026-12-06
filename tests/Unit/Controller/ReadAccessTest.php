@@ -52,6 +52,7 @@ class ReadAccessTest extends TestCase {
 			$this->createMock(IUserManager::class),
 			$this->createMock(IGroupManager::class),
 			$this->createMock(ResponsibilityService::class),
+			$this->createMock(\OCA\ContractManager\Service\ContractAccessService::class),
 			$userId,
 		);
 	}

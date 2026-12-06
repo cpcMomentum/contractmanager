@@ -155,3 +155,65 @@ describe('ContractForm: Gruppen als Verantwortliche', () => {
 		expect(hint.call({ groupResponsibleAvailable: false, form: { responsiblePrincipal: null } })).toBe(false)
 	})
 })
+
+describe('ContractForm: Freigaben für weitere Personen und Gruppen', () => {
+	type Ctx = Record<string, unknown>
+	const methods = ContractForm.methods as unknown as Record<string, (this: Ctx, ...args: unknown[]) => unknown>
+	const computedFns = ContractForm.computed as unknown as Record<string, (this: Ctx) => unknown>
+	const stored = [{ id: 'user:dora', type: 'user', uid: 'dora', displayName: 'Dora', label: 'Dora' }]
+
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
+
+	it('zeigt das Feld bei eingeschränkten Verträgen mit WerkPlus', () => {
+		const show = computedFns.showAccessField
+		expect(show.call({ contractAccessAvailable: true, readOnly: false, form: { isPrivate: true, access: [] } })).toBe(true)
+		expect(show.call({ contractAccessAvailable: true, readOnly: false, form: { isPrivate: false, access: stored } })).toBe(false)
+	})
+
+	it('blendet das leere Feld ohne WerkPlus aus, zeigt gespeicherte Freigaben aber weiter', () => {
+		const show = computedFns.showAccessField
+		expect(show.call({ contractAccessAvailable: false, readOnly: false, form: { isPrivate: true, access: [] } })).toBe(false)
+		expect(show.call({ contractAccessAvailable: false, readOnly: false, form: { isPrivate: true, access: stored } })).toBe(true)
+	})
+
+	it('zeigt keine Auswahl, solange die Freigaben nicht geladen sind', () => {
+		expect(computedFns.showAccessField.call({ contractAccessAvailable: true, readOnly: false, form: { isPrivate: true, access: null } })).toBe(false)
+	})
+
+	it('nennt WerkPlus nur bei gespeicherten Freigaben ohne Freischaltung', () => {
+		const hint = computedFns.showAccessLicenseHint
+		expect(hint.call({ contractAccessAvailable: false, form: { access: stored } })).toBe(true)
+		expect(hint.call({ contractAccessAvailable: false, form: { access: [] } })).toBe(false)
+		expect(hint.call({ contractAccessAvailable: true, form: { access: stored } })).toBe(false)
+	})
+
+	it('bietet ohne WerkPlus nichts zum Hinzufügen an und fragt den Server nicht', async () => {
+		const users = vi.spyOn(ContractService, 'searchUsers').mockResolvedValue([])
+		const ctx: Ctx = { contractAccessAvailable: false, accessSearchResults: [{ id: 'x' }], accessSearching: false }
+		await methods.fetchAccessCandidates.call(ctx, 'a')
+		expect(users).not.toHaveBeenCalled()
+		expect(ctx.accessSearchResults).toEqual([])
+		expect(computedFns.accessOptions.call({ contractAccessAvailable: false, accessSearchResults: stored })).toEqual([])
+	})
+
+	it('sucht mit WerkPlus Personen und Gruppen für die Freigabe', async () => {
+		vi.spyOn(ContractService, 'searchUsers').mockResolvedValue([{ id: 'user:dora', uid: 'dora', displayName: 'Dora', type: 'user' }])
+		const groups = vi.spyOn(ContractService, 'searchGroups').mockResolvedValue([{ id: 'group:einkauf', gid: 'einkauf', displayName: 'Einkauf', type: 'group' }])
+		const ctx: Ctx = { contractAccessAvailable: true, accessSearchResults: [], accessSearching: false }
+		await methods.fetchAccessCandidates.call(ctx, 'e')
+		expect(groups).toHaveBeenCalledWith('e', 'access')
+		expect((ctx.accessSearchResults as Array<{ id: string }>).map((o) => o.id)).toEqual(['user:dora', 'group:einkauf'])
+	})
+
+	it('schickt die Freigaben beim Speichern mit, und eine leere Liste nach dem Entfernen', () => {
+		const payload = (access: unknown) => {
+			const form = { ...(methods.getInitialForm.call({}) as Ctx), name: 'X', vendor: 'Y', isPrivate: true, access }
+			return methods.formToPayload.call({ form, formatDateForApi: (d: string) => d, formatPeriod: methods.formatPeriod }) as Ctx
+		}
+		expect(payload(stored).access).toEqual([{ type: 'user', id: 'dora' }])
+		expect(payload([]).access).toEqual([])
+		expect(payload(null)).not.toHaveProperty('access')
+	})
+})

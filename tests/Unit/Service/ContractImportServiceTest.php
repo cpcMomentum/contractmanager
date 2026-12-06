@@ -79,6 +79,7 @@ class ContractImportServiceTest extends TestCase {
 			$this->l10n,
 			$this->permissionService,
 			$this->responsibility,
+			$this->createMock(\OCA\ContractManager\Service\ContractAccessService::class),
 		);
 	}
 

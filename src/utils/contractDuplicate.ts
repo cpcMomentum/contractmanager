@@ -36,11 +36,13 @@ export type ContractDraft = Omit<Partial<Contract>, 'id'> & { id: null }
  * @param contract the contract being duplicated
  * @param copySuffix translated word appended to the name, e.g. 'Kopie'
  * @param groupsAvailable whether groups may be assigned as responsible
+ * @param accessAvailable whether access entries may be set; without it the copy gets none
  */
-export function contractForDuplicate(contract: Contract, copySuffix: string, groupsAvailable = false): ContractDraft {
+export function contractForDuplicate(contract: Contract, copySuffix: string, groupsAvailable = false, accessAvailable = false): ContractDraft {
 	return {
 		...contract,
 		responsibleGroup: groupsAvailable ? contract.responsibleGroup ?? null : null,
+		access: accessAvailable ? contract.access ?? [] : [],
 		id: null,
 		name: `${contract.name ?? ''} (${copySuffix})`,
 		status: 'active',

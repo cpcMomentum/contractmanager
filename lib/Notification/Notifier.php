@@ -209,6 +209,7 @@ class Notifier implements INotifier {
 			'vw_reports' => $l->t('Berichte'),
 			'vw_mcp' => $l->t('KI-Zugriff über MCP'),
 			'vw_group_responsible' => $l->t('Gruppen als Verantwortliche'),
+			'vw_contract_access' => $l->t('Sichtbarkeit für weitere Personen und Gruppen'),
 		];
 	}
 

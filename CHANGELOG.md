@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Ende von WerkPlus melden**: Endet WerkPlus (Ablauf, Kündigung oder Sperre), bekommen die Administratoren einmal eine Nextcloud-Benachrichtigung, welche Funktionen von VertragsWerk jetzt aus sind, mit Link zum Verlängern. Auch ohne Verbindung zum Lizenzserver; nicht beim Ende eines Testzeitraums oder einer freien Lizenz, auch wenn diese erst nach Ablauf gesehen wird (#573)
+- **Sichtbarkeit für weitere Personen und Gruppen (WerkPlus)**: Ein eingeschränkter Vertrag kann zusätzlich für ausgewählte Personen und Nextcloud-Gruppen sichtbar gemacht werden, sofern diese eine Rolle in VertragsWerk haben. Ohne WerkPlus lassen sich keine neuen Freigaben anlegen; gespeicherte bleiben erhalten, wirken aber nicht, und der Vertrag ist wie bisher nur für Ersteller, Zuständige und Administratoren sichtbar. Freigaben gelöschter Konten und Gruppen werden entfernt (#304)
+
+### Changed
+- Der Schalter „Privater Vertrag (nur für mich sichtbar)“ heißt jetzt „Eingeschränkter Vertrag“ und nennt darunter, wer den Vertrag sieht. Die Bezeichnung war schon vorher ungenau, weil auch Zuständige und Administratoren private Verträge sehen (#304)
 
 ## [1.16.0] - 2026-12-05
 

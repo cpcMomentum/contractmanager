@@ -60,6 +60,7 @@ class ContractImportService {
 		private IL10N $l,
 		private PermissionService $permissionService,
 		private ResponsibilityService $responsibility,
+		private ContractAccessService $access,
 	) {
 	}
 
@@ -278,13 +279,14 @@ class ContractImportService {
 	private function visibleKeys(string $uid): array {
 		$isAdmin = $this->permissionService->isAdmin($uid);
 		$groupIds = $this->responsibility->userGroupIds($uid);
+		$accessGroupIds = $this->access->accessGroupIds($uid);
 		$active = array_merge(
-			$this->contractMapper->findAllVisible($uid, $isAdmin, $groupIds),
-			$this->contractMapper->findArchivedVisible($uid, $isAdmin, $groupIds),
+			$this->contractMapper->findAllVisible($uid, $isAdmin, $groupIds, $accessGroupIds),
+			$this->contractMapper->findArchivedVisible($uid, $isAdmin, $groupIds, $accessGroupIds),
 		);
 		$trash = $isAdmin
 			? $this->contractMapper->findAllDeleted()
-			: $this->contractMapper->findDeletedRestorableBy($uid, $this->permissionService->isEditor($uid), $groupIds);
+			: $this->contractMapper->findDeletedRestorableBy($uid, $this->permissionService->isEditor($uid), $groupIds, $accessGroupIds);
 
 		$keys = [[], []];
 		foreach ([$active, $trash] as $i => $contracts) {

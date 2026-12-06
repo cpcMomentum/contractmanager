@@ -39,9 +39,10 @@ class ContractMapper extends QBMapper {
      * - Others see non-private contracts + their own private contracts
      *
      * @param string[] $groupIds groups of the caller whose members count as responsible; empty while the group feature is off
+     * @param string[]|null $accessGroupIds groups of the caller for access entries; null while entries do not count
      * @return Contract[]
      */
-    public function findAllVisible(string $userId, bool $isAdmin, array $groupIds = []): array {
+    public function findAllVisible(string $userId, bool $isAdmin, array $groupIds = [], ?array $accessGroupIds = null): array {
         $qb = $this->db->getQueryBuilder();
         $qb->select('*')
             ->from($this->getTableName())
@@ -55,7 +56,8 @@ class ContractMapper extends QBMapper {
                     $qb->expr()->eq('is_private', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT)),
                     $qb->expr()->eq('created_by', $qb->createNamedParameter($userId)),
                     $qb->expr()->eq('responsible_user', $qb->createNamedParameter($userId)),
-                    ...$this->groupCondition($qb, $groupIds)
+                    ...$this->groupCondition($qb, $groupIds),
+                    ...$this->accessCondition($qb, $userId, $accessGroupIds)
                 )
             );
         }
@@ -71,7 +73,7 @@ class ContractMapper extends QBMapper {
      * @param string[] $groupIds see findAllVisible()
      * @return string[] sorted ascending, case-insensitive duplicates collapsed
      */
-    public function findVisibleVendors(string $userId, bool $isAdmin, array $groupIds = []): array {
+    public function findVisibleVendors(string $userId, bool $isAdmin, array $groupIds = [], ?array $accessGroupIds = null): array {
         $qb = $this->db->getQueryBuilder();
         $qb->selectDistinct('vendor')
             ->from($this->getTableName())
@@ -85,7 +87,8 @@ class ContractMapper extends QBMapper {
                     $qb->expr()->eq('is_private', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT)),
                     $qb->expr()->eq('created_by', $qb->createNamedParameter($userId)),
                     $qb->expr()->eq('responsible_user', $qb->createNamedParameter($userId)),
-                    ...$this->groupCondition($qb, $groupIds)
+                    ...$this->groupCondition($qb, $groupIds),
+                    ...$this->accessCondition($qb, $userId, $accessGroupIds)
                 )
             );
         }
@@ -113,7 +116,7 @@ class ContractMapper extends QBMapper {
      * @param string[] $groupIds see findAllVisible()
      * @return Contract[]
      */
-    public function findArchivedVisible(string $userId, bool $isAdmin, array $groupIds = []): array {
+    public function findArchivedVisible(string $userId, bool $isAdmin, array $groupIds = [], ?array $accessGroupIds = null): array {
         $qb = $this->db->getQueryBuilder();
         $qb->select('*')
             ->from($this->getTableName())
@@ -126,7 +129,8 @@ class ContractMapper extends QBMapper {
                     $qb->expr()->eq('is_private', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT)),
                     $qb->expr()->eq('created_by', $qb->createNamedParameter($userId)),
                     $qb->expr()->eq('responsible_user', $qb->createNamedParameter($userId)),
-                    ...$this->groupCondition($qb, $groupIds)
+                    ...$this->groupCondition($qb, $groupIds),
+                    ...$this->accessCondition($qb, $userId, $accessGroupIds)
                 )
             );
         }
@@ -148,7 +152,7 @@ class ContractMapper extends QBMapper {
      * @param string[] $groupIds see findAllVisible()
      * @return Contract[]
      */
-    public function findDeletedRestorableBy(string $userId, bool $includeShared, array $groupIds = []): array {
+    public function findDeletedRestorableBy(string $userId, bool $includeShared, array $groupIds = [], ?array $accessGroupIds = null): array {
         $qb = $this->db->getQueryBuilder();
         $own = [
             $qb->expr()->eq('created_by', $qb->createNamedParameter($userId)),
@@ -157,6 +161,7 @@ class ContractMapper extends QBMapper {
         ];
         if ($includeShared) {
             $own[] = $qb->expr()->eq('is_private', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT));
+            array_push($own, ...$this->accessCondition($qb, $userId, $accessGroupIds));
         }
         $qb->select('*')
             ->from($this->getTableName())
@@ -391,7 +396,7 @@ class ContractMapper extends QBMapper {
      * @param string[] $groupIds see findAllVisible()
      * @return Contract[]
      */
-    public function search(string $query, string $userId, bool $isAdmin = false, ?int $limit = null, ?int $offset = null, array $groupIds = []): array {
+    public function search(string $query, string $userId, bool $isAdmin = false, ?int $limit = null, ?int $offset = null, array $groupIds = [], ?array $accessGroupIds = null): array {
         $qb = $this->db->getQueryBuilder();
         $searchPattern = '%' . $this->db->escapeLikeParameter($query) . '%';
 
@@ -413,7 +418,8 @@ class ContractMapper extends QBMapper {
                     $qb->expr()->eq('is_private', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT)),
                     $qb->expr()->eq('created_by', $qb->createNamedParameter($userId)),
                     $qb->expr()->eq('responsible_user', $qb->createNamedParameter($userId)),
-                    ...$this->groupCondition($qb, $groupIds)
+                    ...$this->groupCondition($qb, $groupIds),
+                    ...$this->accessCondition($qb, $userId, $accessGroupIds)
                 )
             );
         }
@@ -455,6 +461,29 @@ class ContractMapper extends QBMapper {
             return [];
         }
         return [$qb->expr()->in('responsible_group', $qb->createNamedParameter(array_values($groupIds), IQueryBuilder::PARAM_STR_ARRAY))];
+    }
+
+    /** @param string[]|null $accessGroupIds @return list<string> */
+    private function accessCondition(IQueryBuilder $qb, string $userId, ?array $accessGroupIds): array {
+        if ($accessGroupIds === null) {
+            return [];
+        }
+        $sub = $this->db->getQueryBuilder();
+        $match = [$sub->expr()->andX(
+            $sub->expr()->eq('a.type', $qb->createNamedParameter(AccessEntry::TYPE_USER, IQueryBuilder::PARAM_INT)),
+            $sub->expr()->eq('a.participant', $qb->createNamedParameter($userId))
+        )];
+        if ($accessGroupIds !== []) {
+            $match[] = $sub->expr()->andX(
+                $sub->expr()->eq('a.type', $qb->createNamedParameter(AccessEntry::TYPE_GROUP, IQueryBuilder::PARAM_INT)),
+                $sub->expr()->in('a.participant', $qb->createNamedParameter(array_values($accessGroupIds), IQueryBuilder::PARAM_STR_ARRAY))
+            );
+        }
+        $sub->select('a.contract_id')
+            ->from(AccessEntryMapper::TABLE, 'a')
+            ->where($sub->expr()->orX(...$match));
+
+        return [$qb->expr()->in('id', $qb->createFunction($sub->getSQL()))];
     }
 
     /**

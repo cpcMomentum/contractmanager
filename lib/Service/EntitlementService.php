@@ -24,10 +24,10 @@ use Psr\Log\LoggerInterface;
 class EntitlementService {
 
     /** VertragsWerk-Flags aus der Registry `flags.md` des Backends. */
-    public const FLAGS = ['vw_reports', 'vw_mcp', 'vw_group_responsible'];
+    public const FLAGS = ['vw_reports', 'vw_mcp', 'vw_group_responsible', 'vw_contract_access'];
 
     /** Flags, hinter denen VertragsWerk heute tatsaechlich eine Funktion sperrt; die Meldung zum Ende nennt genau diese. */
-    public const GATED_FLAGS = ['vw_reports', 'vw_mcp', 'vw_group_responsible'];
+    public const GATED_FLAGS = ['vw_reports', 'vw_mcp', 'vw_group_responsible', 'vw_contract_access'];
 
     /** Nextcloud-App-IDs der Werk-Apps, gemeldet in `appVersions`. */
     public const WERK_APPS = ['rechnungswerk', 'projektwerk', 'worktime', 'contractmanager'];

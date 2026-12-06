@@ -405,6 +405,7 @@ export default {
 			canEdit: 'canEdit',
 			isAdmin: 'isAdmin',
 			groupResponsibleAvailable: 'groupResponsibleAvailable',
+			contractAccessAvailable: 'contractAccessAvailable',
 		}),
 		...mapState(useCategoriesStore, ['allCategories']),
 		vendorOptions() {
@@ -674,7 +675,7 @@ export default {
 		handleDuplicate(contract) {
 			// Laufzeit- und Kuendigungsdaten sowie der Archiv-Zustand gehoeren
 			// zum Original, nicht zur Kopie (#307).
-			this.editingContract = contractForDuplicate(contract, t('contractmanager', 'Kopie'), this.groupResponsibleAvailable)
+			this.editingContract = contractForDuplicate(contract, t('contractmanager', 'Kopie'), this.groupResponsibleAvailable, this.contractAccessAvailable)
 			this.showCreateForm = true
 		},
 
