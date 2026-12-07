@@ -229,7 +229,7 @@ class JsonRpcDispatcher {
 	}
 
 	/**
-	 * Leere `properties` müssen als JSON-Objekt hinaus, nicht als Liste.
+	 * Leere `properties` müssen als JSON-Objekt hinaus, nicht als Liste, auch in `items`.
 	 *
 	 * @param array<string, mixed> $schema
 	 * @return array<string, mixed>
@@ -240,6 +240,9 @@ class JsonRpcDispatcher {
 				static fn (array $property): array => self::schemaForWire($property),
 				$schema['properties'],
 			);
+		}
+		if (isset($schema['items']) && is_array($schema['items'])) {
+			$schema['items'] = self::schemaForWire($schema['items']);
 		}
 
 		return $schema;

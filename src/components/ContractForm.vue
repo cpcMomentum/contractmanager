@@ -719,6 +719,7 @@ export default {
 			aiAvailable: false,
 			aiSource: 'own',
 			extractionAbort: null,
+			formSession: 0,
 			extracting: false,
 			extractionNotes: null,
 			showUrlInput: false,
@@ -1003,6 +1004,7 @@ export default {
 	},
 	watch: {
 		show(newVal) {
+			this.formSession++
 			if (!newVal) {
 				this.extractionAbort?.abort()
 				this.extractionAbort = null
@@ -1035,6 +1037,7 @@ export default {
 		},
 	},
 	beforeUnmount() {
+		this.formSession++
 		this.extractionAbort?.abort()
 	},
 	async created() {
@@ -1429,6 +1432,7 @@ export default {
 		},
 		async analyzeDocument() {
 			let controller = null
+			const session = this.formSession
 			try {
 				const picker = getFilePickerBuilder(t('contractmanager', 'PDF-Vertrag auswählen'))
 					.setMultiSelect(false)
@@ -1436,7 +1440,7 @@ export default {
 					.setMimeTypeFilter(['application/pdf'])
 					.build()
 				const path = await picker.pick()
-				if (!path || !this.show) return
+				if (!path || !this.show || session !== this.formSession) return
 
 				this.extracting = true
 				this.extractionNotes = null
