@@ -1,6 +1,6 @@
 {
 	"kit": "nc-app-tooling",
-	"version": "1.28.0",
+	"version": "1.29.1",
 	"namespace": "OCA\\ContractManager\\Mcp\\Core",
 	"files": {
 		"AuthenticatedCaller.php": "428004c8e2b7e8ead5e6f07792fc8422bf09f5010dc6090ee26eb427b61241d4",
@@ -8,7 +8,7 @@
 		"Cursor.php": "f0f6878c0f1c0551eda223de3ffae72681a734d03bcfd0132c1dcf3076002090",
 		"DateArgument.php": "1109b21d6dd5c59a7e99009b44636b6a4343c9c79337086939e74dcd0556a1d9",
 		"EndpointResponse.php": "52258fd7982d6c6e2ca08e4554587aaad07caab2567e8cda6b171c80ae9014a3",
-		"JsonRpcDispatcher.php": "3d7ecff7057bb699521843e6a0390203c0df973d169e71c024c7bc26148b411b",
+		"JsonRpcDispatcher.php": "31744561ef8491282111c7acdb1253ed197dd79a558d4c21efe324d26665cf9e",
 		"McpApp.php": "15ef8e6d96b09d3b36bac1e4d3de756610a3532edad9f75d13a45d4b25f80c1f",
 		"McpAudit.php": "249a62d5bfbd6c664784500283e84c0893b421d8c442d245deceb4b525bb5171",
 		"McpAuthException.php": "8bc67e0d65d6d112e54e30445d7e70b24a57bd5fd5c83cdf61433430b0f4c579",
@@ -26,7 +26,7 @@
 		"ProtectedResourceMetadata.php": "714ab00ffc9d2eb91dce274265988fcc4d6abc1140f005b4213f33330e0ca61c",
 		"RequestBody.php": "bff05d69881bc41c96fed8f593919a27a5f9c2d5f7b44e5fce864771732073e3",
 		"ResolvedKey.php": "629ffed332e777bf9a168fe4cb0113bcb3cc08204961a058184414b235c06c50",
-		"SchemaValidator.php": "0f8b27152aae25b6fa98e01d0d6e8e720ba14d2bcf6847f30563c4d55b086835",
+		"SchemaValidator.php": "f3dd4d6992d45828f86ff79a6dd89483fffb691ec0e6c00c1877a84a8e38625a",
 		"TokenValidator.php": "50f12e835f369f81165410927d434347155eacc420be8912964df3127b3dab63",
 		"Tool.php": "de6aa0d90538a0d0e4bded9581865f37b7b615a0a0393dd504590ba89770ac42",
 		"ToolProvider.php": "f3acf9b30a0450eb960f3440cbfa11e9913b94e06ead50e48fcd644794fa1393",
