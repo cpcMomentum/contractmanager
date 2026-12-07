@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- KI-Vertragsanalyse über den Nextcloud-Assistenten: Die Abfrage einer laufenden Analyse ist jetzt gegen Anfragen von fremden Seiten geschützt. Ein Browser-Tab, der beim Update noch offen war, meldet bei der Analyse einen Fehler, bis er neu geladen wird (#565)
+- Wird das Formular während der Dateiauswahl geschlossen und wieder geöffnet, startet die alte Auswahl keine Analyse mehr im neuen Formular (#565)
+- Text aus gescannten Dokumenten kann die Anweisungen an die KI nicht mehr über abgewandelte Markierungen umgehen (#565)
+
 ## [1.17.0] - 2026-12-06
 
 ### Added
