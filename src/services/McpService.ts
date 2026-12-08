@@ -28,13 +28,17 @@ export interface McpAccess {
 /** Antwort von `GET /api/settings/mcp`, nur fuer Nextcloud-Admins. */
 export interface McpStatus {
 	switchedOn: boolean
-	/** Eingeschaltet, Clients und URL eingetragen und keine Befunde der Diagnose. */
+	/** Eingeschaltet, offen und nichts, was den Endpunkt sperrt. */
 	ready: boolean
 	licensed: boolean
 	resourceUrl: string
 	clients: number
 	/** Uebersetzte Hinweise, woran der Endpunkt scheitert. */
 	problems: string[]
+	/** Empfehlungen, die den Endpunkt nicht sperren. */
+	hints: string[]
+	/** Empfehlungen, die nur die Anmeldung ueber claude.ai betreffen. */
+	oauthHints: string[]
 	/** Gueltigkeit neuer Schluessel in Tagen. */
 	keyDays: number
 	minKeyDays: number

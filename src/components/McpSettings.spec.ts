@@ -63,6 +63,8 @@ const status = (overrides: Partial<McpStatus> = {}): McpStatus => ({
 	resourceUrl: 'https://cloud.example/apps/contractmanager/mcp',
 	clients: 2,
 	problems: [],
+	hints: [],
+	oauthHints: [],
 	keyDays: 90,
 	minKeyDays: 1,
 	maxKeyDays: 365,
@@ -148,13 +150,37 @@ describe('McpSettings', () => {
 		expect(wrapper.find('.stub-note--error').text()).toBe('Der KI-Zugriff über MCP ist Teil von WerkPlus.')
 	})
 
-	it('says that keys need no occ', async () => {
-		get.mockResolvedValue(status())
+	it('tells the next step once ready, without occ or oidc', async () => {
+		get.mockResolvedValue(status({ switchedOn: true, ready: true }))
 		const wrapper = mount(McpSettings)
 		await flushPromises()
 
-		expect(wrapper.text()).toContain('Für Schlüssel ist kein occ nötig')
-		expect(wrapper.text()).toContain('oidc-Clients für claude.ai')
+		const success = wrapper.find('.stub-note--success').text()
+		expect(success).toContain('Einstellungen › KI-Zugriff')
+		const outside = wrapper.text().replace(wrapper.find('.mcp__oauth').text(), '')
+		expect(outside).not.toMatch(/occ|oidc/)
+	})
+
+	it('shows recommendations calmly next to the ready state', async () => {
+		get.mockResolvedValue(status({ switchedOn: true, ready: true, hints: ['Audit-Log fehlt'] }))
+		const wrapper = mount(McpSettings)
+		await flushPromises()
+
+		expect(wrapper.find('.stub-note--success').exists()).toBe(true)
+		expect(wrapper.find('.stub-note--warning').exists()).toBe(false)
+		expect(wrapper.find('.mcp__hints').text()).toContain('Audit-Log fehlt')
+	})
+
+	it('keeps the claude.ai setup in a collapsed section with its own hints', async () => {
+		get.mockResolvedValue(status({ switchedOn: true, ready: true, oauthHints: ['Tokens laufen ab'] }))
+		const wrapper = mount(McpSettings)
+		await flushPromises()
+
+		const details = wrapper.find('details.mcp__oauth')
+		expect(details.attributes('open')).toBeUndefined()
+		expect(details.find('summary').text()).toContain('claude.ai')
+		expect(details.text()).toContain('Tokens laufen ab')
+		expect(details.find('a').attributes('href')).toContain('README.md')
 	})
 
 	it('saves the key validity in days', async () => {

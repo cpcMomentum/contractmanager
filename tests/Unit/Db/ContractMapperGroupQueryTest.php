@@ -236,4 +236,16 @@ class ContractMapperGroupQueryTest extends TestCase {
 		$mapper->findDeletedRestorableBy('anna', true, [], ['finance']);
 		$this->assertStringContainsString('id IN SUBQUERY', $this->where());
 	}
+
+	public function testReminderCandidatesIncludeCancelledContractsWithAnEndOrCancelledToDate(): void {
+		$this->mapper()->findContractsNeedingReminder();
+
+		$where = $this->where();
+		$this->assertStringContainsString('status IN', $where);
+		$this->assertContains(['active', 'cancelled'], $this->params);
+		$this->assertStringContainsString('end_date IS NOT NULL OR cancelled_to IS NOT NULL', $where);
+		$this->assertStringContainsString('reminder_enabled =', $where);
+		$this->assertStringContainsString('archived =', $where);
+		$this->assertStringContainsString('deleted_at IS NULL', $where);
+	}
 }

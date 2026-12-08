@@ -163,4 +163,23 @@ class EmailServiceTest extends TestCase {
 
 		$this->assertTrue($service->sendReminder($contract, 'formal', '30.11.2026', 'final'));
 	}
+
+	public function testCancelledReminderMailAsksAboutRenewal(): void {
+		$l = $this->createMock(IL10N::class);
+		$l->method('t')->willReturnCallback(
+			static fn (string $text, array $params = []): string => $params === [] ? $text : vsprintf($text, $params),
+		);
+		$service = new EmailService($this->createMock(IMailer::class), $this->createMock(IUserManager::class), $this->createMock(IURLGenerator::class), $this->createMock(IConfig::class), $this->createMock(IFactory::class), $this->createMock(SettingsService::class), $this->createMock(LoggerInterface::class));
+		$contract = new Contract();
+		$contract->setName('Office');
+		$contract->setVendor('Microsoft');
+
+		foreach (['buildPlainBody', 'buildHtmlBody'] as $builder) {
+			$body = (new ReflectionMethod(EmailService::class, $builder))
+				->invoke($service, $contract, '31.01.2027', 'first', 'https://x.test', $l, 'Anna', 'cancelled');
+			$this->assertStringContainsString('ist gekündigt und endet am 31.01.2027', $body, $builder);
+			$this->assertStringContainsString('verlängern', $body, $builder);
+			$this->assertStringNotContainsString('kündigen möchtest', $body, $builder);
+		}
+	}
 }

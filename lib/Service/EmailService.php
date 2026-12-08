@@ -54,6 +54,7 @@ class EmailService {
 	 * @param string $userId The user ID to send to
 	 * @param string $deadline The formatted deadline date
 	 * @param string $reminderType 'first' or 'final'
+	 * @param string $contractType Reminder wording: 'auto_renewal', 'fixed' or 'cancelled' (Contract::STATUS_CANCELLED)
 	 * @return bool True if email was sent successfully
 	 */
 	public function sendReminder(Contract $contract, string $userId, string $deadline, string $reminderType, string $contractType = 'auto_renewal'): bool {
@@ -178,7 +179,9 @@ class EmailService {
 		}
 
 		$greeting = $l->t('Hallo %s,', [$displayNameEscaped]);
-		if ($contractType === 'auto_renewal') {
+		if ($contractType === 'cancelled') {
+			$deadlineText = $l->t('Der Vertrag ist gekündigt und endet am %s. Wenn du ihn weiter brauchst, kümmere dich rechtzeitig darum, ihn zu verlängern.', [$deadline]);
+		} elseif ($contractType === 'auto_renewal') {
 			$deadlineText = $l->t('Wenn du kündigen möchtest, musst du das bis zum %s tun.', [$deadline]);
 		} else {
 			$deadlineText = $l->t('Der Vertrag endet am %s.', [$deadline]);
@@ -223,7 +226,9 @@ HTML;
 		}
 
 		$greeting = $l->t('Hallo %s,', [$displayName]);
-		if ($contractType === 'auto_renewal') {
+		if ($contractType === 'cancelled') {
+			$deadlineText = $l->t('Der Vertrag ist gekündigt und endet am %s. Wenn du ihn weiter brauchst, kümmere dich rechtzeitig darum, ihn zu verlängern.', [$deadline]);
+		} elseif ($contractType === 'auto_renewal') {
 			$deadlineText = $l->t('Wenn du kündigen möchtest, musst du das bis zum %s tun.', [$deadline]);
 		} else {
 			$deadlineText = $l->t('Der Vertrag endet am %s.', [$deadline]);

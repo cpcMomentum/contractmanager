@@ -321,11 +321,14 @@ class ContractMapper extends QBMapper {
         $qb = $this->db->getQueryBuilder();
         $qb->select('*')
             ->from($this->getTableName())
-            ->where($qb->expr()->eq('status', $qb->createNamedParameter(Contract::STATUS_ACTIVE)))
+            ->where($qb->expr()->in('status', $qb->createNamedParameter([Contract::STATUS_ACTIVE, Contract::STATUS_CANCELLED], IQueryBuilder::PARAM_STR_ARRAY)))
             ->andWhere($qb->expr()->eq('reminder_enabled', $qb->createNamedParameter(1, IQueryBuilder::PARAM_INT)))
             ->andWhere($qb->expr()->eq('archived', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT)))
             ->andWhere($qb->expr()->isNull('deleted_at'))
-            ->andWhere($qb->expr()->isNotNull('end_date'))
+            ->andWhere($qb->expr()->orX(
+                $qb->expr()->isNotNull('end_date'),
+                $qb->expr()->isNotNull('cancelled_to'),
+            ))
             ->orderBy('end_date', 'ASC');
 
         return $this->findEntities($qb);

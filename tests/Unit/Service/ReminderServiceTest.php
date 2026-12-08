@@ -331,7 +331,7 @@ class ReminderServiceTest extends TestCase {
 
 	public function testShouldSendFirstReminderReturnsFalseForInactiveContract(): void {
 		$contract = $this->openReminderWindow(self::FIRST_WINDOW_DAY);
-		$contract->setStatus(Contract::STATUS_CANCELLED);
+		$contract->setStatus(Contract::STATUS_ENDED);
 
 		$this->assertFalse($this->service->shouldSendFirstReminder($contract, self::TEST_USER));
 	}
@@ -379,7 +379,7 @@ class ReminderServiceTest extends TestCase {
 
 	public function testShouldSendFinalReminderReturnsFalseForInactiveContract(): void {
 		$contract = $this->openReminderWindow(self::FINAL_WINDOW_DAY);
-		$contract->setStatus(Contract::STATUS_CANCELLED);
+		$contract->setStatus(Contract::STATUS_ENDED);
 
 		$this->assertFalse($this->service->shouldSendFinalReminder($contract, self::TEST_USER));
 	}
@@ -846,7 +846,7 @@ class ReminderServiceTest extends TestCase {
 		$contract = $this->createContract($endDate, '', 'fixed');
 		$contract->setId(1);
 
-		$this->contractMapper->method('findByStatus')->with(Contract::STATUS_ACTIVE)->willReturn([$contract]);
+		$this->givenActiveContracts([$contract]);
 		$this->permissionService->method('getAllUsersWithAccess')->willReturn(['testuser']);
 		$this->permissionService->method('canUserSeeContract')->willReturn(true);
 		$this->settingsService->method('getUserReminderMode')->willReturn(SettingsService::REMINDER_MODE_ALL);
@@ -866,7 +866,7 @@ class ReminderServiceTest extends TestCase {
 		$contract->setId(1);
 		$contract->setReminderEnabled(0);
 
-		$this->contractMapper->method('findByStatus')->willReturn([$contract]);
+		$this->givenActiveContracts([$contract]);
 		$this->permissionService->method('getAllUsersWithAccess')->willReturn(['testuser']);
 		$this->permissionService->method('canUserSeeContract')->willReturn(true);
 		$this->settingsService->method('getUserReminderMode')->willReturn(SettingsService::REMINDER_MODE_ALL);
@@ -880,7 +880,7 @@ class ReminderServiceTest extends TestCase {
 		$contract = $this->createContract(new DateTime('2026-12-01'), '', 'fixed');
 		$contract->setId(1);
 
-		$this->contractMapper->method('findByStatus')->willReturn([$contract]);
+		$this->givenActiveContracts([$contract]);
 		$this->permissionService->method('getAllUsersWithAccess')->willReturn(['testuser']);
 		$this->permissionService->method('canUserSeeContract')->willReturn(true);
 		// The user switched reminders off entirely — the feed is empty for them.
@@ -898,7 +898,7 @@ class ReminderServiceTest extends TestCase {
 		$contract = $this->createContract(new DateTime('2020-01-01'), '', 'fixed');
 		$contract->setId(1);
 
-		$this->contractMapper->method('findByStatus')->willReturn([$contract]);
+		$this->givenActiveContracts([$contract]);
 		$this->permissionService->method('getAllUsersWithAccess')->willReturn(['testuser']);
 		$this->permissionService->method('canUserSeeContract')->willReturn(true);
 		$this->settingsService->method('getUserReminderMode')->willReturn(SettingsService::REMINDER_MODE_ALL);
@@ -990,7 +990,7 @@ class ReminderServiceTest extends TestCase {
 	public function testCalendarFeedKeepsDeadlineUntilEndOfDay(string $endDate, int $expectedCount): void {
 		$contract = $this->createContract(new DateTime($endDate), '', 'fixed');
 		$contract->setId(1);
-		$this->contractMapper->method('findByStatus')->willReturn([$contract]);
+		$this->givenActiveContracts([$contract]);
 		$this->permissionService->method('getAllUsersWithAccess')->willReturn(['testuser']);
 		$this->permissionService->method('canUserSeeContract')->willReturn(true);
 		$this->settingsService->method('getUserReminderMode')->willReturn(SettingsService::REMINDER_MODE_ALL);
@@ -1044,7 +1044,7 @@ class ReminderServiceTest extends TestCase {
 		$this->shortlyAfterLocalMidnight($zone);
 		$contract = $this->createContract(new DateTime('2026-11-10'), '', 'fixed');
 		$contract->setId(1);
-		$this->contractMapper->method('findByStatus')->willReturn([$contract]);
+		$this->givenActiveContracts([$contract]);
 		$this->permissionService->method('getAllUsersWithAccess')->willReturn(['testuser']);
 		$this->permissionService->method('canUserSeeContract')->willReturn(true);
 		$this->settingsService->method('getUserReminderMode')->willReturn(SettingsService::REMINDER_MODE_ALL);
@@ -1132,6 +1132,182 @@ class ReminderServiceTest extends TestCase {
 			->willReturn(true);
 
 		$this->assertSame(1, $this->service->checkAndSendReminders());
+	}
+
+	// ========================================
+	// Cancelled contracts
+	// ========================================
+
+	private function cancelledContract(?string $cancelledTo, ?DateTime $endDate = null): Contract {
+		$contract = $this->createContract($endDate ?? new DateTime('2026-09-30'), '3 months', 'auto_renewal', '12 months');
+		$contract->setId(7);
+		$contract->setStatus(Contract::STATUS_CANCELLED);
+		$contract->setCancelledOn(new DateTime('2026-03-01'));
+		$contract->setCancelledTo($cancelledTo !== null ? new DateTime($cancelledTo) : null);
+		return $contract;
+	}
+
+	public function testCancelledContractIsRemindedBeforeItRunsOut(): void {
+		$this->clockUtc = self::FIRST_WINDOW_DAY;
+		$contract = $this->cancelledContract('2026-06-30');
+		$this->settingsService->method('getReminderDays1')->willReturn(14);
+		$this->reminderSentMapper->expects($this->once())
+			->method('hasBeenSent')
+			->with(7, 'expiry_2026-06-30_first', self::TEST_USER)
+			->willReturn(false);
+
+		$this->assertSame('2026-06-30', $this->service->getReminderDeadline($contract, self::TEST_USER)?->format('Y-m-d'));
+		$this->assertTrue($this->service->shouldSendFirstReminder($contract, self::TEST_USER));
+	}
+
+	public function testCancelledContractUsesItsPerContractLeadTime(): void {
+		$this->clockUtc = self::FIRST_WINDOW_DAY;
+		$contract = $this->cancelledContract('2026-06-30');
+		$contract->setReminderDays(5);
+		$this->settingsService->method('getReminderDays1')->willReturn(14);
+		$this->reminderSentMapper->method('hasBeenSent')->willReturn(false);
+
+		$this->assertFalse($this->service->shouldSendFirstReminder($contract, self::TEST_USER));
+	}
+
+	public function testCancelledContractWithoutLeadTimeOverrideIsInsideTheDefaultWindow(): void {
+		$this->clockUtc = self::FIRST_WINDOW_DAY;
+		$contract = $this->cancelledContract('2026-06-30');
+		$this->settingsService->method('getReminderDays1')->willReturn(14);
+		$this->reminderSentMapper->method('hasBeenSent')->willReturn(false);
+
+		$this->assertTrue($this->service->shouldSendFirstReminder($contract, self::TEST_USER));
+	}
+
+	public function testCancelledContractGetsItsFinalReminder(): void {
+		$this->clockUtc = self::FINAL_WINDOW_DAY;
+		$contract = $this->cancelledContract('2026-06-30');
+		$this->settingsService->method('getReminderDays1')->willReturn(14);
+		$this->settingsService->method('getReminderDays2')->willReturn(3);
+		$this->reminderSentMapper->expects($this->once())
+			->method('hasBeenSent')
+			->with(7, 'expiry_2026-06-30_final', self::TEST_USER)
+			->willReturn(false);
+
+		$this->assertTrue($this->service->shouldSendFinalReminder($contract, self::TEST_USER));
+	}
+
+	public function testCancelledContractWithoutAnyEndHasNoDeadline(): void {
+		$this->clockUtc = self::FIRST_WINDOW_DAY;
+		$contract = $this->cancelledContract(null);
+		$contract->setEndDate(null);
+		$this->settingsService->method('getReminderDays1')->willReturn(14);
+		$this->reminderSentMapper->method('hasBeenSent')->willReturn(false);
+
+		$this->assertNull($this->service->getReminderDeadline($contract, self::TEST_USER));
+		$this->assertFalse($this->service->shouldSendFirstReminder($contract, self::TEST_USER));
+	}
+
+	public function testCancelledReminderAlreadySentIsNotRepeated(): void {
+		$this->clockUtc = self::FIRST_WINDOW_DAY;
+		$contract = $this->cancelledContract('2026-06-30');
+		$this->givenSingleContractForReminders($contract, [self::TEST_USER]);
+		$this->settingsService->method('getReminderDays1')->willReturn(14);
+		$this->settingsService->method('getReminderDays2')->willReturn(3);
+		$this->reminderSentMapper->method('hasBeenSent')->willReturn(true);
+
+		$this->emailService->expects($this->never())->method('sendReminder');
+
+		$this->assertSame(0, $this->service->checkAndSendReminders());
+	}
+
+	public function testCancelledContractWithRemindersDisabledStaysSilent(): void {
+		$this->clockUtc = self::FIRST_WINDOW_DAY;
+		$contract = $this->cancelledContract('2026-06-30');
+		$contract->setReminderEnabled(0);
+		$this->settingsService->method('getReminderDays1')->willReturn(14);
+		$this->reminderSentMapper->method('hasBeenSent')->willReturn(false);
+
+		$this->assertFalse($this->service->shouldSendFirstReminder($contract, self::TEST_USER));
+	}
+
+	public function testCancelledContractWhoseEndHasPassedIsNotReminded(): void {
+		$this->clockUtc = self::FIRST_WINDOW_DAY;
+		$contract = $this->cancelledContract('2026-06-19');
+		$this->settingsService->method('getReminderDays1')->willReturn(14);
+		$this->settingsService->method('getReminderDays2')->willReturn(3);
+		$this->reminderSentMapper->method('hasBeenSent')->willReturn(false);
+
+		$this->assertFalse($this->service->shouldSendFirstReminder($contract, self::TEST_USER));
+		$this->assertFalse($this->service->shouldSendFinalReminder($contract, self::TEST_USER));
+	}
+
+	public function testCancelledContractWithoutCancelledToEndsAtItsEndDateWithoutRenewal(): void {
+		$this->clockUtc = self::FIRST_WINDOW_DAY;
+		$running = $this->cancelledContract(null, new DateTime('2026-06-30'));
+		$this->assertSame('2026-06-30', $this->service->getReminderDeadline($running, self::TEST_USER)?->format('Y-m-d'));
+
+		$expired = $this->cancelledContract(null, new DateTime('2026-05-31'));
+		$this->assertSame('2026-05-31', $this->service->getReminderDeadline($expired, self::TEST_USER)?->format('Y-m-d'));
+	}
+
+	public function testEndedContractIsStillNotReminded(): void {
+		$this->clockUtc = self::FIRST_WINDOW_DAY;
+		$contract = $this->cancelledContract('2026-06-30');
+		$contract->setStatus(Contract::STATUS_ENDED);
+		$this->settingsService->method('getReminderDays1')->willReturn(14);
+		$this->reminderSentMapper->method('hasBeenSent')->willReturn(false);
+
+		$this->assertFalse($this->service->shouldSendFirstReminder($contract, self::TEST_USER));
+	}
+
+	public function testCancelledReminderIsSentWithTheRunsOutWording(): void {
+		$this->clockUtc = self::FIRST_WINDOW_DAY;
+		$contract = $this->cancelledContract('2026-06-30');
+		$this->givenSingleContractForReminders($contract, [self::TEST_USER]);
+		$this->settingsService->method('getReminderDays1')->willReturn(14);
+		$this->settingsService->method('getReminderDays2')->willReturn(3);
+		$this->reminderSentMapper->method('hasBeenSent')->willReturn(false);
+		$this->reminderSentMapper->method('insert')->willReturnArgument(0);
+
+		$this->emailService->expects($this->once())
+			->method('sendReminder')
+			->with($contract, self::TEST_USER, '30.06.2026', 'first', 'cancelled')
+			->willReturn(true);
+
+		$this->assertSame(1, $this->service->checkAndSendReminders());
+	}
+
+	public function testCalendarFeedListsCancelledContractsButNotPastOnes(): void {
+		$this->clockUtc = self::FIRST_WINDOW_DAY;
+		$upcoming = $this->cancelledContract('2026-07-31');
+		$past = $this->cancelledContract('2026-06-01');
+		$past->setId(8);
+		$active = $this->createContract(new DateTime('2026-08-15'), '', 'fixed');
+		$active->setId(9);
+		$trashed = $this->cancelledContract('2026-07-15');
+		$trashed->setId(10);
+		$trashed->setDeletedAt(new DateTime('2026-06-01'));
+
+		$this->contractMapper->method('findByStatus')->willReturnCallback(
+			static fn (string $status): array => match ($status) {
+				Contract::STATUS_ACTIVE => [$active],
+				Contract::STATUS_CANCELLED => [$upcoming, $past, $trashed],
+				default => [],
+			},
+		);
+		$this->permissionService->method('getAllUsersWithAccess')->willReturn([self::TEST_USER]);
+		$this->permissionService->method('canUserSeeContract')->willReturn(true);
+		$this->settingsService->method('getUserReminderMode')->willReturn(SettingsService::REMINDER_MODE_ALL);
+		$this->optOutMapper->method('findOptedOutUsers')->willReturn([]);
+
+		$result = $this->service->getUpcomingDeadlinesForUser(self::TEST_USER);
+
+		$ids = array_map(static fn (array $r): int => $r['contract']->getId(), $result);
+		sort($ids);
+		$this->assertSame([7, 9], $ids);
+	}
+
+	/** @param Contract[] $contracts Returned for the active status only. */
+	private function givenActiveContracts(array $contracts): void {
+		$this->contractMapper->method('findByStatus')->willReturnCallback(
+			static fn (string $status): array => $status === Contract::STATUS_ACTIVE ? $contracts : [],
+		);
 	}
 
 	/** @param string[] $users All may see the contract, mode "all", e-mail on. */
