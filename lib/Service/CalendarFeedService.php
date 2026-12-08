@@ -77,6 +77,9 @@ class CalendarFeedService {
 	 */
 	private function summary(Contract $contract): string {
 		$name = $contract->getName() !== '' ? $contract->getName() : $this->l10n->t('Vertrag');
+		if ($contract->getStatus() === Contract::STATUS_CANCELLED) {
+			return $this->l10n->t('Vertrag läuft aus: %s', [$name]);
+		}
 		if ($contract->getContractType() === 'auto_renewal') {
 			return $this->l10n->t('Kündigungsfrist: %s', [$name]);
 		}

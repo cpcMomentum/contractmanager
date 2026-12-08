@@ -641,6 +641,10 @@ OC.L10N.register(
     "Einnahmen monatlich" : "Einnahmen monatlich",
     "Saldo monatlich" : "Saldo monatlich",
     "Saldo jährlich" : "Saldo jährlich",
-    "Saldo = Kosten minus Einnahmen." : "Saldo = Kosten minus Einnahmen."
+    "Saldo = Kosten minus Einnahmen." : "Saldo = Kosten minus Einnahmen.",
+    "Vertrag läuft aus: %s" : "Vertrag läuft aus: %s",
+    "Der Vertrag ist gekündigt und endet am %s. Wenn du ihn weiter brauchst, kümmere dich rechtzeitig darum, ihn zu verlängern." : "Der Vertrag ist gekündigt und endet am %s. Wenn du ihn weiter brauchst, kümmere dich rechtzeitig darum, ihn zu verlängern.",
+    "Gekündigter Vertrag läuft aus" : "Gekündigter Vertrag läuft aus",
+    "Der Vertrag „%1$s\" ist gekündigt und läuft am **%2$s** aus. Wenn du ihn weiter brauchst, kümmere dich rechtzeitig darum, ihn zu verlängern." : "Der Vertrag „%1$s\" ist gekündigt und läuft am **%2$s** aus. Wenn du ihn weiter brauchst, kümmere dich rechtzeitig darum, ihn zu verlängern."
 },
 "nplurals=2; plural=(n != 1);");

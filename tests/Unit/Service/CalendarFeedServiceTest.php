@@ -82,6 +82,19 @@ class CalendarFeedServiceTest extends TestCase {
 		$this->assertStringContainsString('DTSTART;VALUE=DATE:20270315', $ics);
 	}
 
+	public function testCancelledContractIsLabelledAsRunningOut(): void {
+		$contract = $this->contract(13, 'Office', Contract::TYPE_AUTO_RENEWAL);
+		$contract->setStatus(Contract::STATUS_CANCELLED);
+		$this->reminderService->method('getUpcomingDeadlinesForUser')->willReturn([
+			['contract' => $contract, 'deadline' => new \DateTime('2027-01-31')],
+		]);
+
+		$ics = $this->service->buildIcs('alice');
+
+		$this->assertStringContainsString('SUMMARY:Vertrag läuft aus: Office', $ics);
+		$this->assertStringContainsString('DTSTART;VALUE=DATE:20270131', $ics);
+	}
+
 	public function testSpecialCharactersAreEscaped(): void {
 		$this->reminderService->method('getUpcomingDeadlinesForUser')->willReturn([
 			['contract' => $this->contract(13, 'Strom, Gas; Wasser', Contract::TYPE_AUTO_RENEWAL),
