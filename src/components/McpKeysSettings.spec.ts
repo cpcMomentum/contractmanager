@@ -83,6 +83,34 @@ describe('McpKeysSettings', () => {
 		expect(wrapper.html()).not.toContain('vwk_secret')
 	})
 
+	it('puts the new key into ready commands for every tool until closed', async () => {
+		service.create.mockResolvedValue({ token: 'vwk_secret', key })
+		const wrapper = await mountLoaded()
+		await wrapper.find('#mcp-keys-name').setValue('Neu')
+		await buttons(wrapper, 'Schlüssel erzeugen')[0]!.trigger('click')
+		await flushPromises()
+
+		const commands = wrapper.find('.stub-note--success').findAll('pre').map((pre) => pre.text())
+		expect(commands).toHaveLength(3)
+		expect(commands[0]).toContain('claude mcp add --transport http vertragswerk https://nc.example/apps/contractmanager/mcp --header "Authorization: Bearer vwk_secret"')
+		expect(commands[1]).toContain('opencode mcp add vertragswerk --global --url https://nc.example/apps/contractmanager/mcp --header "Authorization=Bearer vwk_secret"')
+		expect(commands[2]).toContain('"Authorization": "Bearer vwk_secret"')
+
+		await wrapper.find('.stub-note--success').findAll('.mcp-keys__copy')[1]!.trigger('click')
+		expect(copyText).toHaveBeenCalledWith(commands[1])
+
+		await buttons(wrapper, 'Schließen')[0]!.trigger('click')
+		expect(wrapper.html()).not.toContain('vwk_secret')
+	})
+
+	it('lists OpenCode with a placeholder when no new key is shown', async () => {
+		const wrapper = await mountLoaded()
+
+		const setup = wrapper.find('.mcp-keys__setup').text()
+		expect(setup).toContain('OpenCode')
+		expect(setup).toContain('Authorization=Bearer DEIN_SCHLÜSSEL')
+	})
+
 	it('copies the token', async () => {
 		service.create.mockResolvedValue({ token: 'vwk_secret', key })
 		const wrapper = await mountLoaded()

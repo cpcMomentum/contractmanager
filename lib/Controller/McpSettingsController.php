@@ -24,7 +24,7 @@ use OCP\IURLGenerator;
 use OCP\IUserManager;
 use Psr\Log\LoggerInterface;
 
-/** Nur für Nextcloud-Admins (ohne NoAdminRequired). Clients kommen per occ, siehe README. */
+/** Nur für Nextcloud-Admins (ohne NoAdminRequired). oidc-Clients kommen per occ, siehe README. */
 class McpSettingsController extends Controller {
 
 	public function __construct(
@@ -44,6 +44,10 @@ class McpSettingsController extends Controller {
 	}
 
 	public function show(): JSONResponse {
+		// Wer vor 1.16 eingeschaltet hat, hat nie eine URL bekommen; sonst bliebe der Endpunkt nach dem Update zu.
+		if ($this->settings->isSwitchedOn()) {
+			$this->fillResourceUrl();
+		}
 		$accesses = array_map(fn (array $access): array => $access + [
 			'displayName' => $this->users->getDisplayName($access['userId']) ?? $access['userId'],
 		], $this->keys->accesses());
@@ -74,8 +78,8 @@ class McpSettingsController extends Controller {
 		}
 
 		if ($switchedOn !== null) {
-			if ($switchedOn && $this->settings->resourceUrl() === '') {
-				$this->appConfig->setValueString(Application::APP_ID, McpSettings::KEY_RESOURCE_URL, $this->urls->linkToRouteAbsolute(Application::APP_ID . '.mcp.handle'));
+			if ($switchedOn) {
+				$this->fillResourceUrl();
 			}
 			$this->settings->setSwitchedOn($switchedOn);
 			$this->logger->warning('MCP-Zugang {state} durch {user}', [
@@ -118,5 +122,11 @@ class McpSettingsController extends Controller {
 		]);
 
 		return $this->show();
+	}
+
+	private function fillResourceUrl(): void {
+		if ($this->settings->resourceUrl() === '') {
+			$this->appConfig->setValueString(Application::APP_ID, McpSettings::KEY_RESOURCE_URL, $this->urls->linkToRouteAbsolute(Application::APP_ID . '.mcp.handle'));
+		}
 	}
 }

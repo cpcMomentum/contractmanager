@@ -49,6 +49,20 @@
 						{{ t('contractmanager', 'Schließen') }}
 					</NcButton>
 				</div>
+				<p>{{ t('contractmanager', 'Fertige Befehle mit diesem Schlüssel:') }}</p>
+				<div v-for="tool in tools" :key="tool.name" class="mcp-keys__command">
+					<h5 class="mcp-keys__tool">
+						{{ tool.name }}
+					</h5>
+					<div class="mcp-keys__row mcp-keys__row--top">
+						<pre class="mcp-keys__code">{{ tool.text }}</pre>
+						<NcButton class="mcp-keys__copy"
+							:aria-label="t('contractmanager', 'Befehl für {tool} kopieren', { tool: tool.name })"
+							@click="copyText(tool.text)">
+							{{ t('contractmanager', 'Kopieren') }}
+						</NcButton>
+					</div>
+				</div>
 			</NcNoteCard>
 
 			<NcNoteCard v-if="createError" type="error" :text="createError" />
@@ -128,26 +142,26 @@
 				{{ n('contractmanager', 'Ein Schlüssel gilt %n Tag.', 'Ein Schlüssel gilt %n Tage.', list.keyDays) }}
 			</p>
 
-			<h4 class="mcp-keys__subheading">
-				{{ t('contractmanager', 'Werkzeug einrichten') }}
-			</h4>
-			<p class="mcp-keys__hint">
-				{{ t('contractmanager', 'Ersetze {placeholder} durch den Schlüssel, den du oben erzeugt hast.', { placeholder: placeholderText }) }}
-			</p>
-			<h5 class="mcp-keys__tool">
-				Claude Code
-			</h5>
-			<pre class="mcp-keys__code">{{ claudeCode }}</pre>
-			<h5 class="mcp-keys__tool">
-				Cursor (~/.cursor/mcp.json)
-			</h5>
-			<pre class="mcp-keys__code">{{ cursorConfig }}</pre>
-			<h5 class="mcp-keys__tool">
-				claude.ai
-			</h5>
-			<p class="mcp-keys__hint">
-				{{ t('contractmanager', 'claude.ai verbindet sich ohne Schlüssel über die Anmeldung mit deinem Nextcloud-Konto, wenn deine Administration das eingerichtet hat.') }}
-			</p>
+			<div class="mcp-keys__setup">
+				<h4 class="mcp-keys__subheading">
+					{{ t('contractmanager', 'Werkzeug einrichten') }}
+				</h4>
+				<p class="mcp-keys__hint">
+					{{ t('contractmanager', 'Erzeuge oben einen Schlüssel, dann erscheinen diese Befehle fertig mit Schlüssel. Hast du schon einen, ersetze {placeholder} durch ihn.', { placeholder: placeholderText }) }}
+				</p>
+				<div v-for="tool in placeholderTools" :key="tool.name" class="mcp-keys__command">
+					<h5 class="mcp-keys__tool">
+						{{ tool.name }}
+					</h5>
+					<pre class="mcp-keys__code">{{ tool.text }}</pre>
+				</div>
+				<h5 class="mcp-keys__tool">
+					claude.ai
+				</h5>
+				<p class="mcp-keys__hint">
+					{{ t('contractmanager', 'claude.ai verbindet sich ohne Schlüssel über die Anmeldung mit deinem Nextcloud-Konto, wenn deine Administration das eingerichtet hat.') }}
+				</p>
+			</div>
 		</template>
 
 		<NcDialog :open="revoking !== null"
@@ -195,12 +209,26 @@ const token = ref('')
 const revoking = ref<McpKey | null>(null)
 
 const placeholderText = computed(() => t('contractmanager', 'DEIN_SCHLÜSSEL'))
-const claudeCode = computed(() => `claude mcp add --transport http vertragswerk ${list.value?.url ?? ''} --header "Authorization: Bearer ${placeholderText.value}"`)
-const cursorConfig = computed(() => JSON.stringify({
-	mcpServers: {
-		vertragswerk: { url: list.value?.url ?? '', headers: { Authorization: `Bearer ${placeholderText.value}` } },
-	},
-}, null, 2))
+
+interface ToolCommand {
+	name: string
+	text: string
+}
+
+function commandsFor(secret: string): ToolCommand[] {
+	const url = list.value?.url ?? ''
+	return [
+		{ name: 'Claude Code', text: `claude mcp add --transport http vertragswerk ${url} --header "Authorization: Bearer ${secret}"` },
+		{ name: 'OpenCode', text: `opencode mcp add vertragswerk --global --url ${url} --header "Authorization=Bearer ${secret}"` },
+		{
+			name: 'Cursor (~/.cursor/mcp.json)',
+			text: JSON.stringify({ mcpServers: { vertragswerk: { url, headers: { Authorization: `Bearer ${secret}` } } } }, null, 2),
+		},
+	]
+}
+
+const tools = computed(() => commandsFor(token.value))
+const placeholderTools = computed(() => commandsFor(placeholderText.value))
 
 function errorOf(e: unknown): { status?: number, message?: string } {
 	const response = (e as { response?: { status?: number, data?: { error?: string } } }).response
@@ -312,7 +340,18 @@ onBeforeUnmount(() => {
 	max-width: 620px;
 }
 
-.mcp-keys__row > :last-child {
+.mcp-keys__row--top {
+	align-items: flex-start;
+	max-width: none;
+}
+
+.mcp-keys__row--top .mcp-keys__code {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+}
+
+.mcp-keys__row > :not(:first-child) {
 	flex-shrink: 0;
 }
 

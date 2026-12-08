@@ -26,22 +26,43 @@
 			<NcNoteCard v-if="actionError" type="error" :text="actionError" />
 
 			<NcNoteCard v-if="status.switchedOn && status.ready" type="success">
-				<p>{{ t('contractmanager', 'Der Endpunkt ist eingerichtet. In Claude wird diese Adresse eingetragen:') }}</p>
-				<p><code>{{ status.resourceUrl }}</code></p>
+				<p>{{ t('contractmanager', 'Der KI-Zugriff ist eingeschaltet. Jede Person mit VertragsWerk-Rolle erzeugt jetzt unter Einstellungen › KI-Zugriff ihren eigenen Schlüssel und findet dort die fertigen Befehle für ihr Werkzeug.') }}</p>
+				<p>{{ t('contractmanager', 'Adresse des Endpunkts:') }} <code>{{ status.resourceUrl }}</code></p>
 			</NcNoteCard>
 			<NcNoteCard v-else-if="status.switchedOn && status.problems.length" type="warning">
 				<p v-for="problem in status.problems" :key="problem" class="mcp__problem">
 					{{ problem }}
 				</p>
 			</NcNoteCard>
-
-			<p class="mcp__hint mcp__hint--small">
-				{{ t('contractmanager', 'Für Schlüssel ist kein occ nötig: Die Endpunkt-URL wird beim Einschalten automatisch gesetzt, und die Nutzer erzeugen ihre Schlüssel selbst in VertragsWerk unter Einstellungen › KI-Zugriff. Nur die zugelassenen oidc-Clients für claude.ai werden weiterhin per occ eingetragen. Die Schritte stehen in der Anleitung.') }}
-				<a class="mcp__link"
-					href="https://github.com/cpcMomentum/contractmanager/blob/main/README.md#ki-zugriff-über-mcp"
-					target="_blank"
-					rel="noopener noreferrer">{{ t('contractmanager', 'Anleitung öffnen') }}</a>
+			<p v-else-if="!status.switchedOn" class="mcp__hint mcp__hint--small">
+				{{ t('contractmanager', 'Nach dem Einschalten erzeugt jede Person mit VertragsWerk-Rolle ihren eigenen Schlüssel unter Einstellungen › KI-Zugriff.') }}
 			</p>
+
+			<div v-if="status.switchedOn && status.hints.length" class="mcp__hints">
+				<p class="mcp__hints-title">
+					{{ t('contractmanager', 'Empfehlungen') }}
+				</p>
+				<p v-for="hint in status.hints" :key="hint" class="mcp__hint mcp__hint--small">
+					{{ hint }}
+				</p>
+			</div>
+
+			<details class="mcp__oauth">
+				<summary>{{ t('contractmanager', 'Anmeldung über claude.ai (optional)') }}</summary>
+				<p class="mcp__hint mcp__hint--small">
+					{{ t('contractmanager', 'claude.ai meldet sich ohne Schlüssel über das Nextcloud-Konto an. Dafür braucht es die App „OpenID Connect Provider“ (oidc) und einen Client, den die Administration einmalig per occ zulässt.') }}
+					<a class="mcp__link"
+						href="https://github.com/cpcMomentum/contractmanager/blob/main/README.md#anmeldung-über-claudeai"
+						target="_blank"
+						rel="noopener noreferrer">{{ t('contractmanager', 'Anleitung öffnen') }}</a>
+				</p>
+				<p v-if="status.clients > 0" class="mcp__hint mcp__hint--small">
+					{{ n('contractmanager', '%n zugelassener Client.', '%n zugelassene Clients.', status.clients) }}
+				</p>
+				<p v-for="hint in status.oauthHints" :key="hint" class="mcp__hint mcp__hint--small">
+					{{ hint }}
+				</p>
+			</details>
 
 			<h4 class="mcp__subheading">
 				{{ t('contractmanager', 'Gültigkeit neuer Schlüssel') }}
@@ -127,7 +148,7 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { translate as t } from '@nextcloud/l10n'
+import { translate as t, translatePlural as n } from '@nextcloud/l10n'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
@@ -226,6 +247,28 @@ onMounted(load)
 
 .mcp__problem + .mcp__problem {
 	margin-top: 8px;
+}
+
+.mcp__hints {
+	margin-top: 12px;
+}
+
+.mcp__hints-title {
+	margin: 0;
+	font-weight: 600;
+}
+
+.mcp__hints .mcp__hint--small {
+	margin: 4px 0 0;
+}
+
+.mcp__oauth {
+	margin-top: 16px;
+}
+
+.mcp__oauth summary {
+	cursor: pointer;
+	font-weight: 600;
 }
 
 .mcp__link {

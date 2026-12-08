@@ -135,6 +135,23 @@ class McpSettingsControllerTest extends TestCase {
 		$this->assertSame(Http::STATUS_OK, $this->controller()->update(true)->getStatus());
 	}
 
+	public function testShowFillsAMissingUrlWhenSwitchedOnBeforeTheUpdate(): void {
+		$this->switchedOn = true;
+		$this->appConfig->expects($this->once())->method('setValueString')
+			->with('contractmanager', McpSettings::KEY_RESOURCE_URL, 'https://cloud.example/contractmanager.mcp.handle');
+
+		$this->controller()->show();
+	}
+
+	public function testShowLeavesTheUrlAloneWhenSwitchedOffOrAlreadySet(): void {
+		$this->appConfig->expects($this->never())->method('setValueString');
+		$this->controller()->show();
+
+		$this->switchedOn = true;
+		$this->resourceUrl = 'https://proxy.example/mcp';
+		$this->controller()->show();
+	}
+
 	public function testSwitchingOnKeepsAnExistingResourceUrl(): void {
 		$this->resourceUrl = 'https://proxy.example/mcp';
 		$this->appConfig->expects($this->never())->method('setValueString');
