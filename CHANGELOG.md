@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.17.2] - 2026-12-08
+
+### Added
+- **Erinnerung vor dem Auslaufen gekündigter Verträge**: Ein gekündigter Vertrag mit aktiver Erinnerung meldet sich jetzt vor dem Datum „Gekündigt zum“ (oder vor dem Vertragsende), per E-Mail, in Talk und im Kalender-Abo. So lässt sich rechtzeitig entscheiden, ob der Vertrag doch verlängert werden soll. Liegt das Datum beim Update schon im Erinnerungsfenster, kommt die Erinnerung beim nächsten Lauf der Hintergrundaufgabe; ist es schon vorbei, kommt keine (#587)
+- **Fertige Befehle für KI-Werkzeuge**: Nach dem Erzeugen eines Schlüssels unter Einstellungen › KI-Zugriff zeigt VertragsWerk die Befehle für Claude Code, OpenCode und Cursor mit dem neuen Schlüssel zum Kopieren. OpenCode ist neu dabei (#589)
+
+### Changed
+- Die Verwaltung des KI-Zugriffs über MCP trennt Empfehlungen (etwa Audit-Log) von dem, was den Endpunkt sperrt, und zeigt bei eingeschaltetem Endpunkt den nächsten Schritt. Die Anmeldung über claude.ai mit oidc steht in einem eigenen, eingeklappten Bereich. Die Anleitung in der README beginnt mit den Schritten ohne occ (#589)
+
+### Fixed
+- War der MCP-Endpunkt schon vor 1.16 eingeschaltet, blieb er nach dem Update geschlossen, weil die Endpunkt-URL fehlte. VertragsWerk setzt sie jetzt beim Öffnen der Verwaltung (#589)
+
 ## [1.17.1] - 2026-12-08
 
 ### Fixed
@@ -624,7 +636,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - German date format (DD.MM.YYYY)
 - Structured cancellation period input
 
-[Unreleased]: https://github.com/cpcMomentum/contractmanager/compare/v1.17.1...HEAD
+[Unreleased]: https://github.com/cpcMomentum/contractmanager/compare/v1.17.2...HEAD
+[1.17.2]: https://github.com/cpcMomentum/contractmanager/compare/v1.17.1...v1.17.2
 [1.17.1]: https://github.com/cpcMomentum/contractmanager/compare/v1.17.0...v1.17.1
 [1.17.0]: https://github.com/cpcMomentum/contractmanager/compare/v1.16.0...v1.17.0
 [1.16.0]: https://github.com/cpcMomentum/contractmanager/compare/v1.15.0...v1.16.0

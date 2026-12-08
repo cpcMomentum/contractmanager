@@ -1,4 +1,38 @@
 {
+	"1.17.2": [
+		{
+			"title": {
+				"de": "Erinnerung vor dem Auslaufen gekündigter Verträge",
+				"en": "Reminder before cancelled contracts expire"
+			},
+			"text": {
+				"de": "Ein gekündigter Vertrag meldet sich rechtzeitig vor dem Auslaufen. So bleibt Zeit zu entscheiden, ob er doch verlängert werden soll.",
+				"en": "A cancelled contract now sends a reminder before it expires, leaving time to decide whether to renew it after all."
+			},
+			"icon": "bell-ring",
+			"where": {
+				"de": "Vertrag › Erinnerung",
+				"en": "Contract › Reminder"
+			},
+			"plus": false
+		},
+		{
+			"title": {
+				"de": "Fertige Befehle für KI-Werkzeuge",
+				"en": "Ready-made commands for AI tools"
+			},
+			"text": {
+				"de": "Nach dem Erzeugen eines Schlüssels stehen die Befehle für Claude Code, OpenCode und Cursor fertig mit Schlüssel zum Kopieren bereit.",
+				"en": "After creating a key, the commands for Claude Code, OpenCode and Cursor are ready to copy with the key filled in."
+			},
+			"icon": "star",
+			"where": {
+				"de": "Einstellungen › KI-Zugriff",
+				"en": "Settings › AI access"
+			},
+			"plus": true
+		}
+	],
 	"1.17.1": [],
 	"1.17.0": [
 		{
