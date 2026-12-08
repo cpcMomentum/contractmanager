@@ -83,8 +83,9 @@ export default {
 		while (waited < MAX_WAIT_MS) {
 			await wait(POLL_INTERVAL_MS, signal)
 			waited += POLL_INTERVAL_MS
-			const poll = await request(() => axios.get<ExtractionResult>(
+			const poll = await request(() => axios.post<ExtractionResult>(
 				generateUrl('/apps/contractmanager/api/extraction/poll/' + taskId),
+				null,
 				{ signal },
 			), signal)
 			if (poll.data.pending) {

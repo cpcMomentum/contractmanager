@@ -69,7 +69,7 @@ return [
         // AI Extraction API routes
         ['name' => 'extraction#status', 'url' => '/api/extraction/status', 'verb' => 'GET'],
         ['name' => 'extraction#extract', 'url' => '/api/extraction/extract', 'verb' => 'POST'],
-        ['name' => 'extraction#poll', 'url' => '/api/extraction/poll/{taskId}', 'verb' => 'GET'],
+        ['name' => 'extraction#poll', 'url' => '/api/extraction/poll/{taskId}', 'verb' => 'POST'],
 
         // Berichte (WerkPlus, vw_reports)
         ['name' => 'report#status',   'url' => '/api/reports',        'verb' => 'GET'],

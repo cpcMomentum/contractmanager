@@ -302,6 +302,46 @@ describe('ContractForm: Dokumentanalyse', () => {
 		expect((wrapper.vm as unknown as Vm).extracting).toBe(false)
 	})
 
+	it('startet keine Analyse im neu geöffneten Formular, wenn die alte Dateiwahl spät zurückkommt', async () => {
+		let choose: (path: string) => void = () => {}
+		vi.mocked(getFilePickerBuilder).mockReturnValue({
+			setMultiSelect() { return this },
+			setType() { return this },
+			setMimeTypeFilter() { return this },
+			build: () => ({ pick: () => new Promise<string>((resolve) => { choose = resolve }) }),
+		} as never)
+		const wrapper = await mountForm()
+		const { signals } = hangingExtraction()
+		await wrapper.find('.ai-extract-row button').trigger('click')
+		await wrapper.setProps({ show: false })
+		await wrapper.setProps({ show: true })
+
+		choose('/Verträge/a.pdf')
+		await flushPromises()
+
+		expect(signals).toHaveLength(0)
+		expect((wrapper.vm as unknown as Vm).extracting).toBe(false)
+	})
+
+	it('startet keine Analyse, wenn das Formular während der Dateiwahl entfernt wurde', async () => {
+		let choose: (path: string) => void = () => {}
+		vi.mocked(getFilePickerBuilder).mockReturnValue({
+			setMultiSelect() { return this },
+			setType() { return this },
+			setMimeTypeFilter() { return this },
+			build: () => ({ pick: () => new Promise<string>((resolve) => { choose = resolve }) }),
+		} as never)
+		const wrapper = await mountForm()
+		const { signals } = hangingExtraction()
+		await wrapper.find('.ai-extract-row button').trigger('click')
+		wrapper.unmount()
+
+		choose('/Verträge/a.pdf')
+		await flushPromises()
+
+		expect(signals).toHaveLength(0)
+	})
+
 	it('zeigt nach Schließen und Wiederöffnen den Analyse-Knopf wieder aktiv', async () => {
 		const wrapper = await mountForm()
 		hangingExtraction()

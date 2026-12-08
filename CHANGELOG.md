@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.17.1] - 2026-12-08
+
+### Fixed
+- KI-Vertragsanalyse über den Nextcloud-Assistenten: Die Abfrage einer laufenden Analyse ist jetzt gegen Anfragen von fremden Seiten geschützt. Ein Browser-Tab, der beim Update noch offen war, meldet bei der Analyse einen Fehler, bis er neu geladen wird (#565)
+- Wird das Formular während der Dateiauswahl geschlossen und wieder geöffnet, startet die alte Auswahl keine Analyse mehr im neuen Formular (#565)
+- Text aus gescannten Dokumenten kann die Anweisungen an die KI nicht mehr über abgewandelte Markierungen umgehen (#565)
+
 ## [1.17.0] - 2026-12-06
 
 ### Added
@@ -617,7 +624,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - German date format (DD.MM.YYYY)
 - Structured cancellation period input
 
-[Unreleased]: https://github.com/cpcMomentum/contractmanager/compare/v1.17.0...HEAD
+[Unreleased]: https://github.com/cpcMomentum/contractmanager/compare/v1.17.1...HEAD
+[1.17.1]: https://github.com/cpcMomentum/contractmanager/compare/v1.17.0...v1.17.1
 [1.17.0]: https://github.com/cpcMomentum/contractmanager/compare/v1.16.0...v1.17.0
 [1.16.0]: https://github.com/cpcMomentum/contractmanager/compare/v1.15.0...v1.16.0
 [1.15.0]: https://github.com/cpcMomentum/contractmanager/compare/v1.14.1...v1.15.0

@@ -44,23 +44,29 @@ class AiClient {
 	}
 
 	public function isConfigured(): bool {
+		return $this->configured(null);
+	}
+
+	/** @return array{source: string, configured: bool, assistant: array{text: bool, ocr: bool}} */
+	public function status(): array {
+		$assistant = $this->assistant->status();
+		return [
+			'source' => $this->settings->source(),
+			'configured' => $this->configured($assistant),
+			'assistant' => $assistant,
+		];
+	}
+
+	/** @param array{text: bool, ocr: bool}|null $assistant */
+	private function configured(?array $assistant): bool {
 		$source = $this->settings->source();
 		if (!in_array($source, $this->app->allowedSources(), true)) {
 			return false;
 		}
 		if ($source === AiSettings::SOURCE_ASSISTANT) {
-			return $this->assistant->status()['text'];
+			return ($assistant ?? $this->assistant->status())['text'];
 		}
 		return $this->settings->isOwnConfigured();
-	}
-
-	/** @return array{source: string, configured: bool, assistant: array{text: bool, ocr: bool}} */
-	public function status(): array {
-		return [
-			'source' => $this->settings->source(),
-			'configured' => $this->isConfigured(),
-			'assistant' => $this->assistant->status(),
-		];
 	}
 
 	private function assertAllowed(string $source): void {
