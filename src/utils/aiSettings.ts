@@ -27,7 +27,7 @@ export const AI_DEFAULT_URLS: Record<string, string> = {
 // Must match AiSettings::DEFAULT_MODELS; both are tested against tests/fixtures/ai-default-models.json.
 export const AI_DEFAULT_MODELS: Record<string, string> = {
 	claude: 'claude-sonnet-5-5',
-	openai_compatible: 'gpt-4o',
+	openai_compatible: 'gpt-6-luna',
 }
 
 function isDefaultUrl(url: string, provider: string): boolean {
