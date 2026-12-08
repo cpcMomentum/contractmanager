@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Die Vertragsanalyse über OpenAI funktioniert mit den neuen Modellen. VertragsWerk schickt die Längengrenze der Antwort jetzt so, wie OpenAI sie für diese Modelle verlangt. War ein neues Modell eingetragen, scheiterte die Analyse bisher mit der Meldung „Unsupported parameter: 'max_tokens'“. Andere OpenAI-kompatible Server wie Ollama, LM Studio oder Mistral bekommen wie bisher eine feste Grenze von 2048 Tokens.
+
+### Changed
+
+- Ist bei OpenAI kein Modell eingetragen, nimmt VertragsWerk jetzt `gpt-6-luna`. OpenAI schaltet `gpt-4o` am 14. Januar 2027 ab und nennt `gpt-6-luna` als Nachfolger. Wer `gpt-4o` oder ein anderes älteres Modell ausdrücklich eingetragen hat, sollte es in der Verwaltung unter KI-Vertragsanalyse ändern. Bei Modellen, die weniger als 16.000 Tokens antworten dürfen, meldet OpenAI jetzt einen Fehler.
+
 ## [1.17.2] - 2026-12-08
 
 ### Added

@@ -35,7 +35,7 @@ class AiSettings {
 	];
 	public const DEFAULT_MODELS = [
 		self::PROVIDER_CLAUDE => 'claude-sonnet-5-5',
-		self::PROVIDER_OPENAI => 'gpt-4o',
+		self::PROVIDER_OPENAI => 'gpt-6-luna',
 	];
 
 	public function __construct(
