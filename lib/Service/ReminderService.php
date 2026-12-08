@@ -380,11 +380,17 @@ class ReminderService {
 	 *
 	 * For auto_renewal contracts: cancellation deadline (endDate minus cancellationPeriod)
 	 * For fixed contracts: the end date itself (contract simply expires)
+	 * For cancelled contracts: the day they run out
 	 *
 	 * @param string|null $userId Recipient whose "today" applies (server timezone if null)
 	 * @param DateTime|null $today Already determined "today" of that recipient
 	 */
 	public function getReminderDeadline(Contract $contract, ?string $userId = null, ?DateTime $today = null): ?DateTime {
+		if ($contract->getStatus() === Contract::STATUS_CANCELLED) {
+			// A cancelled contract does not renew: it runs out on "cancelled to", else on its end date.
+			$end = $contract->getCancelledTo() ?? $contract->getEndDate();
+			return $end !== null ? clone $end : null;
+		}
 		$today = $today ?? $this->today($userId);
 		if ($contract->getContractType() === 'auto_renewal') {
 			return $this->calculateCancellationDeadline($contract, $today);
@@ -408,8 +414,13 @@ class ReminderService {
 		$today = $this->today($userId);
 		$accessUsers = $this->permissionService->getAllUsersWithAccess();
 		$result = [];
-		foreach ($this->contractMapper->findByStatus(Contract::STATUS_ACTIVE) as $contract) {
-			if (!$this->isContractEligibleForReminder($contract)) {
+		$contracts = [
+			...$this->contractMapper->findByStatus(Contract::STATUS_ACTIVE),
+			...$this->contractMapper->findByStatus(Contract::STATUS_CANCELLED),
+		];
+		foreach ($contracts as $contract) {
+			// findByStatus also returns contracts in the trash.
+			if ($contract->getDeletedAt() !== null || !$this->isContractEligibleForReminder($contract)) {
 				continue;
 			}
 			$deadline = $this->getReminderDeadline($contract, $userId, $today);
@@ -514,8 +525,7 @@ class ReminderService {
 	 * Check if a contract is eligible for any reminder
 	 */
 	private function isContractEligibleForReminder(Contract $contract): bool {
-		// Only active contracts with reminders enabled
-		if ($contract->getStatus() !== Contract::STATUS_ACTIVE) {
+		if (!in_array($contract->getStatus(), [Contract::STATUS_ACTIVE, Contract::STATUS_CANCELLED], true)) {
 			return false;
 		}
 		if (!$contract->getReminderEnabled()) {
@@ -537,6 +547,10 @@ class ReminderService {
 	 * @return string Unique identifier
 	 */
 	private function getReminderType(Contract $contract, string $type, DateTime $today): string {
+		if ($contract->getStatus() === Contract::STATUS_CANCELLED) {
+			$endDateStr = $this->getReminderDeadline($contract)?->format('Y-m-d') ?? 'unknown';
+			return "expiry_{$endDateStr}_{$type}";
+		}
 		// Use effective end date so auto-renewal contracts get new reminders per renewal period
 		$effectiveEnd = $this->getEffectiveEndDate($contract, $today);
 		$endDateStr = $effectiveEnd?->format('Y-m-d') ?? 'unknown';
@@ -560,7 +574,8 @@ class ReminderService {
 		}
 
 		$deadlineFormatted = $deadline->format('d.m.Y');
-		$contractType = $contract->getContractType();
+		// 'cancelled' selects the "runs out" wording; otherwise the contract type does.
+		$contractType = $contract->getStatus() === Contract::STATUS_CANCELLED ? Contract::STATUS_CANCELLED : $contract->getContractType();
 		$delivered = false;
 
 		// 1. Send to the user's personal Talk chat if they configured one

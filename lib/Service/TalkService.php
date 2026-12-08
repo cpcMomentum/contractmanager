@@ -69,13 +69,24 @@ class TalkService {
 	 * @param string $contractName The contract name
 	 * @param string $deadline The deadline date formatted
 	 * @param string $reminderType 'first' or 'final'
+	 * @param string $contractType Reminder wording: 'auto_renewal', 'fixed' or 'cancelled' (Contract::STATUS_CANCELLED)
 	 * @return bool True if message was sent successfully
 	 */
 	public function sendReminderMessage(string $chatToken, string $contractName, string $deadline, string $reminderType, string $contractType = 'auto_renewal', ?string $userId = null): bool {
 		$user = $userId !== null ? $this->userManager->get($userId) : null;
 		$l = $this->l10nFactory->get(Application::APP_ID, $user !== null ? $this->l10nFactory->getUserLanguage($user) : null);
 
-		if ($contractType === 'auto_renewal') {
+		if ($contractType === 'cancelled') {
+			$title = $l->t('Gekündigter Vertrag läuft aus');
+			$body = $l->t('Der Vertrag „%1$s" ist gekündigt und läuft am **%2$s** aus. Wenn du ihn weiter brauchst, kümmere dich rechtzeitig darum, ihn zu verlängern.', [$contractName, $deadline]);
+			if ($reminderType === 'first') {
+				$footer = $l->t('Dies ist die erste Erinnerung.');
+				$message = "📋 **$title**\n\n$body\n\n_{$footer}_";
+			} else {
+				$footer = $l->t('Dies ist die letzte Erinnerung.');
+				$message = "⚠️ **$title**\n\n$body\n\n_{$footer}_";
+			}
+		} elseif ($contractType === 'auto_renewal') {
 			if ($reminderType === 'first') {
 				$title = $l->t('Kündigungserinnerung');
 				$body = $l->t('Der Vertrag „%1$s" muss bis zum **%2$s** gekündigt werden.', [$contractName, $deadline]);
