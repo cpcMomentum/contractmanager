@@ -26,7 +26,7 @@ Ohne sie ist der Migrator zwar registriert, wird aber nicht ausgelöst.
 
 ## KI-Zugriff über MCP
 
-KI-Werkzeuge (Claude Code, Cursor, VS Code, claude.ai) können VertragsWerk als MCP-Server nutzen.
+KI-Werkzeuge (Claude Code, OpenCode, Cursor, VS Code, claude.ai) können VertragsWerk als MCP-Server nutzen.
 Die Anmeldung läuft entweder mit einem persönlichen App-Schlüssel oder per OAuth (oidc,
 nur für claude.ai nötig), jeweils als die Nextcloud-Person. Claude sieht und darf
 genau das, was diese Person in VertragsWerk sieht und darf. Der Zugang ist Teil von
@@ -38,32 +38,36 @@ Werkzeuge: `list_contracts`, `get_contract`, `list_categories`, `upcoming_deadli
 Übertragen, Einstellungen und Berechtigungen gibt es über MCP nicht. Die Sichtbarkeit
 „privat“ lässt sich beim Anlegen setzen, über MCP aber nicht ändern.
 
-### Einrichten mit App-Schlüssel
+### In drei Schritten einrichten (ohne occ)
 
-Der einfache Weg für Claude Code, Cursor und VS Code, ohne oidc.
+Für Claude Code, OpenCode, Cursor und VS Code reicht ein persönlicher Schlüssel.
 
 1. Als Admin unter **Verwaltung › KI-Zugriff über MCP** den Endpunkt einschalten. Die
-   Endpunkt-URL wird dabei automatisch eingetragen. Dort steht auch, wie viele Tage ein
-   Schlüssel gilt (Standard 90) und welche Zugriffe es gibt; einzelne lassen sich sperren.
-2. Jede Person mit VertragsWerk-Rolle legt in VertragsWerk unter **Einstellungen › KI-Zugriff**
-   einen Schlüssel an (nur lesend oder mit Schreibrecht, höchstens 5 gültige). Er beginnt
-   mit `vwmcp_` und wird nur einmal angezeigt.
-3. Das Werkzeug verbinden:
+   Adresse trägt VertragsWerk dabei selbst ein. Dort lässt sich auch einstellen, wie viele
+   Tage ein Schlüssel gilt (Standard 90), und jeder Zugang einzeln sperren.
+2. Jede Person mit VertragsWerk-Rolle erzeugt in VertragsWerk unter **Einstellungen › KI-Zugriff**
+   einen Schlüssel (nur lesend oder mit Schreibrecht, höchstens 5 gültige). Er wird nur
+   einmal angezeigt.
+3. Direkt darunter stehen die fertigen Befehle mit diesem Schlüssel. Einen kopieren und im
+   Terminal ausführen beziehungsweise in die Konfiguration übernehmen, zum Beispiel:
 
 ```bash
-URL="https://cloud.example.com/apps/contractmanager/mcp"   # mit /index.php, falls die Instanz keine Pretty-URLs hat
-claude mcp add --transport http vertragswerk "$URL" --header "Authorization: Bearer vwmcp_…"
+claude mcp add --transport http vertragswerk "https://cloud.example.com/apps/contractmanager/mcp" --header "Authorization: Bearer vwmcp_…"
+opencode mcp add vertragswerk --global --url "https://cloud.example.com/apps/contractmanager/mcp" --header "Authorization=Bearer vwmcp_…"
 ```
 
 ```json
 // Cursor: ~/.cursor/mcp.json
-{ "mcpServers": { "vertragswerk": { "url": "<URL>", "headers": { "Authorization": "Bearer vwmcp_…" } } } }
+{ "mcpServers": { "vertragswerk": { "url": "https://cloud.example.com/apps/contractmanager/mcp", "headers": { "Authorization": "Bearer vwmcp_…" } } } }
 ```
 
 Der Schlüssel handelt mit den Rechten der Person. Wer die VertragsWerk-Rolle verliert, kommt
 nicht mehr durch; beim Löschen eines Kontos verschwinden seine Schlüssel.
 
-### Einrichten mit oidc (claude.ai)
+Empfehlungen wie das Audit-Log zeigt die Verwaltung unter dem Schalter an. Sie sperren den
+Endpunkt nicht.
+
+### Anmeldung über claude.ai
 
 Nur nötig, wenn Personen sich aus claude.ai (Web, Desktop, Mobil) verbinden sollen; oidc
 bleibt dafür eine Option neben den Schlüsseln. Voraussetzungen: die App **OpenID Connect Provider** (`oidc`) ab 2.5, ein verteilter Cache
@@ -72,7 +76,6 @@ Die Bearer-Prüfung von `user_oidc` (`oidc_provider_bearer_validation`) bleibt a
 
 ```bash
 URL="https://cloud.example.com/apps/contractmanager/mcp"   # mit /index.php, falls die Instanz keine Pretty-URLs hat
-occ config:app:set contractmanager mcp_resource_url --value="$URL"
 occ config:app:set oidc refresh_expire_time --value=2592000
 
 # claude.ai, Desktop, Mobil
@@ -88,6 +91,8 @@ occ config:app:set contractmanager mcp_allowed_clients --value="<client-id-1>,<c
 ```
 
 Danach unter **Verwaltung › KI-Zugriff über MCP** in VertragsWerk den Endpunkt einschalten.
+Die Endpunkt-URL (`mcp_resource_url`) setzt VertragsWerk dabei selbst; per occ nur
+überschreiben, wenn die Instanz hinter einem Proxy unter anderer Adresse erreichbar ist.
 Fehlt noch etwas, steht es dort und unter **Verwaltung › Übersicht**.
 
 In Claude Code:

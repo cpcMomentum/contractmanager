@@ -19,6 +19,14 @@ use OCP\L10N\IFactory;
 /** Zustand des Endpunkts für Verwaltung und Setup-Check, mit übersetzten Texten zu den Kennungen des Kerns. */
 class McpStatus {
 
+	/** Woran der Endpunkt scheitert; alle anderen Befunde sind Empfehlungen. */
+	private const BLOCKING = [
+		McpDiagnosis::NO_LICENSE,
+		McpDiagnosis::NO_OIDC,
+		McpDiagnosis::NO_CLIENTS,
+		McpDiagnosis::NO_RESOURCE_URL,
+	];
+
 	public function __construct(
 		private McpSettings $settings,
 		private McpDiagnosis $diagnosis,
@@ -28,30 +36,44 @@ class McpStatus {
 	}
 
 	/**
-	 * @return array{switchedOn: bool, ready: bool, licensed: bool, resourceUrl: string, clients: int, problems: list<string>}
+	 * @return array{switchedOn: bool, ready: bool, licensed: bool, resourceUrl: string, clients: int, problems: list<string>, hints: list<string>, oauthHints: list<string>}
 	 */
 	public function status(): array {
+		$found = $this->diagnosis->problems();
+		$blocking = array_intersect_key($found, array_flip(self::BLOCKING));
+		$ready = $this->settings->isEnabled() && $blocking === [];
+		$oauth = array_intersect_key($found, [McpDiagnosis::SHORT_REFRESH => true]);
+		$hints = array_diff_key($found, $blocking, $oauth);
+		// Die Verwaltung zeigt die fehlende Lizenz als eigenen Hinweis mit Link.
+		unset($blocking[McpDiagnosis::NO_LICENSE]);
+
 		return [
 			'switchedOn' => $this->settings->isSwitchedOn(),
-			'ready' => $this->settings->isEnabled() && $this->diagnosis->problems() === [],
+			'ready' => $ready,
 			'licensed' => $this->app->licensed(),
 			'resourceUrl' => $this->settings->resourceUrl(),
 			'clients' => count($this->settings->allowedClients()),
-			// Die Verwaltung zeigt die fehlende Lizenz als eigenen Hinweis mit Link.
-			'problems' => $this->problemTexts(false),
+			'problems' => $this->texts($blocking),
+			'hints' => $this->texts($hints),
+			'oauthHints' => $this->texts($oauth),
 		];
 	}
 
 	/**
 	 * @return list<string>
 	 */
-	public function problemTexts(bool $withLicense = true): array {
+	public function problemTexts(): array {
+		return $this->texts($this->diagnosis->problems());
+	}
+
+	/**
+	 * @param array<string, list<string>> $problems
+	 * @return list<string>
+	 */
+	private function texts(array $problems): array {
 		$l = $this->l();
 		$texts = [];
-		foreach ($this->diagnosis->problems() as $code => $values) {
-			if (!$withLicense && $code === McpDiagnosis::NO_LICENSE) {
-				continue;
-			}
+		foreach ($problems as $code => $values) {
 			$texts[] = match ($code) {
 				McpDiagnosis::NO_LICENSE => $l->t('Der KI-Zugriff über MCP ist Teil von WerkPlus. Ohne WerkPlus-Lizenz weist der Endpunkt jede Anfrage ab, die Einstellungen bleiben gespeichert.'),
 				McpDiagnosis::NO_OIDC => $l->t('Die App „OpenID Connect Provider“ (oidc) ist nicht aktiv. Ohne sie kann sich niemand am MCP-Endpunkt anmelden.'),

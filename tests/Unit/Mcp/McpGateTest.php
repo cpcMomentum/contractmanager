@@ -137,8 +137,8 @@ class McpGateTest extends TestCase {
 		$diagnosis->method('problems')->willReturn([McpDiagnosis::NO_LICENSE => [], McpDiagnosis::SHORT_REFRESH => ['900']]);
 		$status = new McpStatus($this->settings(), $diagnosis, $this->app(), $factory);
 
-		$this->assertCount(1, $status->status()['problems']);
-		$this->assertStringContainsString('refresh_expire_time', $status->status()['problems'][0]);
+		$this->assertSame([], $status->status()['problems']);
+		$this->assertStringContainsString('refresh_expire_time', $status->status()['oauthHints'][0]);
 		$this->assertCount(2, $status->problemTexts());
 	}
 
