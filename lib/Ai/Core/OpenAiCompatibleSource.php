@@ -46,19 +46,24 @@ class OpenAiCompatibleSource implements AiSource {
 			$userContent = $request->text;
 		}
 
-		$body = [
-			'model' => $model,
+		$body = ['model' => $model];
+		$host = rtrim(strtolower((string)parse_url($apiUrl, PHP_URL_HOST)), '.');
+		// Auch regionale Endpunkte wie eu.api.openai.com.
+		if ($host === 'api.openai.com' || str_ends_with($host, '.api.openai.com')) {
+			// Reasoning-Modelle lehnen max_tokens ab und zählen die Denk-Tokens in diese Grenze mit.
+			$body['max_completion_tokens'] = $request->maxTokens;
+		} else {
 			// Bewusst fest und nicht aus AiRequest: manche lokale Server lehnen Werte über ihrer Kontextlänge ab.
-			'max_tokens' => 2048,
-			'messages' => [
-				[
-					'role' => 'system',
-					'content' => $request->instructions,
-				],
-				[
-					'role' => 'user',
-					'content' => $userContent,
-				],
+			$body['max_tokens'] = 2048;
+		}
+		$body['messages'] = [
+			[
+				'role' => 'system',
+				'content' => $request->instructions,
+			],
+			[
+				'role' => 'user',
+				'content' => $userContent,
 			],
 		];
 

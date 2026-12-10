@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.17.3] - 2026-12-11
+
+### Fixed
+
+- Die Vertragsanalyse über OpenAI funktioniert mit den neuen Modellen. VertragsWerk schickt die Längengrenze der Antwort jetzt so, wie OpenAI sie für diese Modelle verlangt. War ein neues Modell eingetragen, scheiterte die Analyse bisher mit der Meldung „Unsupported parameter: 'max_tokens'“. Andere OpenAI-kompatible Server wie Ollama, LM Studio oder Mistral bekommen wie bisher eine feste Grenze von 2048 Tokens.
+
+### Changed
+
+- Ist bei OpenAI kein Modell eingetragen, nimmt VertragsWerk jetzt `gpt-6-luna`. OpenAI schaltet `gpt-4o` am 14. Januar 2027 ab und nennt `gpt-6-luna` als Nachfolger. Wer `gpt-4o` oder ein anderes älteres Modell ausdrücklich eingetragen hat, sollte es in der Verwaltung unter KI-Vertragsanalyse ändern. Bei Modellen, die weniger als 16.000 Tokens antworten dürfen, meldet OpenAI jetzt einen Fehler.
+
 ## [1.17.2] - 2026-12-08
 
 ### Added
@@ -636,7 +646,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - German date format (DD.MM.YYYY)
 - Structured cancellation period input
 
-[Unreleased]: https://github.com/cpcMomentum/contractmanager/compare/v1.17.2...HEAD
+[Unreleased]: https://github.com/cpcMomentum/contractmanager/compare/v1.17.3...HEAD
+[1.17.3]: https://github.com/cpcMomentum/contractmanager/compare/v1.17.2...v1.17.3
 [1.17.2]: https://github.com/cpcMomentum/contractmanager/compare/v1.17.1...v1.17.2
 [1.17.1]: https://github.com/cpcMomentum/contractmanager/compare/v1.17.0...v1.17.1
 [1.17.0]: https://github.com/cpcMomentum/contractmanager/compare/v1.16.0...v1.17.0

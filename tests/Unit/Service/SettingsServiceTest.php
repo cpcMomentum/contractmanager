@@ -851,7 +851,7 @@ class SettingsServiceTest extends TestCase {
 		$this->stubAiConfig('openai_compatible', '', '');
 
 		$this->assertSame('https://api.openai.com/v1', $this->service->getAiApiUrl());
-		$this->assertSame('gpt-4o', $this->service->getAiModel());
+		$this->assertSame('gpt-6-luna', $this->service->getAiModel());
 	}
 
 	public function testSetAiSourceAcceptsBothAndRejectsUnknown(): void {

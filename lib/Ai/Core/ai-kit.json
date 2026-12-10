@@ -1,19 +1,19 @@
 {
 	"kit": "nc-app-tooling",
-	"version": "1.29.1",
+	"version": "1.29.2",
 	"namespace": "OCA\\ContractManager\\Ai\\Core",
 	"files": {
 		"AiApp.php": "22bccdf06bae87e197fb317a0e6185396a5dc819a339fa9af90fdd98f42e48d6",
 		"AiClient.php": "99d3c47928f2e44c944469c6257e8c18a3d3df2da74891092010d3396e895b29",
 		"AiException.php": "f33db15da67625468766d1c931034b50e44949b500c8332839118d58afe7b604",
-		"AiRequest.php": "16de7c3048cea28668b91bd6b43e6ff77ca0a8d6b2cf8b75ed272f1d1d971d00",
+		"AiRequest.php": "e84e401f261dab05423035dead2479e7f0559c81b7a7d5fe334db637f22e7129",
 		"AiResult.php": "1a07c9157ad757b549b13456d905ba56b40ca43c32fc89b88fd2185a44f47b62",
-		"AiSettings.php": "21d59bc00b9ef0be3e4726d466e7334a7306e2e5ed3fca6dd3c8ac6c3c7155f5",
+		"AiSettings.php": "15094182bbbe65f8b2a6ffc584f63fe316486af51d0e7f8996e3d323437295b8",
 		"AiSource.php": "6c6dc021dee1dc7240e7d7f79949c6b58b3a217b66018e508c48cdf803d0d8f3",
 		"AssistantSource.php": "0870dfed5eb8f0b7c7a76e6722a72a947fd4c1fd10aad88ca0db456cbb183ee9",
 		"ClaudeSource.php": "1cf78c1748788275421d33674ac2d7e0a6d89cc509a725153eb53b15749e54d7",
 		"JsonAnswer.php": "a23a7479249a2cbc8ac53761e113f587736e88415867f6ca0913ec49127ee3fe",
-		"OpenAiCompatibleSource.php": "e1238d57dc1a09242fbcaeff11bd97fcf16c591bfb6822c3f774bb06b19f95c4",
+		"OpenAiCompatibleSource.php": "9d0e6e114f832fd610c11f3df4dec742d6607a5c0e930b75aff286f51b7b7232",
 		"RequestOptions.php": "890eb2521ba00f99ca6e9f5d0241160ab6b3fae699f79214c6327191c40efec0"
 	}
 }

@@ -18,7 +18,7 @@ final class AiRequest {
 	 * @param string $text Nutzerinhalt; leer, wenn nur das Dokument zählt
 	 * @param string $documentBase64 PDF als Base64 für die eigene Eintragung (Vision)
 	 * @param int|null $documentFileId Datei-ID desselben PDFs für den Assistenten (Texterkennung)
-	 * @param int $maxTokens Obergrenze der Antwort bei der eigenen Eintragung
+	 * @param int $maxTokens Obergrenze der Antwort bei Claude und api.openai.com (dort samt Denk-Tokens); andere OpenAI-kompatible Server bekommen fest 2048
 	 * @param string $documentPrompt Text, der mit dem Dokument gesendet wird; leer sendet keinen
 	 * @param bool $jsonOnly OpenAI-kompatible Server werden um ein JSON-Objekt gebeten
 	 */
