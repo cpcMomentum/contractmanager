@@ -46,6 +46,13 @@
     "config": {
         "platform": {
             "php": "8.2"
+        },
+        "policy": {
+            "advisories": {
+                "ignore-id": {
+                    "PKSA-2q83-1815-s24b": "SSRF via redirects when TCPDF loads remote resources. ReportPdfWriter only writes plain text (Cell, MultiCell with ishtml false) and never passes URLs, images or HTML to TCPDF, so the path is not reachable. Remove with the scoped tcpdf 7 migration (#596)."
+                }
+            }
         }
     }
 }
