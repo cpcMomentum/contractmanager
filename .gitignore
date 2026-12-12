@@ -1,31 +1,15 @@
 # Dependencies
 node_modules/
 
-# Composer: vendor/ ist per Default ignoriert, aber die REINEN Runtime-Pakete
-# (composer install --no-dev) werden getrackt und ausgeliefert — genau wie das
-# kompilierte css/. Grund: git-basiertes Packen (git archive) liesse ein
-# ungetracktes vendor/ ausfallen, und dann ist die PDF-Textextraktion
-# (smalot/pdfparser) im Release kaputt (#245 / #249). Dev-Deps (phpunit,
-# nextcloud/ocp) bleiben ignoriert — sie tauchen nur bei `composer install`
-# OHNE --no-dev auf und duerfen nicht in Git/Tarball landen.
+# Composer: vendor/ ist per Default ignoriert. Ausgeliefert und getrackt wird nur die
+# mit Strauss gescopte Runtime (tcpdf, pdfparser) unter vendor/prefixed plus Composers
+# Autoloader. Neu bauen mit `npm run vendor:build` (nc-vendor-build). Ein schlichtes
+# `composer install` legt ungescopte und Dev-Pakete daneben; die bleiben ignoriert und
+# nc-pack / nc-release-check lassen ein solches Release scheitern.
 vendor/*
 !vendor/autoload.php
 !vendor/composer
-!vendor/smalot
-!vendor/symfony
-vendor/symfony/*
-!vendor/symfony/polyfill-mbstring
-# TCPDF: nur freesans, freesansb und die helvetica-Metriken werden ausgeliefert
-!vendor/tecnickcom
-vendor/tecnickcom/tcpdf/fonts/*
-!vendor/tecnickcom/tcpdf/fonts/freesans.*
-!vendor/tecnickcom/tcpdf/fonts/freesansb.*
-!vendor/tecnickcom/tcpdf/fonts/helvetica*.php
-!vendor/tecnickcom/tcpdf/fonts/freefont-20120503
-vendor/tecnickcom/tcpdf/fonts/freefont-20120503/*
-!vendor/tecnickcom/tcpdf/fonts/freefont-20120503/AUTHORS
-!vendor/tecnickcom/tcpdf/fonts/freefont-20120503/COPYING
-!vendor/tecnickcom/tcpdf/fonts/freefont-20120503/README
+!vendor/prefixed
 
 # Build output (js/ UND das kompilierte css/ werden committet für einfache Installation
 # und robuste Releases: git-basiertes Packen liesse ungetrackte Dateien aus, ein

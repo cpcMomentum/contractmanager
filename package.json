@@ -10,6 +10,7 @@
         "test:tz": "TZ=America/New_York vitest run",
         "test:watch": "vitest",
         "typecheck": "vue-tsc --noEmit",
+        "vendor:build": "nc-vendor-build",
         "lint": "eslint --ext .js,.ts,.vue src",
         "l10n:check": "nc-l10n-check",
         "l10n:fix": "nc-l10n-check --fix",
