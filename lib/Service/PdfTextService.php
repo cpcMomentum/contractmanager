@@ -8,7 +8,7 @@ use OCA\ContractManager\AppInfo\Application;
 use OCP\Files\IRootFolder;
 use OCP\Files\NotFoundException;
 use Psr\Log\LoggerInterface;
-use Smalot\PdfParser\Parser;
+use OCA\ContractManager\Vendor\Smalot\PdfParser\Parser;
 
 class PdfTextService {
 

@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace OCA\ContractManager\Service;
 
-use TCPDF;
-
 /** A4 landscape tables drawn directly with TCPDF; rows are never split across pages. */
 class ReportPdfWriter {
 
@@ -14,7 +12,7 @@ class ReportPdfWriter {
 	private const PAD = 1.2;
 	private const LINE = 4.2;
 
-	private TCPDF $pdf;
+	private \OCA_ContractManager_Vendor_TCPDF $pdf;
 	/** @var list<array{0: string, 1: float, 2: string}> */
 	private array $columns = [];
 
@@ -181,7 +179,7 @@ class ReportPdfWriter {
 
 	private function start(string $type, string $subtitle): void {
 		$pageLabel = $this->f->l10n()->t('Seite %1$s von %2$s', ['{page}', '{pages}']);
-		$this->pdf = new class('L', 'mm', 'A4', true, 'UTF-8', false) extends TCPDF {
+		$this->pdf = new class('L', 'mm', 'A4', true, 'UTF-8', false) extends \OCA_ContractManager_Vendor_TCPDF {
 			public string $pageLabel = '';
 
 			public function Footer(): void {
@@ -280,7 +278,13 @@ class ReportPdfWriter {
 		$this->pdf->setCellPaddings(self::PAD, self::PAD, self::PAD, self::PAD);
 		foreach ($cells as $i => $text) {
 			[, $width, $align] = $this->columns[$i];
-			$this->pdf->MultiCell($width, $height, $text, 'B', $align, $header, 0, $x, $y, true, 0, false, true, $height, 'T');
+			if ($text === '') {
+				// An empty MultiCell draws no border in tcpdf 7.
+				$this->pdf->SetXY($x, $y);
+				$this->pdf->Cell($width, $height, '', 'B', 0, $align, $header);
+			} else {
+				$this->pdf->MultiCell($width, $height, $text, 'B', $align, $header, 0, $x, $y, true, 0, false, true, $height, 'T');
+			}
 			$x += $width;
 		}
 		$this->pdf->SetXY($this->pdf->getMargins()['left'], $y + $height);

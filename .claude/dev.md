@@ -17,11 +17,12 @@ Drei Artefakte muessen in den Release-Tarball und sind deshalb getrackt:
 |----------|--------|-------|
 | `js/contractmanager-main.js` | getrackt | kompiliertes Frontend |
 | `css/contractmanager-main.css` | getrackt (`!css/contractmanager-main.css`) | #245: die gitignorierte CSS fiel aus dem Release, ungestylte UI. Seit #246 getrackt |
-| `vendor/` Runtime-Pakete (smalot/pdfparser, symfony/polyfill-mbstring, tecnickcom/tcpdf, composer/) | getrackt ueber die Whitelist in `.gitignore` | #245/#249: ohne vendor/ ist die PDF-Textextraktion kaputt |
+| `vendor/` gescopte Runtime (tcpdf, pdfparser unter `vendor/prefixed/`, dazu `vendor/autoload.php` und `vendor/composer/`) | getrackt ueber die Whitelist in `.gitignore` | #245/#249: ohne vendor/ sind PDF-Berichte und Textextraktion kaputt; gescopt, damit gleichnamige Bibliotheken anderer Apps nicht stoeren |
+| `lib/Resources/fonts/` | getrackt | Schriften fuer tcpdf 7 (freesans, helvetica-Metriken); neu erzeugen mit `composer fonts:build` |
 
-`vendor/` Dev-Pakete (phpunit, nextcloud/ocp, symfony/console, symfony/http-foundation) bleiben gitignored. Vor dem Committen
-von vendor-Aenderungen `composer install --no-dev` sicherstellen. Der Skill `release`
-prueft CSS und vendor/ im Tarball zusaetzlich hart (nc-release-check).
+`vendor/` neu bauen nur mit `npm run vendor:build` (nc-vendor-build, laeuft in Docker). Ein blosses
+`composer install` legt ungescopte und Dev-Pakete daneben; die bleiben gitignored, und nc-pack /
+nc-release-check lassen ein solches Release scheitern.
 
 ## 2. Development Guidelines
 
