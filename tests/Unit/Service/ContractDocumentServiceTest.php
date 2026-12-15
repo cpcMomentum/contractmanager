@@ -26,9 +26,10 @@ class ContractDocumentServiceTest extends TestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
-		$this->home = $this->createMock(Folder::class);
+		// getUserFolder() returns IUserFolder on NC dev-master, which NC 32-34 lack
+		$this->home = $this->createMock(interface_exists(\OCP\Files\IUserFolder::class) ? \OCP\Files\IUserFolder::class : Folder::class);
 		$this->root = $this->createMock(IRootFolder::class);
-		$this->root->method('getUserFolder')->willReturnCallback(fn (string $uid): Folder => $this->home);
+		$this->root->method('getUserFolder')->willReturnCallback(fn (string $uid) => $this->home);
 		$this->logger = $this->createMock(\Psr\Log\LoggerInterface::class);
 		$this->downloads = $this->createMock(DownloadPolicy::class);
 		$this->downloads->method('allows')->willReturnCallback(fn (): bool => $this->downloadAllowed);
