@@ -299,21 +299,22 @@ class SettingsServiceTest extends TestCase {
 	// User Notification Reminder Tests (Nextcloud bell)
 	// ========================================
 
-	public function testGetUserNotificationReminderIsOnByDefault(): void {
+	public function testGetUserNotificationReminderIsOffUntilTheUserSwitchesItOn(): void {
+		$this->assertFalse(SettingsService::DEFAULT_NOTIFICATION_REMINDER);
 		$this->config->expects($this->once())
 			->method('getUserValue')
-			->with('testuser', Application::APP_ID, 'notification_reminder', '1')
+			->with('testuser', Application::APP_ID, 'notification_reminder', '0')
+			->willReturnArgument(3);
+
+		$this->assertFalse($this->service->getUserNotificationReminder('testuser'));
+	}
+
+	public function testGetUserNotificationReminderReturnsTrueWhenSwitchedOn(): void {
+		$this->config->method('getUserValue')
+			->with('testuser', Application::APP_ID, 'notification_reminder', '0')
 			->willReturn('1');
 
 		$this->assertTrue($this->service->getUserNotificationReminder('testuser'));
-	}
-
-	public function testGetUserNotificationReminderReturnsFalseWhenSwitchedOff(): void {
-		$this->config->method('getUserValue')
-			->with('testuser', Application::APP_ID, 'notification_reminder', '1')
-			->willReturn('0');
-
-		$this->assertFalse($this->service->getUserNotificationReminder('testuser'));
 	}
 
 	public function testSetUserNotificationReminderStoresTheFlag(): void {

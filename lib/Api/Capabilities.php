@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace OCA\ContractManager\Api;
 
 use OCA\ContractManager\AppInfo\Application;
-use OCA\ContractManager\Service\MobileEntitlement;
 use OCP\App\IAppManager;
 use OCP\Capabilities\ICapability;
 use OCP\IUserSession;
@@ -20,7 +19,6 @@ class Capabilities implements ICapability {
 	public function __construct(
 		private IAppManager $appManager,
 		private IUserSession $userSession,
-		private MobileEntitlement $entitlement,
 	) {
 	}
 
@@ -34,9 +32,6 @@ class Capabilities implements ICapability {
 		return ($userId === null ? [] : ['version' => $this->appManager->getAppVersion(Application::APP_ID)]) + [
 			'apiVersion' => self::API_VERSION,
 			'features' => self::FEATURES,
-			'entitlements' => [
-				'mobile' => $userId !== null && $this->entitlement->allows($userId),
-			],
 		];
 	}
 }

@@ -33,7 +33,6 @@ Dieselben Angaben liefert `GET /ocs/v1.php/cloud/capabilities` unter dem Schlüs
 | 400 | `VALIDATION_FAILED` | ein Parameter ist nicht lesbar; `errors` ordnet jedem Feld einen Text zu |
 | 401 | – | keine oder ungültige Anmeldung; die Antwort stammt von Nextcloud selbst (`{"message": …}`), Klienten entscheiden nach dem Status |
 | 403 | `FORBIDDEN` | das Konto hat keine VertragsWerk-Rolle |
-| 403 | `NOT_ENTITLED` | die mobile App ist für das Konto nicht freigeschaltet (`entitlements.mobile`) |
 | 404 | `CONTRACT_NOT_FOUND` | den Vertrag gibt es nicht, er liegt im Papierkorb oder das Konto darf ihn nicht sehen (die API unterscheidet das bewusst nicht) |
 | 404 | `DOCUMENT_NOT_FOUND` | der Vertrag hat keine Datei, die dieses Konto lesen darf |
 | 429 | – | zu viele Aufrufe (120 je Minute und Konto) |
@@ -44,12 +43,11 @@ Dieselben Angaben liefert `GET /ocs/v1.php/cloud/capabilities` unter dem Schlüs
 {
   "version": "1.18.0",
   "apiVersion": 1,
-  "features": ["api_v1", "contracts_search", "deadlines", "document", "costs", "deadline_notifications"],
-  "entitlements": { "mobile": true }
+  "features": ["api_v1", "contracts_search", "deadlines", "document", "costs", "deadline_notifications"]
 }
 ```
 
-Ein Klient prüft `features`, nicht die Versionsnummer. `version` steht nur in der Antwort für angemeldete Konten, nicht in der anonym lesbaren Capabilities-Liste von Nextcloud. Fehlt ein Schlüssel, ist die Funktion in dieser Version nicht vorhanden. `entitlements.mobile` entscheidet der Server; solange kein WerkPlus-Flag dafür beschlossen ist, steht er für jedes Konto auf `true`.
+Ein Klient prüft `features`, nicht die Versionsnummer. `version` steht nur in der Antwort für angemeldete Konten, nicht in der anonym lesbaren Capabilities-Liste von Nextcloud. Fehlt ein Schlüssel, ist die Funktion in dieser Version nicht vorhanden.
 
 ## Verträge suchen
 
@@ -162,6 +160,6 @@ Das Hauptdokument ist entweder ein Weblink oder ein Pfad in den Dateien dessen, 
 Zusätzlich zu E-Mail und Talk meldet VertragsWerk anstehende Fristen als Nextcloud-Benachrichtigung. Die mobilen Apps lesen sie über die Benachrichtigungs-API von Nextcloud (`/ocs/v2.php/apps/notifications/api/v2/notifications`). Eine Meldung der App hat `app: "contractmanager"`, `object_type: "contract"` und die Vertrags-ID in `object_id`.
 
 - Wer sie bekommt und wann, bestimmen dieselben Regeln wie bei E-Mail und Talk (Modus, Vorlaufzeit, Abbestellen je Vertrag).
-- Jedes Konto kann sie ausschalten: `PUT /api/settings` mit `{"notificationReminder": false}`; `GET /api/settings` nennt den Stand. Standard ist an. Einen Schalter in der Oberfläche gibt es noch nicht.
+- Jedes Konto kann sie ein- oder ausschalten: `PUT /api/settings` mit `{"notificationReminder": true}`; `GET /api/settings` nennt den Stand. Standard ist aus (die Vorgabe steht an einer Stelle: `SettingsService::DEFAULT_NOTIFICATION_REMINDER`). Einen Schalter in der Oberfläche gibt es noch nicht.
 - Die Meldung verschwindet von selbst, sobald sie nicht mehr stimmt: der Vertrag liegt im Papierkorb oder im Archiv, ist beendet oder gekündigt worden, die Frist ist verstrichen oder das Konto darf den Vertrag nicht mehr sehen.
 - Es gibt keinen Push aufs Handy; die App holt die Meldungen ab.

@@ -7,7 +7,6 @@ namespace OCA\ContractManager\Tests\Unit\Controller;
 use OCA\ContractManager\Api\Capabilities;
 use OCA\ContractManager\Controller\ApiV1Controller;
 use OCA\ContractManager\Service\ApiContractService;
-use OCA\ContractManager\Service\MobileEntitlement;
 use OCA\ContractManager\Service\PermissionService;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\StreamResponse;
@@ -23,7 +22,6 @@ class ApiV1ControllerTest extends TestCase {
 	private ApiContractService $contracts;
 	private Capabilities $capabilities;
 	private PermissionService $permissions;
-	private MobileEntitlement $entitlement;
 	/** @var array<string, mixed> */
 	private array $params = [];
 
@@ -37,15 +35,13 @@ class ApiV1ControllerTest extends TestCase {
 		$this->capabilities = $this->createMock(Capabilities::class);
 		$this->permissions = $this->createMock(PermissionService::class);
 		$this->permissions->method('hasAccess')->willReturn(true);
-		$this->entitlement = $this->createMock(MobileEntitlement::class);
-		$this->entitlement->method('allows')->willReturn(true);
 		$this->logger = $this->createMock(\Psr\Log\LoggerInterface::class);
 	}
 
 	private function controller(?string $userId = 'alice'): ApiV1Controller {
 		$l = $this->createMock(IL10N::class);
 		$l->method('t')->willReturnArgument(0);
-		return new ApiV1Controller($this->request, $this->contracts, $this->capabilities, $this->permissions, $this->entitlement, $l, $this->logger, $userId);
+		return new ApiV1Controller($this->request, $this->contracts, $this->capabilities, $this->permissions, $l, $this->logger, $userId);
 	}
 
 	/** @return array<string, string> only the headers the controller set; getHeaders() needs a running server */
@@ -98,20 +94,6 @@ class ApiV1ControllerTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
 		$this->assertSame('FORBIDDEN', $response->getData()['code']);
-	}
-
-	/** @param list<mixed> $args */
-	#[DataProvider('dataEndpoints')]
-	public function testAMissingMobileEntitlementIsA403(string $method, array $args): void {
-		$entitlement = $this->createMock(MobileEntitlement::class);
-		$entitlement->method('allows')->with('alice')->willReturn(false);
-		$this->entitlement = $entitlement;
-		$this->contracts->expects($this->never())->method($this->anything());
-
-		$response = $this->controller()->$method(...$args);
-
-		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
-		$this->assertSame('NOT_ENTITLED', $response->getData()['code']);
 	}
 
 	// ---------- list ----------

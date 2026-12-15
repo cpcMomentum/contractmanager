@@ -8,7 +8,6 @@ use OCA\ContractManager\Api\Capabilities;
 use OCA\ContractManager\Api\ContractListQuery;
 use OCA\ContractManager\AppInfo\Application;
 use OCA\ContractManager\Service\ApiContractService;
-use OCA\ContractManager\Service\MobileEntitlement;
 use OCA\ContractManager\Service\PermissionService;
 use OCA\ContractManager\Service\ValidationException;
 use OCP\AppFramework\Controller;
@@ -33,7 +32,6 @@ class ApiV1Controller extends Controller {
 		private ApiContractService $contracts,
 		private Capabilities $capabilities,
 		private PermissionService $permissions,
-		private MobileEntitlement $entitlement,
 		private IL10N $l,
 		private LoggerInterface $logger,
 		private ?string $userId,
@@ -133,13 +131,10 @@ class ApiV1Controller extends Controller {
 		return new DataResponse($this->contracts->costs((string)$this->userId));
 	}
 
-	/** Login, a VertragsWerk role (the app is on for every account) and the mobile entitlement, in that order. */
+	/** Every account may use the app, but only with a VertragsWerk role. */
 	private function guard(): ?DataResponse {
 		if (!$this->permissions->hasAccess((string)$this->userId)) {
 			return $this->fail(Http::STATUS_FORBIDDEN, 'FORBIDDEN', $this->l->t('Kein Zugriff'));
-		}
-		if (!$this->entitlement->allows((string)$this->userId)) {
-			return $this->fail(Http::STATUS_FORBIDDEN, 'NOT_ENTITLED', $this->l->t('Die mobile App ist für dein Konto nicht freigeschaltet'));
 		}
 
 		return null;

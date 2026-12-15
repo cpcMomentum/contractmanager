@@ -658,7 +658,6 @@ OC.L10N.register(
     "Vertrag „%1$s“ läuft am %2$s aus" : "Vertrag „%1$s“ läuft am %2$s aus",
     "Letzte Erinnerung vor Fristablauf." : "Letzte Erinnerung vor Fristablauf.",
     "Dokument nicht gefunden" : "Dokument nicht gefunden",
-    "Die mobile App ist für dein Konto nicht freigeschaltet" : "Die mobile App ist für dein Konto nicht freigeschaltet",
     "Ungültiger Wert" : "Ungültiger Wert"
 },
 "nplurals=2; plural=(n != 1);");
