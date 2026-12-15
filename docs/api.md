@@ -160,6 +160,6 @@ Das Hauptdokument ist entweder ein Weblink oder ein Pfad in den Dateien dessen, 
 Zusätzlich zu E-Mail und Talk meldet VertragsWerk anstehende Fristen als Nextcloud-Benachrichtigung. Die mobilen Apps lesen sie über die Benachrichtigungs-API von Nextcloud (`/ocs/v2.php/apps/notifications/api/v2/notifications`). Eine Meldung der App hat `app: "contractmanager"`, `object_type: "contract"` und die Vertrags-ID in `object_id`.
 
 - Wer sie bekommt und wann, bestimmen dieselben Regeln wie bei E-Mail und Talk (Modus, Vorlaufzeit, Abbestellen je Vertrag).
-- Jedes Konto kann sie ein- oder ausschalten: `PUT /api/settings` mit `{"notificationReminder": true}`; `GET /api/settings` nennt den Stand. Standard ist aus (die Vorgabe steht an einer Stelle: `SettingsService::DEFAULT_NOTIFICATION_REMINDER`). Einen Schalter in der Oberfläche gibt es noch nicht.
+- Jedes Konto kann sie ein- oder ausschalten: `PUT /api/settings` mit `{"notificationReminder": true}`; `GET /api/settings` nennt den Stand. Standard ist aus (die Vorgabe steht an einer Stelle: `SettingsService::DEFAULT_NOTIFICATION_REMINDER`). In der Oberfläche steht der Schalter unter Einstellungen, Benachrichtigungen.
 - Die Meldung verschwindet von selbst, sobald sie nicht mehr stimmt: der Vertrag liegt im Papierkorb oder im Archiv, ist beendet oder gekündigt worden, die Frist ist verstrichen oder das Konto darf den Vertrag nicht mehr sehen.
 - Es gibt keinen Push aufs Handy; die App holt die Meldungen ab.

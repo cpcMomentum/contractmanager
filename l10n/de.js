@@ -658,6 +658,8 @@ OC.L10N.register(
     "Vertrag „%1$s“ läuft am %2$s aus" : "Vertrag „%1$s“ läuft am %2$s aus",
     "Letzte Erinnerung vor Fristablauf." : "Letzte Erinnerung vor Fristablauf.",
     "Dokument nicht gefunden" : "Dokument nicht gefunden",
-    "Ungültiger Wert" : "Ungültiger Wert"
+    "Ungültiger Wert" : "Ungültiger Wert",
+    "In der Nextcloud-Glocke benachrichtigen" : "In der Nextcloud-Glocke benachrichtigen",
+    "Die Erinnerung erscheint in der Benachrichtigungsleiste von Nextcloud und in der mobilen App." : "Die Erinnerung erscheint in der Benachrichtigungsleiste von Nextcloud und in der mobilen App."
 },
 "nplurals=2; plural=(n != 1);");

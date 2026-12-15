@@ -705,7 +705,9 @@
 		"Vertrag „%1$s“ läuft am %2$s aus": "Contract “%1$s” runs out on %2$s",
 		"Letzte Erinnerung vor Fristablauf.": "Last reminder before the deadline.",
 		"Dokument nicht gefunden": "Document not found",
-		"Ungültiger Wert": "Invalid value"
+		"Ungültiger Wert": "Invalid value",
+		"In der Nextcloud-Glocke benachrichtigen": "Notify in the Nextcloud bell",
+		"Die Erinnerung erscheint in der Benachrichtigungsleiste von Nextcloud und in der mobilen App.": "The reminder appears in the Nextcloud notification list and in the mobile app."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }
