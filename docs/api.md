@@ -32,11 +32,11 @@ Dieselben Angaben liefert `GET /ocs/v1.php/cloud/capabilities` unter dem Schlüs
 |---|---|---|
 | 400 | `VALIDATION_FAILED` | ein Parameter ist nicht lesbar; `errors` ordnet jedem Feld einen Text zu |
 | 401 | – | keine oder ungültige Anmeldung; die Antwort stammt von Nextcloud selbst (`{"message": …}`), Klienten entscheiden nach dem Status |
-| 429 | – | zu viele Aufrufe (120 je Minute und Konto) |
 | 403 | `FORBIDDEN` | das Konto hat keine VertragsWerk-Rolle |
 | 403 | `NOT_ENTITLED` | die mobile App ist für das Konto nicht freigeschaltet (`entitlements.mobile`) |
 | 404 | `CONTRACT_NOT_FOUND` | den Vertrag gibt es nicht, er liegt im Papierkorb oder das Konto darf ihn nicht sehen (die API unterscheidet das bewusst nicht) |
 | 404 | `DOCUMENT_NOT_FOUND` | der Vertrag hat keine Datei, die dieses Konto lesen darf |
+| 429 | – | zu viele Aufrufe (120 je Minute und Konto) |
 
 ## Capabilities
 

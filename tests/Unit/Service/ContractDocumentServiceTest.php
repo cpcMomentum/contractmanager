@@ -21,6 +21,7 @@ class ContractDocumentServiceTest extends TestCase {
 	private Folder $home;
 	private ContractDocumentService $service;
 	private DownloadPolicy $downloads;
+	private \Psr\Log\LoggerInterface $logger;
 	private bool $downloadAllowed = true;
 
 	protected function setUp(): void {
@@ -28,9 +29,10 @@ class ContractDocumentServiceTest extends TestCase {
 		$this->home = $this->createMock(Folder::class);
 		$this->root = $this->createMock(IRootFolder::class);
 		$this->root->method('getUserFolder')->willReturnCallback(fn (string $uid): Folder => $this->home);
+		$this->logger = $this->createMock(\Psr\Log\LoggerInterface::class);
 		$this->downloads = $this->createMock(DownloadPolicy::class);
 		$this->downloads->method('allows')->willReturnCallback(fn (): bool => $this->downloadAllowed);
-		$this->service = new ContractDocumentService($this->root, $this->downloads);
+		$this->service = new ContractDocumentService($this->root, $this->downloads, $this->logger);
 	}
 
 	private function contract(?string $document): Contract {
@@ -94,7 +96,7 @@ class ContractDocumentServiceTest extends TestCase {
 		$root->expects($this->once())->method('getUserFolder')->with('carol')->willReturn($this->home);
 		$this->home->method('get')->willReturn($this->file());
 
-		(new ContractDocumentService($root, $this->downloads))->describe($this->contract('/a.pdf'), 'carol');
+		(new ContractDocumentService($root, $this->downloads, $this->logger))->describe($this->contract('/a.pdf'), 'carol');
 	}
 
 	public function testAPathTheUserCannotSeeIsUnavailableButKeepsItsName(): void {
@@ -125,11 +127,12 @@ class ContractDocumentServiceTest extends TestCase {
 		$policy->expects($this->once())->method('allows')->with($this->home, 'Verträge/miete.pdf')->willReturn(true);
 		$this->home->method('get')->willReturn($this->file());
 
-		$this->assertNotNull((new ContractDocumentService($this->root, $policy))->open($this->contract('/Verträge/miete.pdf'), 'alice'));
+		$this->assertNotNull((new ContractDocumentService($this->root, $policy, $this->logger))->open($this->contract('/Verträge/miete.pdf'), 'alice'));
 	}
 
 	public function testAStorageErrorIsUnavailableInsteadOfA500(): void {
 		$this->home->method('get')->willThrowException(new \OCP\Files\InvalidPathException('offline'));
+		$this->logger->expects($this->atLeastOnce())->method('warning');
 
 		$this->assertSame('unavailable', $this->service->describe($this->contract('/a.pdf'), 'alice')['type']);
 		$this->assertNull($this->service->open($this->contract('/a.pdf'), 'alice'));

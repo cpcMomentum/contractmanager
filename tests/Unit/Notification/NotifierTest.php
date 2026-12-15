@@ -74,6 +74,7 @@ class NotifierTest extends TestCase {
 		$entitlement->method('tier')->willReturnCallback(fn () => $this->tier);
 
 		$this->permissions = $this->createMock(PermissionService::class);
+		$this->permissions->method('hasAccess')->willReturn(true);
 		$this->permissions->method('canUserSeeContract')->willReturn(true);
 
 		$this->deps = [$urlGenerator, $l10nFactory, $this->contractMapper, $userManager, $dates, $timeZones, $time, $entitlement, $this->permissions];
@@ -386,6 +387,18 @@ class NotifierTest extends TestCase {
 
 		$this->expectException(AlreadyProcessedException::class);
 		$this->notifier->prepare($this->deadlineNotification(), 'de');
+	}
+
+	public function testDeadlineReminderVanishesWhenTheRecipientLostTheirRole(): void {
+		$permissions = $this->createMock(PermissionService::class);
+		$permissions->method('hasAccess')->willReturn(false);
+		$permissions->method('canUserSeeContract')->willReturn(true);
+		$deps = $this->deps;
+		$deps[8] = $permissions;
+		$this->contractMapper->method('find')->willReturn($this->deadlineContract());
+
+		$this->expectException(AlreadyProcessedException::class);
+		(new Notifier(...$deps))->prepare($this->deadlineNotification(), 'de');
 	}
 
 	public function testDeadlineReminderOfTheLastDayIsStillShown(): void {

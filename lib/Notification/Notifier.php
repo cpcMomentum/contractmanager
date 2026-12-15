@@ -128,6 +128,7 @@ class Notifier implements INotifier {
 			|| $contract->getStatus() === Contract::STATUS_ENDED
 			|| ($params['kind'] ?? '') !== $this->currentKind($contract)
 			|| (string)($params['deadline'] ?? '') < $today
+			|| !$this->permissions->hasAccess($userId)
 			|| !$this->permissions->canUserSeeContract($contract, $userId)) {
 			throw new AlreadyProcessedException();
 		}

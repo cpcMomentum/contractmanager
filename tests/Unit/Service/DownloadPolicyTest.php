@@ -13,7 +13,9 @@ use PHPUnit\Framework\TestCase;
 class DownloadPolicyTest extends TestCase {
 
 	public function testWithoutFilesSharingEverythingIsAllowed(): void {
-		$this->assertFalse(class_exists('OCA\\Files_Sharing\\ViewOnly', false), 'the unit suite runs without Files_Sharing');
+		if (class_exists('OCA\\Files_Sharing\\ViewOnly', false)) {
+			$this->markTestSkipped('Files_Sharing is loaded');
+		}
 
 		$this->assertTrue((new DownloadPolicy())->allows($this->createMock(Folder::class), 'a.pdf'));
 	}

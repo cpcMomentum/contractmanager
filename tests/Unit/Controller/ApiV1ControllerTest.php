@@ -27,6 +27,8 @@ class ApiV1ControllerTest extends TestCase {
 	/** @var array<string, mixed> */
 	private array $params = [];
 
+	private \Psr\Log\LoggerInterface $logger;
+
 	protected function setUp(): void {
 		parent::setUp();
 		$this->request = $this->createMock(IRequest::class);
@@ -37,12 +39,13 @@ class ApiV1ControllerTest extends TestCase {
 		$this->permissions->method('hasAccess')->willReturn(true);
 		$this->entitlement = $this->createMock(MobileEntitlement::class);
 		$this->entitlement->method('allows')->willReturn(true);
+		$this->logger = $this->createMock(\Psr\Log\LoggerInterface::class);
 	}
 
 	private function controller(?string $userId = 'alice'): ApiV1Controller {
 		$l = $this->createMock(IL10N::class);
 		$l->method('t')->willReturnArgument(0);
-		return new ApiV1Controller($this->request, $this->contracts, $this->capabilities, $this->permissions, $this->entitlement, $l, $userId);
+		return new ApiV1Controller($this->request, $this->contracts, $this->capabilities, $this->permissions, $this->entitlement, $l, $this->logger, $userId);
 	}
 
 	/** @return array<string, string> only the headers the controller set; getHeaders() needs a running server */
@@ -233,6 +236,7 @@ class ApiV1ControllerTest extends TestCase {
 		$file = $this->createMock(File::class);
 		$file->method('fopen')->willThrowException(new \OCP\Lock\LockedException('/a.pdf'));
 		$this->contracts->method('openDocument')->willReturn($file);
+		$this->logger->expects($this->once())->method('warning');
 
 		$response = $this->controller()->document(7);
 

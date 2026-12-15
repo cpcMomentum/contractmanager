@@ -147,9 +147,9 @@ class ApiContractServiceTest extends TestCase {
 	}
 
 	public function testSortByNameFoldsUmlautsIntoTheirBaseLetter(): void {
-		$this->visible = [self::contract(['name' => 'Zeitung'], 21), self::contract(['name' => 'Ärzte'], 22), self::contract(['name' => 'Abo'], 23)];
+		$this->visible = [self::contract(['name' => 'Zeitung'], 21), self::contract(['name' => 'Ärzte'], 22), self::contract(['name' => 'Abo'], 23), self::contract(['name' => 'Łódź Bau'], 24)];
 
-		$this->assertSame([23, 22, 21], $this->ids($this->service->list('alice', $this->query(['sort' => 'name']))));
+		$this->assertSame([23, 22, 24, 21], $this->ids($this->service->list('alice', $this->query(['sort' => 'name']))));
 	}
 
 	public function testEqualNamesPageInAStableOrderById(): void {

@@ -20,6 +20,7 @@ use OCP\AppFramework\Http\Response;
 use OCP\AppFramework\Http\StreamResponse;
 use OCP\IL10N;
 use OCP\IRequest;
+use Psr\Log\LoggerInterface;
 
 /** Read-only API for the mobile apps (docs/api.md): lists are bare arrays with X-Total-Count, errors are {error, code}. */
 class ApiV1Controller extends Controller {
@@ -34,6 +35,7 @@ class ApiV1Controller extends Controller {
 		private PermissionService $permissions,
 		private MobileEntitlement $entitlement,
 		private IL10N $l,
+		private LoggerInterface $logger,
 		private ?string $userId,
 	) {
 		parent::__construct(Application::APP_ID, $request);
@@ -81,7 +83,8 @@ class ApiV1Controller extends Controller {
 		$file = $this->contracts->openDocument((string)$this->userId, $id);
 		try {
 			$stream = $file?->fopen('r');
-		} catch (\Exception) {
+		} catch (\Exception $e) {
+			$this->logger->warning('Contract document could not be opened', ['app' => Application::APP_ID, 'exception' => $e]);
 			$stream = null;
 		}
 		if ($file === null || !is_resource($stream)) {
