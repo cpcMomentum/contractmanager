@@ -656,6 +656,8 @@ OC.L10N.register(
     "Kündigungsfrist für „%1$s“ endet am %2$s" : "Kündigungsfrist für „%1$s“ endet am %2$s",
     "Gekündigter Vertrag „%1$s“ läuft am %2$s aus" : "Gekündigter Vertrag „%1$s“ läuft am %2$s aus",
     "Vertrag „%1$s“ läuft am %2$s aus" : "Vertrag „%1$s“ läuft am %2$s aus",
-    "Letzte Erinnerung vor Fristablauf." : "Letzte Erinnerung vor Fristablauf."
+    "Letzte Erinnerung vor Fristablauf." : "Letzte Erinnerung vor Fristablauf.",
+    "Dokument nicht gefunden" : "Dokument nicht gefunden",
+    "Die mobile App ist für dein Konto nicht freigeschaltet" : "Die mobile App ist für dein Konto nicht freigeschaltet"
 },
 "nplurals=2; plural=(n != 1);");

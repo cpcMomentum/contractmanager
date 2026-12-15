@@ -249,4 +249,28 @@ class NotificationServiceTest extends TestCase {
 
 		$this->assertFalse($this->service->notifyDeadlineReminder($this->dueContract(), 'alice', 'first', 'cancellation', new DateTime('2026-12-31')));
 	}
+
+	private function admin(string $uid): IUser {
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn($uid);
+		return $user;
+	}
+
+	public function testEveryAdminLearnsAboutADeletedAccount(): void {
+		$group = $this->createMock(IGroup::class);
+		$group->method('getUsers')->willReturn([$this->admin('root'), $this->admin('boss')]);
+		$groups = $this->createMock(IGroupManager::class);
+		$groups->method('get')->with('admin')->willReturn($group);
+		$service = new NotificationService($this->notificationManager, $groups, $this->userManager, $this->createMock(LoggerInterface::class));
+		$this->notificationManager->method('createNotification')->willReturnCallback(fn () => $this->stubNotification());
+		$this->notificationManager->expects($this->exactly(2))->method('notify');
+
+		$service->notifyAdminsAboutDeletedUser('dave', 3, 1);
+	}
+
+	public function testNobodyIsToldWhenTheDeletedAccountHadNoContracts(): void {
+		$this->notificationManager->expects($this->never())->method('notify');
+
+		$this->service->notifyAdminsAboutDeletedUser('dave', 0, 0);
+	}
 }

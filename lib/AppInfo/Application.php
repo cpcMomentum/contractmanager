@@ -6,6 +6,7 @@ namespace OCA\ContractManager\AppInfo;
 
 use OCA\ContractManager\Ai\Core\AiApp;
 use OCA\ContractManager\Ai\VertragsWerkAi;
+use OCA\ContractManager\Api\Capabilities;
 use OCA\ContractManager\Listener\GroupDeletedListener;
 use OCA\ContractManager\Listener\UserDeletedListener;
 use OCA\ContractManager\Mcp\Core\McpApp;
@@ -36,6 +37,7 @@ class Application extends App implements IBootstrap {
     }
 
     public function register(IRegistrationContext $context): void {
+        $context->registerCapability(Capabilities::class);
         $context->registerSearchProvider(ContractSearchProvider::class);
         $context->registerUserMigrator(ContractMigrator::class);
         $context->registerEventListener(UserDeletedEvent::class, UserDeletedListener::class);
