@@ -63,6 +63,7 @@ class ApiV1Controller extends Controller {
 	}
 
 	#[NoAdminRequired]
+	#[UserRateLimit(limit: 120, period: 60)]
 	public function contract(int $id): DataResponse {
 		if ($denied = $this->guard()) {
 			return $denied;
