@@ -699,7 +699,11 @@
 			"%n zugelassener Client.",
 			"%n zugelassene Clients."
 		],
-		"Befehl für {tool} kopieren": "Befehl für {tool} kopieren"
+		"Befehl für {tool} kopieren": "Befehl für {tool} kopieren",
+		"Kündigungsfrist für „%1$s“ endet am %2$s": "Kündigungsfrist für „%1$s“ endet am %2$s",
+		"Gekündigter Vertrag „%1$s“ läuft am %2$s aus": "Gekündigter Vertrag „%1$s“ läuft am %2$s aus",
+		"Vertrag „%1$s“ läuft am %2$s aus": "Vertrag „%1$s“ läuft am %2$s aus",
+		"Letzte Erinnerung vor Fristablauf.": "Letzte Erinnerung vor Fristablauf."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

@@ -28,6 +28,8 @@ use PHPUnit\Framework\TestCase;
 class NotifierTest extends TestCase {
 
 	private Notifier $notifier;
+	/** @var list<object> */
+	private array $deps = [];
 	private ContractMapper $contractMapper;
 	private const TRIAL_END = 1796134323;
 
@@ -69,7 +71,14 @@ class NotifierTest extends TestCase {
 		$entitlement->method('trialEndsAt')->willReturnCallback(fn () => $this->trialEndsAt);
 		$entitlement->method('tier')->willReturnCallback(fn () => $this->tier);
 
-		$this->notifier = new Notifier($urlGenerator, $l10nFactory, $this->contractMapper, $userManager, $dates, $timeZones, $time, $entitlement);
+		$this->deps = [$urlGenerator, $l10nFactory, $this->contractMapper, $userManager, $dates, $timeZones, $time, $entitlement];
+		$this->notifier = new Notifier(...$this->deps);
+	}
+
+	private function notifierWith(IDateTimeFormatter $dates): Notifier {
+		$deps = $this->deps;
+		$deps[4] = $dates;
+		return new Notifier(...$deps);
 	}
 
 	private function notification(string $app, string $subject, array $params = []): INotification {
@@ -237,6 +246,136 @@ class NotifierTest extends TestCase {
 
 		$this->expectException(AlreadyProcessedException::class);
 		$this->notifier->prepare($this->trashNotification(), 'de');
+	}
+
+	private function deadlineContract(string $status = Contract::STATUS_ACTIVE, int $archived = 0, bool $trashed = false): Contract {
+		$contract = new Contract();
+		$contract->setId(42);
+		$contract->setName('Mobilfunk');
+		$contract->setStatus($status);
+		$contract->setArchived($archived);
+		if ($trashed) {
+			$contract->setDeletedAt(new DateTime('2026-12-01T10:00:00+00:00'));
+		}
+		return $contract;
+	}
+
+	private function deadlineNotification(string $kind = 'cancellation', string $reminderType = 'first'): INotification {
+		return $this->notification('contractmanager', Notifier::SUBJECT_DEADLINE, [
+			'kind' => $kind,
+			'reminderType' => $reminderType,
+			'deadline' => '2026-12-31',
+		]);
+	}
+
+	/**
+	 * @return array<string, array{string, string}>
+	 */
+	public static function deadlineKinds(): array {
+		return [
+			'Kündigungsfrist' => ['cancellation', 'Kündigungsfrist'],
+			'Laufzeitende' => ['expiry', 'läuft'],
+			'gekündigt' => ['cancelled', 'läuft'],
+		];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('deadlineKinds')]
+	public function testDeadlineSubjectNamesTheContractAndTheDate(string $kind, string $word): void {
+		$this->contractMapper->method('find')->with(42)->willReturn($this->deadlineContract());
+		$notification = $this->deadlineNotification($kind);
+
+		$notification->expects($this->once())
+			->method('setParsedSubject')
+			->with($this->logicalAnd(
+				$this->stringContains('Mobilfunk'),
+				$this->stringContains('15.12.2026 UTC'),
+				$this->stringContains($word),
+			))
+			->willReturnSelf();
+
+		$this->assertSame($notification, $this->notifier->prepare($notification, 'de'));
+	}
+
+	public function testTheDeadlineDayIsFormattedInUtcSoItNeverShiftsAcrossZones(): void {
+		$this->contractMapper->method('find')->willReturn($this->deadlineContract());
+		$seen = null;
+		$dates = $this->createMock(IDateTimeFormatter::class);
+		$dates->method('formatDate')->willReturnCallback(function ($ts, $format, \DateTimeZone $tz) use (&$seen): string {
+			$seen = [$ts, $tz->getName()];
+			return 'formatted';
+		});
+		$notifier = $this->notifierWith($dates);
+
+		$notifier->prepare($this->deadlineNotification(), 'de');
+
+		$this->assertSame(gmmktime(0, 0, 0, 12, 31, 2026), $seen[0] instanceof \DateTimeInterface ? $seen[0]->getTimestamp() : $seen[0]);
+		$this->assertSame('UTC', $seen[1]);
+	}
+
+	public function testTheFinalReminderSaysSo(): void {
+		$this->contractMapper->method('find')->willReturn($this->deadlineContract());
+		$notification = $this->deadlineNotification('cancellation', 'final');
+
+		$notification->expects($this->once())
+			->method('setParsedMessage')
+			->with($this->stringContains('Letzte Erinnerung'))
+			->willReturnSelf();
+
+		$this->notifier->prepare($notification, 'de');
+	}
+
+	public function testTheFirstReminderNeedsNoExtraMessage(): void {
+		$this->contractMapper->method('find')->willReturn($this->deadlineContract());
+		$notification = $this->deadlineNotification('cancellation', 'first');
+
+		$notification->expects($this->never())->method('setParsedMessage');
+
+		$this->notifier->prepare($notification, 'de');
+	}
+
+	public function testADeadlineReminderLinksToTheApp(): void {
+		$this->contractMapper->method('find')->willReturn($this->deadlineContract());
+		$notification = $this->deadlineNotification();
+
+		$notification->expects($this->once())->method('setLink')->with('https://cloud.example/apps/contractmanager/')->willReturnSelf();
+
+		$this->notifier->prepare($notification, 'de');
+	}
+
+	public function testDeadlineReminderVanishesWhenTheContractIsGone(): void {
+		$this->contractMapper->method('find')->willThrowException(new DoesNotExistException('gone'));
+
+		$this->expectException(AlreadyProcessedException::class);
+		$this->notifier->prepare($this->deadlineNotification(), 'de');
+	}
+
+	public function testDeadlineReminderVanishesWhenTheContractIsTrashed(): void {
+		$this->contractMapper->method('find')->willReturn($this->deadlineContract(trashed: true));
+
+		$this->expectException(AlreadyProcessedException::class);
+		$this->notifier->prepare($this->deadlineNotification(), 'de');
+	}
+
+	public function testDeadlineReminderVanishesWhenTheContractIsArchived(): void {
+		$this->contractMapper->method('find')->willReturn($this->deadlineContract(archived: 1));
+
+		$this->expectException(AlreadyProcessedException::class);
+		$this->notifier->prepare($this->deadlineNotification(), 'de');
+	}
+
+	public function testDeadlineReminderVanishesWhenTheContractHasEnded(): void {
+		$this->contractMapper->method('find')->willReturn($this->deadlineContract(Contract::STATUS_ENDED));
+
+		$this->expectException(AlreadyProcessedException::class);
+		$this->notifier->prepare($this->deadlineNotification(), 'de');
+	}
+
+	public function testDeadlineReminderWithAnUnreadableDateIsDiscarded(): void {
+		$this->contractMapper->method('find')->willReturn($this->deadlineContract());
+		$notification = $this->notification('contractmanager', Notifier::SUBJECT_DEADLINE, ['kind' => 'cancellation', 'reminderType' => 'first', 'deadline' => 'soon']);
+
+		$this->expectException(AlreadyProcessedException::class);
+		$this->notifier->prepare($notification, 'de');
 	}
 
 	/**

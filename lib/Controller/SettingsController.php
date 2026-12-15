@@ -57,6 +57,7 @@ class SettingsController extends Controller {
 
 		return new JSONResponse([
 			'emailReminder' => $this->settingsService->getUserEmailReminder($this->userId),
+			'notificationReminder' => $this->settingsService->getUserNotificationReminder($this->userId),
 			'reminderMode' => $this->settingsService->getUserReminderMode($this->userId),
 			'reminderDays1Personal' => $this->settingsService->getUserReminderDays1($this->userId),
 			'reminderDays2Personal' => $this->settingsService->getUserReminderDays2($this->userId),
@@ -93,6 +94,7 @@ class SettingsController extends Controller {
 	#[NoAdminRequired]
 	public function update(
 		?bool $emailReminder = null,
+		?bool $notificationReminder = null,
 		?string $reminderMode = null,
 		?int $reminderDays1Personal = null,
 		?int $reminderDays2Personal = null,
@@ -115,6 +117,9 @@ class SettingsController extends Controller {
 
 		if ($emailReminder !== null) {
 			$this->settingsService->setUserEmailReminder($this->userId, $emailReminder);
+		}
+		if ($notificationReminder !== null) {
+			$this->settingsService->setUserNotificationReminder($this->userId, $notificationReminder);
 		}
 		if ($reminderMode !== null) {
 			$this->settingsService->setUserReminderMode($this->userId, $reminderMode);
@@ -161,6 +166,7 @@ class SettingsController extends Controller {
 
 		return new JSONResponse([
 			'emailReminder' => $this->settingsService->getUserEmailReminder($this->userId),
+			'notificationReminder' => $this->settingsService->getUserNotificationReminder($this->userId),
 			'reminderMode' => $this->settingsService->getUserReminderMode($this->userId),
 			'reminderDays1Personal' => $this->settingsService->getUserReminderDays1($this->userId),
 			'reminderDays2Personal' => $this->settingsService->getUserReminderDays2($this->userId),

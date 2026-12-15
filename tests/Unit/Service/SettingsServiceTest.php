@@ -296,6 +296,35 @@ class SettingsServiceTest extends TestCase {
 	}
 
 	// ========================================
+	// User Notification Reminder Tests (Nextcloud bell)
+	// ========================================
+
+	public function testGetUserNotificationReminderIsOnByDefault(): void {
+		$this->config->expects($this->once())
+			->method('getUserValue')
+			->with('testuser', Application::APP_ID, 'notification_reminder', '1')
+			->willReturn('1');
+
+		$this->assertTrue($this->service->getUserNotificationReminder('testuser'));
+	}
+
+	public function testGetUserNotificationReminderReturnsFalseWhenSwitchedOff(): void {
+		$this->config->method('getUserValue')
+			->with('testuser', Application::APP_ID, 'notification_reminder', '1')
+			->willReturn('0');
+
+		$this->assertFalse($this->service->getUserNotificationReminder('testuser'));
+	}
+
+	public function testSetUserNotificationReminderStoresTheFlag(): void {
+		$this->config->expects($this->once())
+			->method('setUserValue')
+			->with('testuser', Application::APP_ID, 'notification_reminder', '0');
+
+		$this->service->setUserNotificationReminder('testuser', false);
+	}
+
+	// ========================================
 	// AI API URL Validation Tests (Issue #123)
 	// ========================================
 

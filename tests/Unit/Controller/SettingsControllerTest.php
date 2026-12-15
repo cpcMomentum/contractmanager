@@ -74,6 +74,29 @@ class SettingsControllerTest extends TestCase {
 	// API Key Masking (Issue #126)
 	// ========================================
 
+	public function testGetReportsTheBellSwitch(): void {
+		$this->settingsService->method('getUserNotificationReminder')->with('admin')->willReturn(true);
+
+		$data = $this->controller->get()->getData();
+
+		$this->assertTrue($data['notificationReminder']);
+	}
+
+	public function testUpdateStoresTheBellSwitchAndEchoesIt(): void {
+		$this->settingsService->expects($this->once())->method('setUserNotificationReminder')->with('admin', false);
+		$this->settingsService->method('getUserNotificationReminder')->willReturn(false);
+
+		$data = $this->controller->update(notificationReminder: false)->getData();
+
+		$this->assertFalse($data['notificationReminder']);
+	}
+
+	public function testUpdateLeavesTheBellSwitchAloneWhenNotSent(): void {
+		$this->settingsService->expects($this->never())->method('setUserNotificationReminder');
+
+		$this->controller->update(emailReminder: true);
+	}
+
 	public function testGetAdminReturnsMaskWhenKeyIsSet(): void {
 		$this->settingsService->method('getAiApiKey')->willReturn('sk-real-secret-123');
 

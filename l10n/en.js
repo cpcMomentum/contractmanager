@@ -652,6 +652,10 @@ OC.L10N.register(
     "Anmeldung über claude.ai (optional)" : "Sign-in via claude.ai (optional)",
     "claude.ai meldet sich ohne Schlüssel über das Nextcloud-Konto an. Dafür braucht es die App „OpenID Connect Provider“ (oidc) und einen Client, den die Administration einmalig per occ zulässt." : "claude.ai signs in with the Nextcloud account instead of a key. This needs the \"OpenID Connect Provider\" app (oidc) and a client that the administration allows once via occ.",
     "_%n zugelassener Client._::_%n zugelassene Clients._" : ["%n allowed client.","%n allowed clients."],
-    "Befehl für {tool} kopieren" : "Copy command for {tool}"
+    "Befehl für {tool} kopieren" : "Copy command for {tool}",
+    "Kündigungsfrist für „%1$s“ endet am %2$s" : "Cancellation deadline for “%1$s” ends on %2$s",
+    "Gekündigter Vertrag „%1$s“ läuft am %2$s aus" : "Cancelled contract “%1$s” runs out on %2$s",
+    "Vertrag „%1$s“ läuft am %2$s aus" : "Contract “%1$s” runs out on %2$s",
+    "Letzte Erinnerung vor Fristablauf." : "Last reminder before the deadline."
 },
 "nplurals=2; plural=(n != 1);");

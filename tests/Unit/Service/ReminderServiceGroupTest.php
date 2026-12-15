@@ -11,6 +11,7 @@ use OCA\ContractManager\Db\ReminderOptOutMapper;
 use OCA\ContractManager\Db\ReminderSent;
 use OCA\ContractManager\Db\ReminderSentMapper;
 use OCA\ContractManager\Service\ContractAccessService;
+use OCA\ContractManager\Notification\NotificationService;
 use OCA\ContractManager\Service\EmailService;
 use OCA\ContractManager\Service\EntitlementService;
 use OCA\ContractManager\Service\PermissionService;
@@ -111,6 +112,7 @@ class ReminderServiceGroupTest extends TestCase {
 		$this->service = new ReminderService(
 			$this->contractMapper, $sent, $settings, $talk, $email, $this->createMock(LoggerInterface::class),
 			$this->permissions, $optOuts, $time, $zones, $responsibility,
+			$this->createMock(NotificationService::class),
 		);
 	}
 

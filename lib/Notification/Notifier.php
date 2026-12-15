@@ -31,6 +31,7 @@ class Notifier implements INotifier {
 	public const SUBJECT_CONTRACT_TRASHED = 'contract_trashed';
 	public const SUBJECT_TRIAL = 'werkplus_trial';
 	public const SUBJECT_WERKPLUS_END = 'werkplus_end';
+	public const SUBJECT_DEADLINE = 'deadline_reminder';
 	public const OBJECT_WERKPLUS_END = 'werkplus_end';
 
 	public function __construct(
@@ -104,6 +105,27 @@ class Notifier implements INotifier {
 	}
 
 	/**
+	 * The contract a deadline reminder refers to, as long as it still has a deadline worth reminding about.
+	 *
+	 * @throws AlreadyProcessedException
+	 */
+	private function findStillDue(INotification $notification): Contract {
+		try {
+			$contract = $this->contractMapper->find((int)$notification->getObjectId());
+		} catch (DoesNotExistException|MultipleObjectsReturnedException) {
+			throw new AlreadyProcessedException();
+		}
+
+		if ($contract->isDeleted()
+			|| $contract->getArchived() === 1
+			|| $contract->getStatus() === Contract::STATUS_ENDED) {
+			throw new AlreadyProcessedException();
+		}
+
+		return $contract;
+	}
+
+	/**
 	 * Build a known VertragsWerk notification. Any \InvalidArgumentException
 	 * raised by an NC setter while building it (e.g. a value NC rejects on a
 	 * given version) is caught and handled by prepare().
@@ -140,6 +162,24 @@ class Notifier implements INotifier {
 				$notification->setParsedMessage(
 					$l->t('Du kannst ihn im Papierkorb wiederherstellen.')
 				);
+				break;
+
+			case self::SUBJECT_DEADLINE:
+				$contract = $this->findStillDue($notification);
+				$deadline = \DateTimeImmutable::createFromFormat('!Y-m-d', (string)($params['deadline'] ?? ''), new \DateTimeZone('UTC'));
+				if ($deadline === false) {
+					throw new AlreadyProcessedException();
+				}
+				// A bare calendar day, formatted in UTC so no zone can move it.
+				$day = $this->dates->formatDate($deadline->getTimestamp(), 'long', new \DateTimeZone('UTC'), $l);
+				$notification->setParsedSubject(match ($params['kind'] ?? '') {
+					'cancellation' => $l->t('Kündigungsfrist für „%1$s“ endet am %2$s', [$contract->getName(), $day]),
+					'cancelled' => $l->t('Gekündigter Vertrag „%1$s“ läuft am %2$s aus', [$contract->getName(), $day]),
+					default => $l->t('Vertrag „%1$s“ läuft am %2$s aus', [$contract->getName(), $day]),
+				});
+				if (($params['reminderType'] ?? '') === 'final') {
+					$notification->setParsedMessage($l->t('Letzte Erinnerung vor Fristablauf.'));
+				}
 				break;
 
 			case self::SUBJECT_TRIAL:

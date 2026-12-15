@@ -11,6 +11,7 @@ use OCA\ContractManager\Db\ContractMapper;
 use OCA\ContractManager\Db\ReminderOptOutMapper;
 use OCA\ContractManager\Db\ReminderSent;
 use OCA\ContractManager\Db\ReminderSentMapper;
+use OCA\ContractManager\Notification\NotificationService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IDateTimeZone;
 use Psr\Log\LoggerInterface;
@@ -24,7 +25,7 @@ use Psr\Log\LoggerInterface;
  *
  * Reminders are delivered per recipient: every user who may see the contract
  * (subject to their personal mode and per-contract opt-out) is reminded via
- * their own channels (e-mail and/or their personal Talk chat), using their own
+ * their own channels (e-mail, their personal Talk chat and/or the Nextcloud bell), using their own
  * lead time. See docs/design-reminder-recipients.md (#157 + #172).
  */
 class ReminderService {
@@ -41,6 +42,7 @@ class ReminderService {
 		private ITimeFactory $timeFactory,
 		private IDateTimeZone $dateTimeZone,
 		private ResponsibilityService $responsibility,
+		private NotificationService $notifications,
 	) {
 	}
 
@@ -601,6 +603,25 @@ class ReminderService {
 				}
 			} catch (\Exception $e) {
 				$this->logger->warning('Failed to send Email reminder: ' . $e->getMessage(), [
+					'app' => Application::APP_ID,
+					'contractId' => $contract->getId(),
+				]);
+			}
+		}
+
+		// 3. Nextcloud notification (bell and mobile app), on unless the user switched it off
+		if ($this->settingsService->getUserNotificationReminder($userId)) {
+			try {
+				$kind = match ($contractType) {
+					Contract::STATUS_CANCELLED => 'cancelled',
+					Contract::TYPE_AUTO_RENEWAL => 'cancellation',
+					default => 'expiry',
+				};
+				if ($this->notifications->notifyDeadlineReminder($contract, $userId, $reminderType, $kind, $deadline)) {
+					$delivered = true;
+				}
+			} catch (\Exception $e) {
+				$this->logger->warning('Failed to send notification reminder: ' . $e->getMessage(), [
 					'app' => Application::APP_ID,
 					'contractId' => $contract->getId(),
 				]);
