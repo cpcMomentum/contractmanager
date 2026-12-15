@@ -30,8 +30,9 @@ Dieselben Angaben liefert `GET /ocs/v1.php/cloud/capabilities` unter dem Schlüs
 
 | Status | `code` | Wann |
 |---|---|---|
-| 400 | `VALIDATION_FAILED` | ein Parameter ist nicht lesbar; `fields` nennt die Felder |
-| 401 | `NOT_AUTHENTICATED` | keine Anmeldung |
+| 400 | `VALIDATION_FAILED` | ein Parameter ist nicht lesbar; `errors` ordnet jedem Feld einen Text zu |
+| 401 | – | keine oder ungültige Anmeldung; die Antwort stammt von Nextcloud selbst (`{"message": …}`), Klienten entscheiden nach dem Status |
+| 429 | – | zu viele Aufrufe (120 je Minute und Konto) |
 | 403 | `FORBIDDEN` | das Konto hat keine VertragsWerk-Rolle |
 | 403 | `NOT_ENTITLED` | die mobile App ist für das Konto nicht freigeschaltet (`entitlements.mobile`) |
 | 404 | `CONTRACT_NOT_FOUND` | den Vertrag gibt es nicht, er liegt im Papierkorb oder das Konto darf ihn nicht sehen (die API unterscheidet das bewusst nicht) |
@@ -48,7 +49,7 @@ Dieselben Angaben liefert `GET /ocs/v1.php/cloud/capabilities` unter dem Schlüs
 }
 ```
 
-Ein Klient prüft `features`, nicht die Versionsnummer. Fehlt ein Schlüssel, ist die Funktion in dieser Version nicht vorhanden. `entitlements.mobile` entscheidet der Server; solange kein WerkPlus-Flag dafür beschlossen ist, steht er für jedes Konto auf `true`.
+Ein Klient prüft `features`, nicht die Versionsnummer. `version` steht nur in der Antwort für angemeldete Konten, nicht in der anonym lesbaren Capabilities-Liste von Nextcloud. Fehlt ein Schlüssel, ist die Funktion in dieser Version nicht vorhanden. `entitlements.mobile` entscheidet der Server; solange kein WerkPlus-Flag dafür beschlossen ist, steht er für jedes Konto auf `true`.
 
 ## Verträge suchen
 
@@ -115,7 +116,8 @@ Das Hauptdokument ist entweder ein Weblink oder ein Pfad in den Dateien dessen, 
 | `file` | Datei, die dieses Konto in den eigenen Nextcloud-Dateien lesen darf | `name`, `mimeType`, `size`, `fileId` |
 | `unavailable` | ein Pfad ist hinterlegt, das Konto kann die Datei nicht lesen (nicht geteilt, verschoben, gelöscht) | `name` |
 
-- Ein Pfad wird **immer in den Dateien des anfragenden Kontos** gelesen, nie in denen eines anderen. Welche Datei ein Konto bekommt, entscheiden damit Nextcloud-Freigaben, nicht VertragsWerk.
+- Ein Pfad wird **immer in den Dateien des anfragenden Kontos** gelesen, nie in denen eines anderen. Welche Datei ein Konto bekommt, entscheiden damit Nextcloud-Freigaben, nicht VertragsWerk. Freigaben mit „Download verbergen“ und reine Ansichtsfreigaben liefert die API nicht aus (`unavailable`).
+- Der Pfad gilt für jedes Konto in dessen eigenen Dateien: liegt dort unter diesem Pfad eine andere Datei, bekommt das Konto diese. Ein Klient zeigt sie deshalb als „Datei mit diesem Pfad in deinen Dateien“, nicht als geprüftes Vertragsdokument.
 - `GET /contracts/{id}/document` liefert den Inhalt bei `type: "file"` und sonst `404 DOCUMENT_NOT_FOUND`. PDF, PNG und JPEG kommen mit ihrem Typ und `Content-Disposition: inline`; alles andere als `application/octet-stream` mit `attachment`. Die Antwort trägt `X-Content-Type-Options: nosniff` und `Cache-Control: private, no-store`.
 
 ## Anstehende Fristen
@@ -160,6 +162,6 @@ Das Hauptdokument ist entweder ein Weblink oder ein Pfad in den Dateien dessen, 
 Zusätzlich zu E-Mail und Talk meldet VertragsWerk anstehende Fristen als Nextcloud-Benachrichtigung. Die mobilen Apps lesen sie über die Benachrichtigungs-API von Nextcloud (`/ocs/v2.php/apps/notifications/api/v2/notifications`). Eine Meldung der App hat `app: "contractmanager"`, `object_type: "contract"` und die Vertrags-ID in `object_id`.
 
 - Wer sie bekommt und wann, bestimmen dieselben Regeln wie bei E-Mail und Talk (Modus, Vorlaufzeit, Abbestellen je Vertrag).
-- Jedes Konto kann sie ausschalten: `PUT /api/settings` mit `{"notificationReminder": false}`; `GET /api/settings` nennt den Stand. Standard ist an.
-- Die Meldung verschwindet von selbst, sobald der Vertrag im Papierkorb, im Archiv oder beendet ist.
+- Jedes Konto kann sie ausschalten: `PUT /api/settings` mit `{"notificationReminder": false}`; `GET /api/settings` nennt den Stand. Standard ist an. Einen Schalter in der Oberfläche gibt es noch nicht.
+- Die Meldung verschwindet von selbst, sobald sie nicht mehr stimmt: der Vertrag liegt im Papierkorb oder im Archiv, ist beendet oder gekündigt worden, die Frist ist verstrichen oder das Konto darf den Vertrag nicht mehr sehen.
 - Es gibt keinen Push aufs Handy; die App holt die Meldungen ab.

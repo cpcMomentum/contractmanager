@@ -14,16 +14,14 @@ use OCA\ContractManager\Service\ValidationException;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\Attribute\UserRateLimit;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\AppFramework\Http\StreamResponse;
 use OCP\IL10N;
 use OCP\IRequest;
 
-/**
- * Read-only API for the mobile apps, documented in docs/api.md. Lists are bare JSON
- * arrays with the total in X-Total-Count; errors are {error, code}.
- */
+/** Read-only API for the mobile apps (docs/api.md): lists are bare arrays with X-Total-Count, errors are {error, code}. */
 class ApiV1Controller extends Controller {
 
 	/** Shown in the app itself; everything else is offered as a download. */
@@ -43,14 +41,11 @@ class ApiV1Controller extends Controller {
 
 	#[NoAdminRequired]
 	public function capabilities(): DataResponse {
-		if ($this->userId === null) {
-			return $this->fail(Http::STATUS_UNAUTHORIZED, 'NOT_AUTHENTICATED', $this->l->t('Nicht angemeldet'));
-		}
-
-		return new DataResponse($this->capabilities->forUser($this->userId));
+		return new DataResponse($this->capabilities->forUser((string)$this->userId));
 	}
 
 	#[NoAdminRequired]
+	#[UserRateLimit(limit: 120, period: 60)]
 	public function contracts(): DataResponse {
 		if ($denied = $this->guard()) {
 			return $denied;
@@ -78,12 +73,17 @@ class ApiV1Controller extends Controller {
 	}
 
 	#[NoAdminRequired]
+	#[UserRateLimit(limit: 120, period: 60)]
 	public function document(int $id): Response {
 		if ($denied = $this->guard()) {
 			return $denied;
 		}
 		$file = $this->contracts->openDocument((string)$this->userId, $id);
-		$stream = $file?->fopen('r');
+		try {
+			$stream = $file?->fopen('r');
+		} catch (\Exception) {
+			$stream = null;
+		}
 		if ($file === null || !is_resource($stream)) {
 			return $this->fail(Http::STATUS_NOT_FOUND, 'DOCUMENT_NOT_FOUND', $this->l->t('Dokument nicht gefunden'));
 		}
@@ -102,6 +102,7 @@ class ApiV1Controller extends Controller {
 	}
 
 	#[NoAdminRequired]
+	#[UserRateLimit(limit: 120, period: 60)]
 	public function deadlines(): DataResponse {
 		if ($denied = $this->guard()) {
 			return $denied;
@@ -119,6 +120,7 @@ class ApiV1Controller extends Controller {
 	}
 
 	#[NoAdminRequired]
+	#[UserRateLimit(limit: 120, period: 60)]
 	public function costs(): DataResponse {
 		if ($denied = $this->guard()) {
 			return $denied;
@@ -129,13 +131,10 @@ class ApiV1Controller extends Controller {
 
 	/** Login, a VertragsWerk role (the app is on for every account) and the mobile entitlement, in that order. */
 	private function guard(): ?DataResponse {
-		if ($this->userId === null) {
-			return $this->fail(Http::STATUS_UNAUTHORIZED, 'NOT_AUTHENTICATED', $this->l->t('Nicht angemeldet'));
-		}
-		if (!$this->permissions->hasAccess($this->userId)) {
+		if (!$this->permissions->hasAccess((string)$this->userId)) {
 			return $this->fail(Http::STATUS_FORBIDDEN, 'FORBIDDEN', $this->l->t('Kein Zugriff'));
 		}
-		if (!$this->entitlement->allows($this->userId)) {
+		if (!$this->entitlement->allows((string)$this->userId)) {
 			return $this->fail(Http::STATUS_FORBIDDEN, 'NOT_ENTITLED', $this->l->t('Die mobile App ist für dein Konto nicht freigeschaltet'));
 		}
 
@@ -146,7 +145,7 @@ class ApiV1Controller extends Controller {
 		return new DataResponse([
 			'error' => $this->l->t('Ungültige Eingabe'),
 			'code' => 'VALIDATION_FAILED',
-			'fields' => $e->getErrors(),
+			'errors' => array_map(fn () => $this->l->t('Ungültiger Wert'), $e->getErrors()),
 		], Http::STATUS_BAD_REQUEST);
 	}
 

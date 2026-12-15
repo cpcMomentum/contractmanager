@@ -56,6 +56,15 @@ class CapabilitiesTest extends TestCase {
 		$this->assertFalse($this->capabilities->getCapabilities()['contractmanager']['entitlements']['mobile']);
 	}
 
+	public function testAnonymousReadersDoNotLearnTheVersion(): void {
+		$this->uid = null;
+
+		$data = $this->capabilities->getCapabilities()['contractmanager'];
+
+		$this->assertArrayNotHasKey('version', $data);
+		$this->assertSame(1, $data['apiVersion']);
+	}
+
 	public function testWithoutASessionNothingIsEntitled(): void {
 		$this->uid = null;
 

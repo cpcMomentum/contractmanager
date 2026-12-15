@@ -7,17 +7,19 @@ namespace OCA\ContractManager\Service;
 use DateTime;
 use OCA\ContractManager\Api\ContractListQuery;
 use OCA\ContractManager\Db\Contract;
+use OCA\ContractManager\Mcp\ContractAccess;
 use OCP\Files\File;
 
-/**
- * Contracts as the mobile API v1 hands them out. Every read starts from the contracts the
- * user may see in the list, so the API never shows more than the web interface does.
- */
+/** Contracts as the mobile API v1 hands them out, always read through what the user may see in the list. */
 class ApiContractService {
+
+	/** Letters that sort with their base letter, so umlauts do not land behind Z. */
+	private const FOLD = ['ä' => 'a', 'ö' => 'o', 'ü' => 'u', 'ß' => 'ss', 'à' => 'a', 'á' => 'a', 'â' => 'a', 'ã' => 'a', 'å' => 'a', 'ç' => 'c', 'è' => 'e', 'é' => 'e', 'ê' => 'e', 'ë' => 'e', 'ì' => 'i', 'í' => 'i', 'î' => 'i', 'ï' => 'i', 'ñ' => 'n', 'ò' => 'o', 'ó' => 'o', 'ô' => 'o', 'õ' => 'o', 'ø' => 'o', 'ù' => 'u', 'ú' => 'u', 'û' => 'u', 'ý' => 'y', 'ÿ' => 'y'];
 
 	public function __construct(
 		private ContractService $contracts,
 		private PermissionService $permissions,
+		private ContractAccess $access,
 		private ContractFigures $figures,
 		private SettingsService $settings,
 		private CategoryService $categories,
@@ -53,9 +55,9 @@ class ApiContractService {
 		}
 
 		usort($rows, match ($query->sort) {
-			ContractListQuery::SORT_NAME => static fn (array $a, array $b): int => strcasecmp($a['name'], $b['name']) ?: $a['id'] <=> $b['id'],
-			ContractListQuery::SORT_END_DATE => static fn (array $a, array $b): int => self::dateFirst($a['endDate'], $b['endDate']) ?: strcasecmp($a['name'], $b['name']),
-			default => static fn (array $a, array $b): int => self::dateFirst($a['nextCancellationDeadline'] ?? $a['runsUntil'], $b['nextCancellationDeadline'] ?? $b['runsUntil']) ?: strcasecmp($a['name'], $b['name']),
+			ContractListQuery::SORT_NAME => static fn (array $a, array $b): int => self::byName($a, $b),
+			ContractListQuery::SORT_END_DATE => static fn (array $a, array $b): int => self::dateFirst($a['endDate'], $b['endDate']) ?: self::byName($a, $b),
+			default => static fn (array $a, array $b): int => self::dateFirst($a['nextCancellationDeadline'] ?? $a['runsUntil'], $b['nextCancellationDeadline'] ?? $b['runsUntil']) ?: self::byName($a, $b),
 		});
 
 		return ['items' => array_slice($rows, $query->offset, $query->limit), 'total' => count($rows)];
@@ -98,7 +100,7 @@ class ApiContractService {
 	}
 
 	/**
-	 * What falls due in the next days, earliest first: the same dates as the list and the reminders.
+	 * Earliest first; the same dates as the list and the reminders.
 	 *
 	 * @return array{items: list<array<string, mixed>>, total: int}
 	 */
@@ -121,14 +123,13 @@ class ApiContractService {
 				$rows[] = $this->deadlineRow($contract, $renews ? 'renewal' : 'end', $runsUntil, $today);
 			}
 		}
-		usort($rows, static fn (array $a, array $b): int => [$a['date'], $a['name']] <=> [$b['date'], $b['name']]);
+		usort($rows, static fn (array $a, array $b): int => $a['date'] <=> $b['date'] ?: self::byName($a, $b) ?: $a['kind'] <=> $b['kind']);
 
 		return ['items' => array_slice($rows, 0, $limit), 'total' => count($rows)];
 	}
 
 	/**
-	 * Running costs as sums per currency and amount type, in total and per category.
-	 * The per-vendor breakdown stays with the WerkPlus reports.
+	 * Sums per currency and amount type, in total and per category; the per-vendor breakdown stays with the WerkPlus reports.
 	 *
 	 * @return array<string, mixed>
 	 */
@@ -158,14 +159,7 @@ class ApiContractService {
 	}
 
 	private function readable(string $userId, int $id): ?Contract {
-		try {
-			$contract = $this->contracts->find($id);
-			$this->contracts->checkReadAccess($contract, $userId, $this->permissions->isAdmin($userId));
-		} catch (NotFoundException|ForbiddenException) {
-			return null;
-		}
-
-		return $contract->isDeleted() ? null : $contract;
+		return $this->access->readable($userId, $id);
 	}
 
 	/**
@@ -212,6 +206,15 @@ class ApiContractService {
 		}
 
 		return false;
+	}
+
+	/** @param array<string, mixed> $a @param array<string, mixed> $b */
+	private static function byName(array $a, array $b): int {
+		return strcmp(self::nameKey($a['name']), self::nameKey($b['name'])) ?: ($a['id'] ?? $a['contractId']) <=> ($b['id'] ?? $b['contractId']);
+	}
+
+	private static function nameKey(string $name): string {
+		return strtr(mb_strtolower($name), self::FOLD);
 	}
 
 	/** Earlier dates first, rows without a date last. */

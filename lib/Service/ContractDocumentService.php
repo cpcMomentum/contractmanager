@@ -7,22 +7,15 @@ namespace OCA\ContractManager\Service;
 use OCA\ContractManager\Db\Contract;
 use OCP\Files\File;
 use OCP\Files\IRootFolder;
-use OCP\Files\NotFoundException;
-use OCP\Files\NotPermittedException;
 
-/**
- * The main document of a contract as a client can use it.
- *
- * The stored value is either a web link or a path in the Files of whoever picked it.
- * A path is only ever resolved in the files of the requesting user, so Nextcloud's own
- * sharing rules decide what that user gets.
- */
+/** The main document as a client can use it: a path is only ever resolved in the requesting user's own Files, so sharing rules decide. */
 class ContractDocumentService {
 
 	private const SCHEME = '#^[a-z][a-z0-9+.-]*:#i';
 
 	public function __construct(
 		private IRootFolder $rootFolder,
+		private DownloadPolicy $downloads,
 	) {
 	}
 
@@ -68,12 +61,17 @@ class ContractDocumentService {
 			return null;
 		}
 
+		$relative = ltrim($path, '/');
 		try {
-			$node = $this->rootFolder->getUserFolder($userId)->get(ltrim($path, '/'));
-		} catch (NotFoundException|NotPermittedException) {
+			$home = $this->rootFolder->getUserFolder($userId);
+			$node = $home->get($relative);
+			if (!$node instanceof File || !$node->isReadable() || !$this->downloads->allows($home, $relative)) {
+				return null;
+			}
+		} catch (\Exception) {
 			return null;
 		}
 
-		return $node instanceof File && $node->isReadable() ? $node : null;
+		return $node;
 	}
 }

@@ -110,11 +110,7 @@ class NotificationService {
 	}
 
 	/**
-	 * Put a cancellation or end-of-term reminder into the recipient's bell.
-	 *
-	 * Only ids and the deadline day are stored, never the contract name:
-	 * Notifier::prepare() resolves the name at display time and drops the
-	 * notification once the contract is trashed, archived or ended.
+	 * Stores ids and the deadline day only, so the Notifier resolves name and wording at display time.
 	 *
 	 * @param string $reminderType 'first' or 'final'
 	 * @param string $kind 'cancellation', 'expiry' or 'cancelled'

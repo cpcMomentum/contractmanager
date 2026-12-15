@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **Fristen-Erinnerung in der Nextcloud-Glocke**: Neben E-Mail und Talk meldet VertragsWerk anstehende Kündigungsfristen und Vertragsenden jetzt als Nextcloud-Benachrichtigung. Die Meldung verschwindet, sobald der Vertrag im Papierkorb, im Archiv oder beendet ist. Jedes Konto kann sie über die Einstellung `notificationReminder` ausschalten; sie ist standardmäßig an
+- **Fristen-Erinnerung in der Nextcloud-Glocke**: Neben E-Mail und Talk meldet VertragsWerk anstehende Kündigungsfristen und Vertragsenden jetzt als Nextcloud-Benachrichtigung. Die Meldung verschwindet, sobald sie nicht mehr stimmt (Papierkorb, Archiv, beendet, gekündigt, Frist verstrichen, kein Zugriff mehr). Jedes Konto kann sie über die Einstellung `notificationReminder` der API ausschalten; sie ist standardmäßig an, einen Schalter in der Oberfläche gibt es noch nicht
 - **API v1 für mobile Apps** (nur lesend): Capabilities, Vertragsliste mit Suche und Seiten, Vertrag mit Hauptdokument, Fristen und Kostenübersicht unter `/apps/contractmanager/api/v1`, dazu `contractmanager` in den Nextcloud-Capabilities. Beschrieben in `docs/api.md`
 
 ### Changed

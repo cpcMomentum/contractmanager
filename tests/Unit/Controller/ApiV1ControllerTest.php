@@ -70,13 +70,6 @@ class ApiV1ControllerTest extends TestCase {
 		$this->assertSame(Http::STATUS_OK, $this->controller()->capabilities()->getStatus());
 	}
 
-	public function testCapabilitiesNeedALogin(): void {
-		$response = $this->controller(null)->capabilities();
-
-		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
-		$this->assertSame('NOT_AUTHENTICATED', $response->getData()['code']);
-	}
-
 	// ---------- guards on every data endpoint ----------
 
 	/** @return array<string, array{0: string, 1: list<mixed>}> */
@@ -88,17 +81,6 @@ class ApiV1ControllerTest extends TestCase {
 			'deadlines' => ['deadlines', []],
 			'costs' => ['costs', []],
 		];
-	}
-
-	/** @param list<mixed> $args */
-	#[DataProvider('dataEndpoints')]
-	public function testNoLoginIsA401(string $method, array $args): void {
-		$this->contracts->expects($this->never())->method($this->anything());
-
-		$response = $this->controller(null)->$method(...$args);
-
-		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
-		$this->assertSame('NOT_AUTHENTICATED', $response->getData()['code']);
 	}
 
 	/** @param list<mixed> $args */
@@ -152,7 +134,7 @@ class ApiV1ControllerTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
 		$this->assertSame('VALIDATION_FAILED', $response->getData()['code']);
-		$this->assertArrayHasKey('limit', $response->getData()['fields']);
+		$this->assertArrayHasKey('limit', $response->getData()['errors']);
 	}
 
 	// ---------- detail ----------
@@ -247,6 +229,17 @@ class ApiV1ControllerTest extends TestCase {
 		$this->assertSame(Http::STATUS_NOT_FOUND, $this->controller()->document(7)->getStatus());
 	}
 
+	public function testALockedFileIsA404InsteadOfA500(): void {
+		$file = $this->createMock(File::class);
+		$file->method('fopen')->willThrowException(new \OCP\Lock\LockedException('/a.pdf'));
+		$this->contracts->method('openDocument')->willReturn($file);
+
+		$response = $this->controller()->document(7);
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertSame('DOCUMENT_NOT_FOUND', $response->getData()['code']);
+	}
+
 	// ---------- deadlines ----------
 
 	public function testDeadlinesUseTheWindowAndLimitAndReportTheTotal(): void {
@@ -272,7 +265,7 @@ class ApiV1ControllerTest extends TestCase {
 		$response = $this->controller()->deadlines();
 
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
-		$this->assertArrayHasKey('days', $response->getData()['fields']);
+		$this->assertArrayHasKey('days', $response->getData()['errors']);
 	}
 
 	// ---------- costs ----------

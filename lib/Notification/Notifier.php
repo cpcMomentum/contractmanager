@@ -8,6 +8,7 @@ use OCA\ContractManager\AppInfo\Application;
 use OCA\ContractManager\Db\Contract;
 use OCA\ContractManager\Db\ContractMapper;
 use OCA\ContractManager\Service\EntitlementService;
+use OCA\ContractManager\Service\PermissionService;
 use OCA\ContractManager\Service\TrialNoticeService;
 use OCA\ContractManager\Service\WerkPlusLinks;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -43,6 +44,7 @@ class Notifier implements INotifier {
 		private IDateTimeZone $timeZones,
 		private ITimeFactory $timeFactory,
 		private EntitlementService $entitlement,
+		private PermissionService $permissions,
 	) {
 	}
 
@@ -105,24 +107,41 @@ class Notifier implements INotifier {
 	}
 
 	/**
-	 * The contract a deadline reminder refers to, as long as it still has a deadline worth reminding about.
+	 * The contract a deadline reminder refers to, as long as the reminder is still true and its recipient may still see the contract.
 	 *
+	 * @param array<string, mixed> $params
 	 * @throws AlreadyProcessedException
 	 */
-	private function findStillDue(INotification $notification): Contract {
+	private function findStillDue(INotification $notification, array $params): Contract {
 		try {
 			$contract = $this->contractMapper->find((int)$notification->getObjectId());
 		} catch (DoesNotExistException|MultipleObjectsReturnedException) {
 			throw new AlreadyProcessedException();
 		}
 
+		$userId = $notification->getUser();
+		$now = $this->timeFactory->getTime();
+		$today = (new \DateTimeImmutable('@' . $now))->setTimezone($this->timeZones->getTimeZone($now, $userId))->format('Y-m-d');
+
 		if ($contract->isDeleted()
 			|| $contract->getArchived() === 1
-			|| $contract->getStatus() === Contract::STATUS_ENDED) {
+			|| $contract->getStatus() === Contract::STATUS_ENDED
+			|| ($params['kind'] ?? '') !== $this->currentKind($contract)
+			|| (string)($params['deadline'] ?? '') < $today
+			|| !$this->permissions->canUserSeeContract($contract, $userId)) {
 			throw new AlreadyProcessedException();
 		}
 
 		return $contract;
+	}
+
+	/** The wording the reminder would be sent with now, as ReminderService picks it. */
+	private function currentKind(Contract $contract): string {
+		return match (true) {
+			$contract->getStatus() === Contract::STATUS_CANCELLED => 'cancelled',
+			$contract->getContractType() === Contract::TYPE_AUTO_RENEWAL => 'cancellation',
+			default => 'expiry',
+		};
 	}
 
 	/**
@@ -165,7 +184,7 @@ class Notifier implements INotifier {
 				break;
 
 			case self::SUBJECT_DEADLINE:
-				$contract = $this->findStillDue($notification);
+				$contract = $this->findStillDue($notification, $params);
 				$deadline = \DateTimeImmutable::createFromFormat('!Y-m-d', (string)($params['deadline'] ?? ''), new \DateTimeZone('UTC'));
 				if ($deadline === false) {
 					throw new AlreadyProcessedException();

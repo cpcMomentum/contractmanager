@@ -6,6 +6,7 @@ namespace OCA\ContractManager\Tests\Unit\Service;
 
 use OCA\ContractManager\Db\Contract;
 use OCA\ContractManager\Service\ContractDocumentService;
+use OCA\ContractManager\Service\DownloadPolicy;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
@@ -19,13 +20,17 @@ class ContractDocumentServiceTest extends TestCase {
 	private IRootFolder $root;
 	private Folder $home;
 	private ContractDocumentService $service;
+	private DownloadPolicy $downloads;
+	private bool $downloadAllowed = true;
 
 	protected function setUp(): void {
 		parent::setUp();
 		$this->home = $this->createMock(Folder::class);
 		$this->root = $this->createMock(IRootFolder::class);
 		$this->root->method('getUserFolder')->willReturnCallback(fn (string $uid): Folder => $this->home);
-		$this->service = new ContractDocumentService($this->root);
+		$this->downloads = $this->createMock(DownloadPolicy::class);
+		$this->downloads->method('allows')->willReturnCallback(fn (): bool => $this->downloadAllowed);
+		$this->service = new ContractDocumentService($this->root, $this->downloads);
 	}
 
 	private function contract(?string $document): Contract {
@@ -89,7 +94,7 @@ class ContractDocumentServiceTest extends TestCase {
 		$root->expects($this->once())->method('getUserFolder')->with('carol')->willReturn($this->home);
 		$this->home->method('get')->willReturn($this->file());
 
-		(new ContractDocumentService($root))->describe($this->contract('/a.pdf'), 'carol');
+		(new ContractDocumentService($root, $this->downloads))->describe($this->contract('/a.pdf'), 'carol');
 	}
 
 	public function testAPathTheUserCannotSeeIsUnavailableButKeepsItsName(): void {
@@ -105,6 +110,29 @@ class ContractDocumentServiceTest extends TestCase {
 		$this->home->method('get')->willThrowException(new NotPermittedException());
 
 		$this->assertSame('unavailable', $this->service->describe($this->contract('/a.pdf'), 'alice')['type']);
+	}
+
+	public function testAViewOnlyShareIsUnavailableAndNeverStreamed(): void {
+		$this->home->method('get')->willReturn($this->file());
+		$this->downloadAllowed = false;
+
+		$this->assertSame('unavailable', $this->service->describe($this->contract('/Verträge/miete.pdf'), 'alice')['type']);
+		$this->assertNull($this->service->open($this->contract('/Verträge/miete.pdf'), 'alice'));
+	}
+
+	public function testThePolicyIsAskedWithThePathInTheHomeFolder(): void {
+		$policy = $this->createMock(DownloadPolicy::class);
+		$policy->expects($this->once())->method('allows')->with($this->home, 'Verträge/miete.pdf')->willReturn(true);
+		$this->home->method('get')->willReturn($this->file());
+
+		$this->assertNotNull((new ContractDocumentService($this->root, $policy))->open($this->contract('/Verträge/miete.pdf'), 'alice'));
+	}
+
+	public function testAStorageErrorIsUnavailableInsteadOfA500(): void {
+		$this->home->method('get')->willThrowException(new \OCP\Files\InvalidPathException('offline'));
+
+		$this->assertSame('unavailable', $this->service->describe($this->contract('/a.pdf'), 'alice')['type']);
+		$this->assertNull($this->service->open($this->contract('/a.pdf'), 'alice'));
 	}
 
 	public function testAFolderIsNotADocument(): void {

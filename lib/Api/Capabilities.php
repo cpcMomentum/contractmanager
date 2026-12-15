@@ -31,8 +31,7 @@ class Capabilities implements ICapability {
 
 	/** @return array<string, mixed> */
 	public function forUser(?string $userId): array {
-		return [
-			'version' => $this->appManager->getAppVersion(Application::APP_ID),
+		return ($userId === null ? [] : ['version' => $this->appManager->getAppVersion(Application::APP_ID)]) + [
 			'apiVersion' => self::API_VERSION,
 			'features' => self::FEATURES,
 			'entitlements' => [

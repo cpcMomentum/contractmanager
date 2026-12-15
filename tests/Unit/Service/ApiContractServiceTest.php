@@ -8,6 +8,7 @@ use DateTime;
 use OCA\ContractManager\Api\ContractListQuery;
 use OCA\ContractManager\Db\Category;
 use OCA\ContractManager\Db\Contract;
+use OCA\ContractManager\Mcp\ContractAccess;
 use OCA\ContractManager\Service\ApiContractService;
 use OCA\ContractManager\Service\CategoryService;
 use OCA\ContractManager\Service\ContractDocumentService;
@@ -44,6 +45,7 @@ class ApiContractServiceTest extends TestCase {
 
 		$this->permissions = $this->createMock(PermissionService::class);
 		$this->permissions->method('isAdmin')->willReturn(false);
+		$this->permissions->method('hasAccess')->willReturn(true);
 
 		$categories = $this->createMock(CategoryService::class);
 		$categories->method('findAll')->willReturn([self::category(1, 'Telekommunikation'), self::category(2, 'Miete')]);
@@ -60,6 +62,7 @@ class ApiContractServiceTest extends TestCase {
 		$this->service = new ApiContractService(
 			$this->contracts,
 			$this->permissions,
+			new ContractAccess($this->contracts, $this->permissions),
 			$this->figuresFor($this),
 			$this->settings,
 			$categories,
@@ -143,6 +146,19 @@ class ApiContractServiceTest extends TestCase {
 		$this->assertSame([14, 12, 11, 13], $this->ids($this->service->list('alice', $this->query(['sort' => 'name']))));
 	}
 
+	public function testSortByNameFoldsUmlautsIntoTheirBaseLetter(): void {
+		$this->visible = [self::contract(['name' => 'Zeitung'], 21), self::contract(['name' => 'Ärzte'], 22), self::contract(['name' => 'Abo'], 23)];
+
+		$this->assertSame([23, 22, 21], $this->ids($this->service->list('alice', $this->query(['sort' => 'name']))));
+	}
+
+	public function testEqualNamesPageInAStableOrderById(): void {
+		$this->visible = [self::contract(['name' => 'Abo'], 32), self::contract(['name' => 'Abo'], 31), self::contract(['name' => 'abo'], 30)];
+
+		$this->assertSame([30, 31, 32], $this->ids($this->service->list('alice', $this->query(['sort' => 'name']))));
+		$this->assertSame([30, 31, 32], $this->ids($this->service->list('alice', $this->query(['sort' => 'endDate']))));
+	}
+
 	public function testSortByEndDate(): void {
 		$this->assertSame([13, 11, 12], $this->ids($this->service->list('alice', $this->query(['sort' => 'endDate']))));
 	}
@@ -208,7 +224,7 @@ class ApiContractServiceTest extends TestCase {
 		$permissions->method('isAdmin')->with('root')->willReturn(true);
 		$contracts = $this->createMock(ContractService::class);
 		$contracts->expects($this->once())->method('findAllVisible')->with('root', true)->willReturn([]);
-		$service = new ApiContractService($contracts, $permissions, $this->figuresFor($this), $this->settings, $this->createMock(CategoryService::class), $this->reports, $this->documents);
+		$service = new ApiContractService($contracts, $permissions, new ContractAccess($contracts, $permissions), $this->figuresFor($this), $this->settings, $this->createMock(CategoryService::class), $this->reports, $this->documents);
 
 		$service->list('root', $this->query());
 	}
@@ -276,10 +292,11 @@ class ApiContractServiceTest extends TestCase {
 	public function testTheReadCheckGetsTheAdminFlag(): void {
 		$permissions = $this->createMock(PermissionService::class);
 		$permissions->method('isAdmin')->willReturn(true);
+		$permissions->method('hasAccess')->willReturn(true);
 		$contracts = $this->createMock(ContractService::class);
 		$contracts->method('find')->willReturn($this->mobile());
 		$contracts->expects($this->once())->method('checkReadAccess')->with($this->isInstanceOf(Contract::class), 'root', true);
-		$service = new ApiContractService($contracts, $permissions, $this->figuresFor($this), $this->settings, $this->createMock(CategoryService::class), $this->reports, $this->documents);
+		$service = new ApiContractService($contracts, $permissions, new ContractAccess($contracts, $permissions), $this->figuresFor($this), $this->settings, $this->createMock(CategoryService::class), $this->reports, $this->documents);
 
 		$this->assertNotNull($service->find('root', 11));
 	}
@@ -299,7 +316,7 @@ class ApiContractServiceTest extends TestCase {
 		$file = $this->createMock(\OCP\Files\File::class);
 		$documents = $this->createMock(ContractDocumentService::class);
 		$documents->expects($this->once())->method('open')->with($contract, 'alice')->willReturn($file);
-		$service = new ApiContractService($this->contracts, $this->permissions, $this->figuresFor($this), $this->settings, $this->createMock(CategoryService::class), $this->reports, $documents);
+		$service = new ApiContractService($this->contracts, $this->permissions, new ContractAccess($this->contracts, $this->permissions), $this->figuresFor($this), $this->settings, $this->createMock(CategoryService::class), $this->reports, $documents);
 
 		$this->assertSame($file, $service->openDocument('alice', 12));
 	}
@@ -356,7 +373,7 @@ class ApiContractServiceTest extends TestCase {
 			'totals' => [$sum(null, 1239.9)],
 			'irregular' => [['name' => 'Jahresbeitrag'], ['name' => 'Wartung']],
 		]);
-		$service = new ApiContractService($this->contracts, $this->permissions, $this->figuresFor($this), $this->settings, $this->createMock(CategoryService::class), $this->reports, $this->documents);
+		$service = new ApiContractService($this->contracts, $this->permissions, new ContractAccess($this->contracts, $this->permissions), $this->figuresFor($this), $this->settings, $this->createMock(CategoryService::class), $this->reports, $this->documents);
 
 		$costs = $service->costs('alice');
 
@@ -377,7 +394,7 @@ class ApiContractServiceTest extends TestCase {
 			'today' => new DateTime(self::TODAY), 'hasIncome' => false, 'byCategory' => [], 'byVendor' => [], 'irregular' => [],
 			'totals' => [['label' => null, 'currency' => 'EUR', 'amountType' => 'brutto', 'count' => 1, 'costs' => 10.123456, 'income' => 0.0, 'monthly' => 10.123456, 'yearly' => 121.481472]],
 		]);
-		$service = new ApiContractService($this->contracts, $this->permissions, $this->figuresFor($this), $this->settings, $this->createMock(CategoryService::class), $this->reports, $this->documents);
+		$service = new ApiContractService($this->contracts, $this->permissions, new ContractAccess($this->contracts, $this->permissions), $this->figuresFor($this), $this->settings, $this->createMock(CategoryService::class), $this->reports, $this->documents);
 
 		$total = $service->costs('alice')['totals'][0];
 
