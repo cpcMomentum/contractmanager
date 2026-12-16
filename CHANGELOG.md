@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Fristen-Erinnerung in der Nextcloud-Glocke**: Neben E-Mail und Talk meldet VertragsWerk anstehende Kündigungsfristen und Vertragsenden jetzt als Nextcloud-Benachrichtigung. Die Meldung verschwindet, sobald sie nicht mehr stimmt (Papierkorb, Archiv, beendet, gekündigt, Frist verstrichen, kein Zugriff mehr). Jedes Konto schaltet sie unter Einstellungen, Benachrichtigungen ein (oder per API über `notificationReminder`); sie ist standardmäßig aus
+- **API v1 für mobile Apps** (nur lesend): Capabilities, Vertragsliste mit Suche und Seiten, Vertrag mit Hauptdokument, Fristen und Kostenübersicht unter `/apps/contractmanager/api/v1`, dazu `contractmanager` in den Nextcloud-Capabilities. Beschrieben in `docs/api.md`
+
 ### Changed
 - Wartung: nc-app-tooling 1.31.0. Das Release liefert `vendor/` aus dem letzten Commit statt aus dem Arbeitsordner aus und prüft die Pakete vorher auf bekannte Sicherheitslücken. Die CI meldet, wenn `vendor/` nicht zu `composer.lock` passt.
 - Wartung: nc-app-tooling 1.30.0 (prüft beim Release, dass `vendor/` nur Runtime-Pakete aus `composer.lock` enthält)

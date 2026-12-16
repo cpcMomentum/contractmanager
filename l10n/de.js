@@ -652,6 +652,14 @@ OC.L10N.register(
     "Anmeldung über claude.ai (optional)" : "Anmeldung über claude.ai (optional)",
     "claude.ai meldet sich ohne Schlüssel über das Nextcloud-Konto an. Dafür braucht es die App „OpenID Connect Provider“ (oidc) und einen Client, den die Administration einmalig per occ zulässt." : "claude.ai meldet sich ohne Schlüssel über das Nextcloud-Konto an. Dafür braucht es die App „OpenID Connect Provider“ (oidc) und einen Client, den die Administration einmalig per occ zulässt.",
     "_%n zugelassener Client._::_%n zugelassene Clients._" : ["%n zugelassener Client.","%n zugelassene Clients."],
-    "Befehl für {tool} kopieren" : "Befehl für {tool} kopieren"
+    "Befehl für {tool} kopieren" : "Befehl für {tool} kopieren",
+    "Kündigungsfrist für „%1$s“ endet am %2$s" : "Kündigungsfrist für „%1$s“ endet am %2$s",
+    "Gekündigter Vertrag „%1$s“ läuft am %2$s aus" : "Gekündigter Vertrag „%1$s“ läuft am %2$s aus",
+    "Vertrag „%1$s“ läuft am %2$s aus" : "Vertrag „%1$s“ läuft am %2$s aus",
+    "Letzte Erinnerung vor Fristablauf." : "Letzte Erinnerung vor Fristablauf.",
+    "Dokument nicht gefunden" : "Dokument nicht gefunden",
+    "Ungültiger Wert" : "Ungültiger Wert",
+    "In der Nextcloud-Glocke benachrichtigen" : "In der Nextcloud-Glocke benachrichtigen",
+    "Die Erinnerung erscheint in der Benachrichtigungsleiste von Nextcloud und in der mobilen App." : "Die Erinnerung erscheint in der Benachrichtigungsleiste von Nextcloud und in der mobilen App."
 },
 "nplurals=2; plural=(n != 1);");

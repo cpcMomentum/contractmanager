@@ -10,6 +10,7 @@ use OCA\ContractManager\Db\ContractMapper;
 use OCA\ContractManager\Db\ReminderOptOutMapper;
 use OCA\ContractManager\Db\ReminderSent;
 use OCA\ContractManager\Db\ReminderSentMapper;
+use OCA\ContractManager\Notification\NotificationService;
 use OCA\ContractManager\Service\EmailService;
 use OCA\ContractManager\Service\PermissionService;
 use OCA\ContractManager\Service\ReminderService;
@@ -31,6 +32,7 @@ class ReminderServiceTest extends TestCase {
 	private SettingsService $settingsService;
 	private TalkService $talkService;
 	private EmailService $emailService;
+	private NotificationService $notifications;
 	private LoggerInterface $logger;
 	private PermissionService $permissionService;
 	private ReminderOptOutMapper $optOutMapper;
@@ -58,6 +60,7 @@ class ReminderServiceTest extends TestCase {
 		$this->settingsService = $this->createMock(SettingsService::class);
 		$this->talkService = $this->createMock(TalkService::class);
 		$this->emailService = $this->createMock(EmailService::class);
+		$this->notifications = $this->createMock(NotificationService::class);
 		$this->logger = $this->createMock(LoggerInterface::class);
 		$this->permissionService = $this->createMock(PermissionService::class);
 		$this->optOutMapper = $this->createMock(ReminderOptOutMapper::class);
@@ -95,6 +98,7 @@ class ReminderServiceTest extends TestCase {
 			$timeFactory,
 			$dateTimeZone,
 			$this->responsibility,
+			$this->notifications,
 		);
 	}
 
@@ -714,6 +718,118 @@ class ReminderServiceTest extends TestCase {
 		// KERN-ASSERTION: emailService darf genau 1x aufgerufen werden, nicht 2x
 		$this->emailService->expects($this->exactly(1))
 			->method('sendReminder');
+
+		$this->service->checkAndSendReminders();
+	}
+
+	/** A contract two days from its end: both reminder windows are open. */
+	private function stageDueContract(string $contractType = 'fixed'): Contract {
+		$contract = $this->createContract(new DateTime('+2 days'), '', $contractType);
+		$contract->setId(42);
+		$this->contractMapper->method('findContractsNeedingReminder')->willReturn([$contract]);
+		$this->settingsService->method('getReminderDays1')->willReturn(14);
+		$this->settingsService->method('getReminderDays2')->willReturn(3);
+		$this->settingsService->method('getUserReminderMode')->willReturn(SettingsService::REMINDER_MODE_OWN);
+		$this->settingsService->method('getUserTalkChatToken')->willReturn(null);
+		$this->permissionService->method('getAllUsersWithAccess')->willReturn(['testuser']);
+		$this->permissionService->method('canUserSeeContract')->willReturn(true);
+		$this->optOutMapper->method('findOptedOutUsers')->willReturn([]);
+		$this->reminderSentMapper->method('hasBeenSent')->willReturn(false);
+		$this->talkService->method('isTalkAvailable')->willReturn(false);
+		return $contract;
+	}
+
+	public function testTheBellDeliversTheReminderWithoutEmailOrTalk(): void {
+		$contract = $this->stageDueContract();
+		$this->settingsService->method('getUserEmailReminder')->willReturn(false);
+		$this->settingsService->method('getUserNotificationReminder')->willReturn(true);
+		$this->notifications->expects($this->once())
+			->method('notifyDeadlineReminder')
+			->with($contract, 'testuser', 'final', 'expiry', $this->isInstanceOf(DateTime::class))
+			->willReturn(true);
+		// Delivered by the bell alone, so it must be marked as sent.
+		$this->reminderSentMapper->expects($this->once())->method('insert')->willReturn(new ReminderSent());
+
+		$this->assertSame(1, $this->service->checkAndSendReminders());
+	}
+
+	public function testTheBellIsSkippedWhenTheUserSwitchedItOff(): void {
+		$this->stageDueContract();
+		$this->settingsService->method('getUserEmailReminder')->willReturn(false);
+		$this->settingsService->method('getUserNotificationReminder')->willReturn(false);
+		$this->notifications->expects($this->never())->method('notifyDeadlineReminder');
+		$this->reminderSentMapper->expects($this->never())->method('insert');
+
+		$this->assertSame(0, $this->service->checkAndSendReminders());
+	}
+
+	public function testAFailedBellDoesNotCountAsDelivered(): void {
+		$this->stageDueContract();
+		$this->settingsService->method('getUserEmailReminder')->willReturn(false);
+		$this->settingsService->method('getUserNotificationReminder')->willReturn(true);
+		$this->notifications->method('notifyDeadlineReminder')->willReturn(false);
+		$this->reminderSentMapper->expects($this->never())->method('insert');
+
+		$this->assertSame(0, $this->service->checkAndSendReminders());
+	}
+
+	public function testBellAndEmailBothGoOutWhenBothAreOn(): void {
+		$this->stageDueContract();
+		$this->settingsService->method('getUserEmailReminder')->willReturn(true);
+		$this->settingsService->method('getUserNotificationReminder')->willReturn(true);
+		$this->emailService->expects($this->once())->method('sendReminder')->willReturn(true);
+		$this->notifications->expects($this->once())->method('notifyDeadlineReminder')->willReturn(true);
+		$this->reminderSentMapper->expects($this->once())->method('insert')->willReturn(new ReminderSent());
+
+		$this->assertSame(1, $this->service->checkAndSendReminders());
+	}
+
+	public function testABellFailureLeavesTheEmailIntact(): void {
+		$this->stageDueContract();
+		$this->settingsService->method('getUserEmailReminder')->willReturn(true);
+		$this->settingsService->method('getUserNotificationReminder')->willReturn(true);
+		$this->emailService->method('sendReminder')->willReturn(true);
+		$this->notifications->method('notifyDeadlineReminder')->willThrowException(new \RuntimeException('boom'));
+		$this->reminderSentMapper->expects($this->once())->method('insert')->willReturn(new ReminderSent());
+
+		$this->assertSame(1, $this->service->checkAndSendReminders());
+	}
+
+	public function testTheBellNamesAnAutoRenewalAsCancellationDeadline(): void {
+		$contract = $this->createContract(new DateTime('+30 days'), '20 days', 'auto_renewal', '12 months');
+		$contract->setId(43);
+		$contract->setReminderDays(null);
+		$this->contractMapper->method('findContractsNeedingReminder')->willReturn([$contract]);
+		$this->settingsService->method('getReminderDays1')->willReturn(14);
+		$this->settingsService->method('getReminderDays2')->willReturn(3);
+		$this->settingsService->method('getUserReminderMode')->willReturn(SettingsService::REMINDER_MODE_OWN);
+		$this->settingsService->method('getUserTalkChatToken')->willReturn(null);
+		$this->settingsService->method('getUserEmailReminder')->willReturn(false);
+		$this->settingsService->method('getUserNotificationReminder')->willReturn(true);
+		$this->permissionService->method('getAllUsersWithAccess')->willReturn(['testuser']);
+		$this->permissionService->method('canUserSeeContract')->willReturn(true);
+		$this->optOutMapper->method('findOptedOutUsers')->willReturn([]);
+		$this->reminderSentMapper->method('hasBeenSent')->willReturn(false);
+		$this->reminderSentMapper->method('insert')->willReturn(new ReminderSent());
+		$this->talkService->method('isTalkAvailable')->willReturn(false);
+		$this->notifications->expects($this->once())
+			->method('notifyDeadlineReminder')
+			->with($contract, 'testuser', 'first', 'cancellation', $this->isInstanceOf(DateTime::class))
+			->willReturn(true);
+
+		$this->service->checkAndSendReminders();
+	}
+
+	public function testTheBellNamesACancelledContractAsCancelled(): void {
+		$contract = $this->stageDueContract();
+		$contract->setStatus(Contract::STATUS_CANCELLED);
+		$this->settingsService->method('getUserEmailReminder')->willReturn(false);
+		$this->settingsService->method('getUserNotificationReminder')->willReturn(true);
+		$this->notifications->expects($this->once())
+			->method('notifyDeadlineReminder')
+			->with($contract, 'testuser', 'final', 'cancelled', $this->isInstanceOf(DateTime::class))
+			->willReturn(true);
+		$this->reminderSentMapper->method('insert')->willReturn(new ReminderSent());
 
 		$this->service->checkAndSendReminders();
 	}
