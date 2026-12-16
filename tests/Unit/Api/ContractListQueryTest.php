@@ -111,8 +111,14 @@ class ContractListQueryTest extends TestCase {
 		$this->assertSame(200, ContractListQuery::offset(['offset' => '200']));
 	}
 
-	public function testOffsetRejectsGarbage(): void {
+	/** @dataProvider badOffsets */
+	public function testOffsetRejectsGarbage(mixed $raw): void {
 		$this->expectException(ValidationException::class);
-		ContractListQuery::offset(['offset' => '-1']);
+		ContractListQuery::offset(['offset' => $raw]);
+	}
+
+	/** @return array<string, array{mixed}> */
+	public static function badOffsets(): array {
+		return ['negative' => ['-1'], 'text' => ['abc'], 'fraction' => ['1.5'], 'list' => [[1]]];
 	}
 }

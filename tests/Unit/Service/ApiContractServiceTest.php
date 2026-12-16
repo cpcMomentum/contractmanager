@@ -356,7 +356,7 @@ class ApiContractServiceTest extends TestCase {
 	public function testDeadlinesPageThroughEveryRowOnceInAStableOrder(): void {
 		$this->visible = [];
 		for ($id = 1; $id <= 450; $id++) {
-			$this->visible[] = self::contract(['name' => 'Gleich', 'endDate' => '2026-12-20'], $id);
+			$this->visible[] = self::contract(['name' => 'Gleich', 'endDate' => '2026-12-20'], 451 - $id);
 		}
 
 		$seen = [];
