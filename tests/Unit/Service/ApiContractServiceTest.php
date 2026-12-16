@@ -353,6 +353,35 @@ class ApiContractServiceTest extends TestCase {
 		$this->assertSame(2, $rows['total']);
 	}
 
+	public function testDeadlinesPageThroughEveryRowOnceInAStableOrder(): void {
+		$this->visible = [];
+		for ($id = 1; $id <= 450; $id++) {
+			$this->visible[] = self::contract(['name' => 'Gleich', 'endDate' => '2026-12-20'], $id);
+		}
+
+		$seen = [];
+		foreach ([0, 200, 400] as $offset) {
+			$page = $this->service->deadlines('alice', 30, 200, $offset);
+			$this->assertSame(450, $page['total']);
+			$seen = array_merge($seen, array_column($page['items'], 'contractId'));
+		}
+
+		$this->assertSame(range(1, 450), $seen);
+	}
+
+	public function testAnOffsetBeyondTheEndIsEmptyButKeepsTheTotal(): void {
+		$page = $this->service->deadlines('alice', 90, 50, 10);
+
+		$this->assertSame([], $page['items']);
+		$this->assertSame(2, $page['total']);
+	}
+
+	public function testTheOffsetSkipsFromTheEarliestDeadline(): void {
+		$page = $this->service->deadlines('alice', 90, 50, 1);
+
+		$this->assertSame([13], array_column($page['items'], 'contractId'));
+	}
+
 	public function testTodayCountsAsDaysLeftZero(): void {
 		$this->visible = [self::contract(['name' => 'Heute', 'endDate' => '2026-12-15'], 30)];
 

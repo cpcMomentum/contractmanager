@@ -104,7 +104,7 @@ class ApiContractService {
 	 *
 	 * @return array{items: list<array<string, mixed>>, total: int}
 	 */
-	public function deadlines(string $userId, int $days, int $limit): array {
+	public function deadlines(string $userId, int $days, int $limit, int $offset = 0): array {
 		$today = $this->reports->today($userId);
 		$until = (clone $today)->modify('+' . $days . ' days');
 		$inWindow = static fn (?DateTime $date): bool => $date !== null
@@ -125,7 +125,7 @@ class ApiContractService {
 		}
 		usort($rows, static fn (array $a, array $b): int => $a['date'] <=> $b['date'] ?: self::byName($a, $b) ?: $a['kind'] <=> $b['kind']);
 
-		return ['items' => array_slice($rows, 0, $limit), 'total' => count($rows)];
+		return ['items' => array_slice($rows, $offset, $limit), 'total' => count($rows)];
 	}
 
 	/**

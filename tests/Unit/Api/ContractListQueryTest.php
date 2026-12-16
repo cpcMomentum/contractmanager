@@ -104,4 +104,15 @@ class ContractListQueryTest extends TestCase {
 		$this->expectException(ValidationException::class);
 		ContractListQuery::days(['days' => '0']);
 	}
+
+	public function testOffsetForTheDeadlineList(): void {
+		$this->assertSame(0, ContractListQuery::offset([]));
+		$this->assertSame(0, ContractListQuery::offset(['offset' => '0']));
+		$this->assertSame(200, ContractListQuery::offset(['offset' => '200']));
+	}
+
+	public function testOffsetRejectsGarbage(): void {
+		$this->expectException(ValidationException::class);
+		ContractListQuery::offset(['offset' => '-1']);
+	}
 }

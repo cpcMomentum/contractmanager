@@ -126,6 +126,7 @@ Das Hauptdokument ist entweder ein Weblink oder ein Pfad in den Dateien dessen, 
 |---|---|
 | `days` | Fenster ab heute in Tagen, Standard 90, höchstens 366 |
 | `limit` | höchstens so viele Zeilen, Standard 50, höchstens 200 |
+| `offset` | so viele Zeilen überspringen, ab 0, Standard 0 |
 
 ```json
 { "contractId": 11, "name": "Mobilfunk", "vendor": "Telekom", "kind": "cancellation_deadline",
@@ -134,6 +135,7 @@ Das Hauptdokument ist entweder ein Weblink oder ein Pfad in den Dateien dessen, 
 
 - `kind`: `cancellation_deadline` ist der letzte Tag für die Kündigung eines automatisch verlängerten Vertrags, `renewal` der Tag, an dem er sich verlängert, `end` der Tag, an dem ein befristeter oder gekündigter Vertrag endet.
 - Ein Vertrag kann zwei Zeilen haben (Kündigungsfrist und Verlängerung).
+- Die Reihenfolge ist fest: Datum, Name, Vertrags-ID, Art. `X-Total-Count` zählt alle Zeilen des Fensters, nicht nur die der Seite; ein Klient blättert mit `offset`, bis er sie alle hat.
 - „Heute“ ist der Kalendertag in der Zeitzone des Kontos. Heute fällige Termine haben `daysLeft: 0` und fallen erst nach Mitternacht heraus. Das Fenster endet **vor** dem Tag `heute + days`.
 - Anders als die Erinnerungen ignoriert die Liste den Schalter „Erinnerung“ am Vertrag: sie zeigt alle Fristen der sichtbaren Verträge.
 

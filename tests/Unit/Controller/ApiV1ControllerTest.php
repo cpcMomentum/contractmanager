@@ -230,7 +230,7 @@ class ApiV1ControllerTest extends TestCase {
 
 	public function testDeadlinesUseTheWindowAndLimitAndReportTheTotal(): void {
 		$this->params = ['days' => '30', 'limit' => '5'];
-		$this->contracts->expects($this->once())->method('deadlines')->with('alice', 30, 5)
+		$this->contracts->expects($this->once())->method('deadlines')->with('alice', 30, 5, 0)
 			->willReturn(['items' => [['contractId' => 1]], 'total' => 9]);
 
 		$response = $this->controller()->deadlines();
@@ -239,8 +239,27 @@ class ApiV1ControllerTest extends TestCase {
 		$this->assertSame('9', $this->headersOf($response)['X-Total-Count']);
 	}
 
+	public function testDeadlinesPassTheOffset(): void {
+		$this->params = ['limit' => '200', 'offset' => '200'];
+		$this->contracts->expects($this->once())->method('deadlines')->with('alice', 90, 200, 200)
+			->willReturn(['items' => [], 'total' => 450]);
+
+		$response = $this->controller()->deadlines();
+
+		$this->assertSame('450', $this->headersOf($response)['X-Total-Count']);
+	}
+
+	public function testABadOffsetIsA400(): void {
+		$this->params = ['offset' => '-3'];
+
+		$response = $this->controller()->deadlines();
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertArrayHasKey('offset', $response->getData()['errors']);
+	}
+
 	public function testDeadlinesDefaultTo90DaysAnd50Rows(): void {
-		$this->contracts->expects($this->once())->method('deadlines')->with('alice', 90, 50)->willReturn(['items' => [], 'total' => 0]);
+		$this->contracts->expects($this->once())->method('deadlines')->with('alice', 90, 50, 0)->willReturn(['items' => [], 'total' => 0]);
 
 		$this->controller()->deadlines();
 	}

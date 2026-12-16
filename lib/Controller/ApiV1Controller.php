@@ -113,10 +113,11 @@ class ApiV1Controller extends Controller {
 			$params = $this->request->getParams();
 			$days = ContractListQuery::days($params);
 			$limit = ContractListQuery::limit($params);
+			$offset = ContractListQuery::offset($params);
 		} catch (ValidationException $e) {
 			return $this->invalid($e);
 		}
-		$result = $this->contracts->deadlines((string)$this->userId, $days, $limit);
+		$result = $this->contracts->deadlines((string)$this->userId, $days, $limit, $offset);
 
 		return new DataResponse($result['items'], Http::STATUS_OK, ['X-Total-Count' => (string)$result['total']]);
 	}

@@ -87,6 +87,23 @@ final class ContractListQuery {
 		return self::bounded($params, 'limit', self::DEFAULT_LIMIT, self::MAX_LIMIT);
 	}
 
+	/**
+	 * @param array<string, mixed> $params
+	 * @throws ValidationException
+	 */
+	public static function offset(array $params): int {
+		$raw = $params['offset'] ?? null;
+		if ($raw === null || $raw === '') {
+			return 0;
+		}
+		$value = is_string($raw) || is_int($raw) ? (string)$raw : '';
+		if (preg_match('/^\d{1,9}$/', $value) !== 1) {
+			throw new ValidationException(['offset' => 'invalid']);
+		}
+
+		return (int)$value;
+	}
+
 	/** @param array<string, mixed> $params */
 	private static function bounded(array $params, string $name, int $default, int $max): int {
 		$raw = $params[$name] ?? null;
