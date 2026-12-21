@@ -12,7 +12,7 @@
         "php": "^8.2",
         "ext-mbstring": "*",
         "smalot/pdfparser": "2.15.0",
-        "tecnickcom/tcpdf": "7.0.31"
+        "tecnickcom/tcpdf": "7.0.33"
     },
     "require-dev": {
         "phpunit/phpunit": "^10.5",
