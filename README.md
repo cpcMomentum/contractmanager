@@ -44,7 +44,8 @@ Für Claude Code, OpenCode, Cursor und VS Code reicht ein persönlicher Schlüss
 
 1. Als Admin unter **Verwaltung › KI-Zugriff über MCP** den Endpunkt einschalten. Die
    Adresse trägt VertragsWerk dabei selbst ein. Dort lässt sich auch einstellen, wie viele
-   Tage ein Schlüssel gilt (Standard 90), und jeder Zugang einzeln sperren.
+   Tage ein Schlüssel gilt (Standard 90), und Personen sperren. Eine Sperre gilt für die
+   ganze Person: für alle ihre Schlüssel und verbundenen Werkzeuge, auch für später angelegte.
 2. Jede Person mit VertragsWerk-Rolle erzeugt in VertragsWerk unter **Einstellungen › KI-Zugriff**
    einen Schlüssel (nur lesend oder mit Schreibrecht, höchstens 5 gültige). Er wird nur
    einmal angezeigt.
@@ -62,7 +63,9 @@ opencode mcp add vertragswerk --global --url "https://cloud.example.com/apps/con
 ```
 
 Der Schlüssel handelt mit den Rechten der Person. Wer die VertragsWerk-Rolle verliert, kommt
-nicht mehr durch; beim Löschen eines Kontos verschwinden seine Schlüssel.
+nicht mehr durch, kann die eigenen Schlüssel aber weiter widerrufen (auf der Seite „Kein Zugriff“);
+sie gelten wieder, sobald die Rolle zurück ist. Beim Löschen eines Kontos verschwinden seine
+Schlüssel.
 
 Empfehlungen wie das Audit-Log zeigt die Verwaltung unter dem Schalter an. Sie sperren den
 Endpunkt nicht.
