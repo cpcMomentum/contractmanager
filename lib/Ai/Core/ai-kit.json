@@ -1,6 +1,6 @@
 {
 	"kit": "nc-app-tooling",
-	"version": "1.31.0",
+	"version": "1.33.0",
 	"namespace": "OCA\\ContractManager\\Ai\\Core",
 	"files": {
 		"AiApp.php": "22bccdf06bae87e197fb317a0e6185396a5dc819a339fa9af90fdd98f42e48d6",
