@@ -23,7 +23,7 @@ use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;
 use OCP\IRequest;
 
-/** Die eigenen App-Schlüssel für den MCP-Zugang; wer keine VertragsWerk-Rolle hat, bleibt draußen. */
+/** Die eigenen App-Schlüssel für den MCP-Zugang; ohne VertragsWerk-Rolle bleibt nur das Ansehen und Widerrufen. */
 class McpKeyController extends Controller {
 
 	public function __construct(
@@ -40,7 +40,7 @@ class McpKeyController extends Controller {
 
 	#[NoAdminRequired]
 	public function index(): JSONResponse {
-		$uid = $this->caller();
+		$uid = $this->userId;
 		if ($uid === null) {
 			return $this->forbidden();
 		}
@@ -52,14 +52,15 @@ class McpKeyController extends Controller {
 			'keyDays' => $this->keys->keyDays(),
 			'maxKeys' => McpKeyStore::MAX_PER_USER,
 			'keys' => $this->keys->keysOf($uid),
+			'allowed' => $this->permissions->hasAccess($uid),
 		]);
 	}
 
 	#[NoAdminRequired]
 	#[PasswordConfirmationRequired]
 	public function create(string $name = '', bool $readOnly = false): JSONResponse {
-		$uid = $this->caller();
-		if ($uid === null) {
+		$uid = $this->userId;
+		if ($uid === null || !$this->permissions->hasAccess($uid)) {
 			return $this->forbidden();
 		}
 		if (!$this->app->licensed()) {
@@ -82,7 +83,7 @@ class McpKeyController extends Controller {
 
 	#[NoAdminRequired]
 	public function destroy(int $id): JSONResponse {
-		$uid = $this->caller();
+		$uid = $this->userId;
 		if ($uid === null) {
 			return $this->forbidden();
 		}
@@ -90,11 +91,6 @@ class McpKeyController extends Controller {
 		return $this->keys->revoke($uid, $id)
 			? new JSONResponse([], Http::STATUS_NO_CONTENT)
 			: new JSONResponse([], Http::STATUS_NOT_FOUND);
-	}
-
-	/** Die Kennung der Person, oder null ohne Sitzung und ohne VertragsWerk-Rolle. */
-	private function caller(): ?string {
-		return $this->userId === null || !$this->permissions->hasAccess($this->userId) ? null : $this->userId;
 	}
 
 	private function forbidden(): JSONResponse {

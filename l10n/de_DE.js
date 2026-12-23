@@ -593,8 +593,6 @@ OC.L10N.register(
     "Seit" : "Seit",
     "Gesperrt" : "Gesperrt",
     "Aktiv" : "Aktiv",
-    "Entsperren" : "Entsperren",
-    "Sperren" : "Sperren",
     "Alle Zugänge auf einmal sperrst du, indem du den MCP-Endpunkt ausschaltest." : "Alle Zugänge auf einmal sperren Sie, indem Sie den MCP-Endpunkt ausschalten.",
     "Bitte eine ganze Zahl eingeben." : "Bitte eine ganze Zahl eingeben.",
     "Schlüssel (gelöscht)" : "Schlüssel (gelöscht)",
@@ -652,6 +650,10 @@ OC.L10N.register(
     "Anmeldung über claude.ai (optional)" : "Anmeldung über claude.ai (optional)",
     "claude.ai meldet sich ohne Schlüssel über das Nextcloud-Konto an. Dafür braucht es die App „OpenID Connect Provider“ (oidc) und einen Client, den die Administration einmalig per occ zulässt." : "claude.ai meldet sich ohne Schlüssel über das Nextcloud-Konto an. Dafür braucht es die App „OpenID Connect Provider“ (oidc) und einen Client, den die Administration einmalig per occ zulässt.",
     "_%n zugelassener Client._::_%n zugelassene Clients._" : ["%n zugelassener Client.","%n zugelassene Clients."],
-    "Befehl für {tool} kopieren" : "Befehl für {tool} kopieren"
+    "Befehl für {tool} kopieren" : "Befehl für {tool} kopieren",
+    "Du hast keinen Zugriff mehr auf VertragsWerk. Deine Schlüssel funktionieren deshalb nicht, würden aber wieder gelten, sobald du den Zugriff zurückbekommst. Hier kannst du sie widerrufen." : "Sie haben keinen Zugriff mehr auf VertragsWerk. Ihre Schlüssel funktionieren deshalb nicht, würden aber wieder gelten, sobald Sie den Zugriff zurückbekommen. Hier können Sie sie widerrufen.",
+    "Person entsperren" : "Person entsperren",
+    "Person sperren" : "Person sperren",
+    "Eine Sperre gilt für die ganze Person: für alle ihre Schlüssel und verbundenen Werkzeuge, auch für später angelegte." : "Eine Sperre gilt für die ganze Person: für alle ihre Schlüssel und verbundenen Werkzeuge, auch für später angelegte."
 },
 "nplurals=2; plural=(n != 1);");
