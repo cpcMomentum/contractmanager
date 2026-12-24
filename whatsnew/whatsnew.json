@@ -1,4 +1,22 @@
 {
+	"1.19.0": [
+		{
+			"title": {
+				"de": "Fristen in der Nextcloud-Glocke",
+				"en": "Deadlines in the Nextcloud bell"
+			},
+			"text": {
+				"de": "Auf Wunsch erscheinen Kündigungsfristen und Vertragsenden auch als Nextcloud-Benachrichtigung, zusätzlich zu E-Mail und Talk.",
+				"en": "If you like, cancellation deadlines and contract ends now also appear as a Nextcloud notification, in addition to email and Talk."
+			},
+			"icon": "bell-ring",
+			"where": {
+				"de": "Einstellungen › Benachrichtigungen",
+				"en": "Settings › Notifications"
+			},
+			"plus": false
+		}
+	],
 	"1.18.0": [
 		{
 			"title": {
