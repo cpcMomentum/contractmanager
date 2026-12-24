@@ -12,6 +12,7 @@ namespace OCA\ContractManager\Service;
 use OCA\ContractManager\AppInfo\Application;
 use OCA\ContractManager\Exception\InvalidTokenException;
 use OCA\ContractManager\Exception\WerkPlusApiException;
+use OCA\ContractManager\Service\Seat\CompanyBasis;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
@@ -48,6 +49,8 @@ class EntitlementService {
     /** Nach diesen Codes hilft sofortiges Wiederholen nicht; einmal taeglich, damit eine Verlaengerung von selbst greift. */
     private const SLOW_RETRY = ['REQUEST_INVALID', 'KEY_UNKNOWN', 'KEY_REVOKED', 'KEY_EXPIRED', 'INSTANCE_LIMIT_REACHED'];
     private const SLOW_RETRY_AFTER = 86400;
+    /** Das Backend hat geantwortet, dass die Lizenz nicht (mehr) gilt; alles andere ist nur eine fehlende Antwort. */
+    private const LICENCE_ENDED = ['KEY_REVOKED', 'KEY_EXPIRED', 'KEY_UNKNOWN', 'INSTANCE_LIMIT_REACHED'];
     /** Nach diesen Codes faellt die Instanz auf Free, das Token wird verworfen. */
     private const DROP_TOKEN = ['KEY_REVOKED', 'KEY_EXPIRED'];
 
@@ -96,6 +99,40 @@ class EntitlementService {
 
     public function state(): string {
         return $this->current()['state'];
+    }
+
+    /** Beitrag der Firmenlizenz zum Zugang der Handy-App; ein Platz schaltet im Browser nie etwas frei und kommt hier nicht vor. */
+    public function mobileBasis(): CompanyBasis {
+        $current = $this->current();
+        $token = $current['token'];
+        if ($token === null) {
+            // Ein Token, das sich nicht pruefen laesst, ist kein Beleg fuer „keine Lizenz“.
+            return $current['state'] === self::STATE_INVALID ? CompanyBasis::unreachable() : CompanyBasis::none();
+        }
+        if ($token->tier !== 'werkplus') {
+            return CompanyBasis::none();
+        }
+        if ($token->isTrial()) {
+            return $current['state'] === EntitlementToken::STATE_VALID
+                ? CompanyBasis::trial(TrialNoticeService::trialEnd($token))
+                : CompanyBasis::none();
+        }
+        if ($current['state'] !== EntitlementToken::STATE_EXPIRED) {
+            return CompanyBasis::paid($token->licenseValidUntil);
+        }
+        $mayStillRun = $token->licenseValidUntil !== null
+            && $token->licenseValidUntil > $this->now()
+            && !in_array($this->lastError()['code'] ?? null, self::LICENCE_ENDED, true);
+        return $mayStillRun ? CompanyBasis::unreachable() : CompanyBasis::none();
+    }
+
+    /** Ende der Karenz des gueltig signierten Firmen-Tokens, auch wenn es schon vorbei ist; ein Test hat keine Karenz. */
+    public function mobileGraceEnd(): ?int {
+        $token = $this->current()['token'];
+        if ($token === null || $token->tier !== 'werkplus') {
+            return null;
+        }
+        return $token->isTrial() ? $token->expiresAt : $token->graceUntil;
     }
 
     /** UUIDv5 aus der `instanceid` der Nextcloud; wird nie gespeichert. */

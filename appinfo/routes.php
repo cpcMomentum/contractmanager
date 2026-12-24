@@ -38,6 +38,11 @@ return [
         ['name' => 'apiV1#deadlines', 'url' => '/api/v1/deadlines', 'verb' => 'GET'],
         ['name' => 'apiV1#costs', 'url' => '/api/v1/costs', 'verb' => 'GET'],
 
+        // Mobile subscription (store-entitlement-v2), open to every account
+        ['name' => 'mobileLicense#status', 'url' => '/api/v1/license/status', 'verb' => 'GET'],
+        ['name' => 'mobileLicense#binding', 'url' => '/api/v1/license/store/binding', 'verb' => 'POST'],
+        ['name' => 'mobileLicense#refresh', 'url' => '/api/v1/license/store/refresh', 'verb' => 'POST'],
+
         // Address book link of the contract partner
         ['name' => 'contact#status', 'url' => '/api/contacts/status', 'verb' => 'GET'],
         ['name' => 'contact#search', 'url' => '/api/contacts/search', 'verb' => 'GET'],

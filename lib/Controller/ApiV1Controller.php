@@ -8,6 +8,7 @@ use OCA\ContractManager\Api\Capabilities;
 use OCA\ContractManager\Api\ContractListQuery;
 use OCA\ContractManager\AppInfo\Application;
 use OCA\ContractManager\Service\ApiContractService;
+use OCA\ContractManager\Service\MobileAccess;
 use OCA\ContractManager\Service\PermissionService;
 use OCA\ContractManager\Service\ValidationException;
 use OCP\AppFramework\Controller;
@@ -32,6 +33,7 @@ class ApiV1Controller extends Controller {
 		private ApiContractService $contracts,
 		private Capabilities $capabilities,
 		private PermissionService $permissions,
+		private MobileAccess $access,
 		private IL10N $l,
 		private LoggerInterface $logger,
 		private ?string $userId,
@@ -132,10 +134,13 @@ class ApiV1Controller extends Controller {
 		return new DataResponse($this->contracts->costs((string)$this->userId));
 	}
 
-	/** Every account may use the app, but only with a VertragsWerk role. */
+	/** Data needs a VertragsWerk role and mobile access: company licence, trial or an own subscription. */
 	private function guard(): ?DataResponse {
 		if (!$this->permissions->hasAccess((string)$this->userId)) {
 			return $this->fail(Http::STATUS_FORBIDDEN, 'FORBIDDEN', $this->l->t('Kein Zugriff'));
+		}
+		if (!$this->access->isOpenFor((string)$this->userId)) {
+			return $this->fail(Http::STATUS_FORBIDDEN, 'MOBILE_ACCESS_REQUIRED', $this->l->t('Der Zugang für die Handy-App ist nicht freigeschaltet'));
 		}
 
 		return null;

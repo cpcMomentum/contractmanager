@@ -39,7 +39,7 @@ class CapabilitiesTest extends TestCase {
 		$this->assertSame('1.18.0', $data['version']);
 		$this->assertSame(1, $data['apiVersion']);
 		$this->assertEqualsCanonicalizing(
-			['api_v1', 'contracts_search', 'deadlines', 'document', 'costs', 'deadline_notifications'],
+			['api_v1', 'contracts_search', 'deadlines', 'document', 'costs', 'deadline_notifications', 'mobile_subscription'],
 			$data['features'],
 		);
 	}
