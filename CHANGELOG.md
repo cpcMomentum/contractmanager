@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.19.0] - 2026-12-24
+
+### Added
+- **Fristen-Erinnerung in der Nextcloud-Glocke**: Neben E-Mail und Talk meldet VertragsWerk anstehende Kündigungsfristen und Vertragsenden jetzt als Nextcloud-Benachrichtigung. Die Meldung verschwindet, sobald sie nicht mehr stimmt (Papierkorb, Archiv, beendet, gekündigt, Frist verstrichen, kein Zugriff mehr). Jedes Konto schaltet sie unter Einstellungen, Benachrichtigungen ein; sie ist standardmäßig aus
+- **Schnittstelle für die kommende Handy-App** (nur lesend): Vertragsliste mit Suche, Vertragsdetails mit Hauptdokument, anstehende Fristen und laufende Kosten. Zugang gibt es mit WerkPlus-Lizenz, im 30-Tage-Test oder später mit einem eigenen Handy-Abo. Oberfläche im Browser und KI-Zugriff ändern sich nicht. Beschrieben in `docs/api.md` (#604, #618)
+- `occ contractmanager:seat:reset` setzt den gespeicherten Stand des Handy-Abos für ein Konto zurück (#618)
+
 ## [1.18.0] - 2026-12-24
 
 ### Added
@@ -661,7 +668,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - German date format (DD.MM.YYYY)
 - Structured cancellation period input
 
-[Unreleased]: https://github.com/cpcMomentum/contractmanager/compare/v1.18.0...HEAD
+[Unreleased]: https://github.com/cpcMomentum/contractmanager/compare/v1.19.0...HEAD
+[1.19.0]: https://github.com/cpcMomentum/contractmanager/compare/v1.18.0...v1.19.0
 [1.18.0]: https://github.com/cpcMomentum/contractmanager/compare/v1.17.3...v1.18.0
 [1.17.3]: https://github.com/cpcMomentum/contractmanager/compare/v1.17.2...v1.17.3
 [1.17.2]: https://github.com/cpcMomentum/contractmanager/compare/v1.17.1...v1.17.2

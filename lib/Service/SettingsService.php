@@ -28,6 +28,9 @@ class SettingsService {
 	private const KEY_REMINDER_DAYS_1 = 'reminder_days_1';
 	private const KEY_REMINDER_DAYS_2 = 'reminder_days_2';
 	private const KEY_EMAIL_REMINDER = 'email_reminder';
+	private const KEY_NOTIFICATION_REMINDER = 'notification_reminder';
+	/** Off until the product owner decides; switching it on sends new bell notifications to every existing user. */
+	public const DEFAULT_NOTIFICATION_REMINDER = false;
 	private const KEY_REMINDER_MODE = 'reminder_mode';
 	private const KEY_SORT_BY = 'sort_by';
 	private const KEY_SORT_DIRECTION = 'sort_direction';
@@ -300,6 +303,25 @@ class SettingsService {
 			$userId,
 			Application::APP_ID,
 			self::KEY_EMAIL_REMINDER,
+			$enabled ? '1' : '0'
+		);
+	}
+
+	/** Reminders in the Nextcloud bell (and the mobile app). */
+	public function getUserNotificationReminder(string $userId): bool {
+		return $this->config->getUserValue(
+			$userId,
+			Application::APP_ID,
+			self::KEY_NOTIFICATION_REMINDER,
+			self::DEFAULT_NOTIFICATION_REMINDER ? '1' : '0'
+		) === '1';
+	}
+
+	public function setUserNotificationReminder(string $userId, bool $enabled): void {
+		$this->config->setUserValue(
+			$userId,
+			Application::APP_ID,
+			self::KEY_NOTIFICATION_REMINDER,
 			$enabled ? '1' : '0'
 		);
 	}

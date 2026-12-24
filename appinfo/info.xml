@@ -33,7 +33,7 @@ Keine Verträge, keine Vertragspartner, keine Personendaten, keine Nextcloud-Ben
 Datei-IDs. Ist der Server nicht erreichbar, arbeitet VertragsWerk normal weiter.
     ]]></description>
 
-    <version>1.18.0</version>
+    <version>1.19.0</version>
     <licence>AGPL-3.0-or-later</licence>
 
     <author mail="support@werkwolke.de" homepage="https://github.com/cpcMomentum">Axel Deffner</author>
@@ -75,6 +75,7 @@ Datei-IDs. Ist der Server nicht erreichbar, arbeitet VertragsWerk normal weiter.
     <commands>
         <command>OCA\ContractManager\Command\ExportContracts</command>
         <command>OCA\ContractManager\Command\ImportContracts</command>
+        <command>OCA\ContractManager\Command\SeatReset</command>
     </commands>
 
     <navigations>

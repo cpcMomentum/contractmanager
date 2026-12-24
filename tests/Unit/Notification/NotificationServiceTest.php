@@ -195,4 +195,82 @@ class NotificationServiceTest extends TestCase {
 
 		$this->serviceWithAdmins($logger, 'admin', 'zweitadmin')->notifyAdminsAboutWerkPlusEnd(1796134323);
 	}
+
+	private function stubNotification(): INotification {
+		$notification = $this->createMock(INotification::class);
+		foreach (['setApp', 'setDateTime', 'setObject', 'setSubject', 'setUser'] as $setter) {
+			$notification->method($setter)->willReturnSelf();
+		}
+		return $notification;
+	}
+
+	private function dueContract(): Contract {
+		$contract = new Contract();
+		$contract->setId(7);
+		return $contract;
+	}
+
+	public function testDeadlineReminderCarriesIdsAndTheDeadlineOnly(): void {
+		$this->userManager->method('userExists')->with('alice')->willReturn(true);
+
+		$notification = $this->createMock(INotification::class);
+		foreach (['setApp', 'setDateTime'] as $setter) {
+			$notification->method($setter)->willReturnSelf();
+		}
+		$notification->expects($this->once())->method('setUser')->with('alice')->willReturnSelf();
+		$notification->expects($this->once())->method('setObject')->with('contract', '7')->willReturnSelf();
+		$notification->expects($this->once())
+			->method('setSubject')
+			->with(Notifier::SUBJECT_DEADLINE, [
+				'kind' => 'cancellation',
+				'reminderType' => 'final',
+				'deadline' => '2026-12-31',
+			])
+			->willReturnSelf();
+		$this->notificationManager->method('createNotification')->willReturn($notification);
+		$this->notificationManager->expects($this->once())->method('notify')->with($notification);
+
+		$sent = $this->service->notifyDeadlineReminder($this->dueContract(), 'alice', 'final', 'cancellation', new DateTime('2026-12-31'));
+
+		$this->assertTrue($sent);
+	}
+
+	public function testDeadlineReminderSkipsAnUnknownAccount(): void {
+		$this->userManager->method('userExists')->willReturn(false);
+		$this->notificationManager->expects($this->never())->method('notify');
+
+		$this->assertFalse($this->service->notifyDeadlineReminder($this->dueContract(), 'ghost', 'first', 'expiry', new DateTime('2026-12-31')));
+	}
+
+	public function testDeadlineReminderReportsAFailedDeliveryInsteadOfThrowing(): void {
+		$this->userManager->method('userExists')->willReturn(true);
+		$this->notificationManager->method('createNotification')->willReturn($this->stubNotification());
+		$this->notificationManager->method('notify')->willThrowException(new \RuntimeException('db down'));
+
+		$this->assertFalse($this->service->notifyDeadlineReminder($this->dueContract(), 'alice', 'first', 'cancellation', new DateTime('2026-12-31')));
+	}
+
+	private function admin(string $uid): IUser {
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn($uid);
+		return $user;
+	}
+
+	public function testEveryAdminLearnsAboutADeletedAccount(): void {
+		$group = $this->createMock(IGroup::class);
+		$group->method('getUsers')->willReturn([$this->admin('root'), $this->admin('boss')]);
+		$groups = $this->createMock(IGroupManager::class);
+		$groups->method('get')->with('admin')->willReturn($group);
+		$service = new NotificationService($this->notificationManager, $groups, $this->userManager, $this->createMock(LoggerInterface::class));
+		$this->notificationManager->method('createNotification')->willReturnCallback(fn () => $this->stubNotification());
+		$this->notificationManager->expects($this->exactly(2))->method('notify');
+
+		$service->notifyAdminsAboutDeletedUser('dave', 3, 1);
+	}
+
+	public function testNobodyIsToldWhenTheDeletedAccountHadNoContracts(): void {
+		$this->notificationManager->expects($this->never())->method('notify');
+
+		$this->service->notifyAdminsAboutDeletedUser('dave', 0, 0);
+	}
 }

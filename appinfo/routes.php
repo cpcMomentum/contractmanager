@@ -30,6 +30,19 @@ return [
         ['name' => 'contract#deletePermanently', 'url' => '/api/contracts/{id}/permanent', 'verb' => 'DELETE'],
         ['name' => 'contract#emptyTrash', 'url' => '/api/contracts/trash/empty', 'verb' => 'POST'],
 
+        // Mobile API v1, read-only (docs/api.md)
+        ['name' => 'apiV1#capabilities', 'url' => '/api/v1/capabilities', 'verb' => 'GET'],
+        ['name' => 'apiV1#contracts', 'url' => '/api/v1/contracts', 'verb' => 'GET'],
+        ['name' => 'apiV1#contract', 'url' => '/api/v1/contracts/{id}', 'verb' => 'GET'],
+        ['name' => 'apiV1#document', 'url' => '/api/v1/contracts/{id}/document', 'verb' => 'GET'],
+        ['name' => 'apiV1#deadlines', 'url' => '/api/v1/deadlines', 'verb' => 'GET'],
+        ['name' => 'apiV1#costs', 'url' => '/api/v1/costs', 'verb' => 'GET'],
+
+        // Mobile subscription (store-entitlement-v2), open to every account
+        ['name' => 'mobileLicense#status', 'url' => '/api/v1/license/status', 'verb' => 'GET'],
+        ['name' => 'mobileLicense#binding', 'url' => '/api/v1/license/store/binding', 'verb' => 'POST'],
+        ['name' => 'mobileLicense#refresh', 'url' => '/api/v1/license/store/refresh', 'verb' => 'POST'],
+
         // Address book link of the contract partner
         ['name' => 'contact#status', 'url' => '/api/contacts/status', 'verb' => 'GET'],
         ['name' => 'contact#search', 'url' => '/api/contacts/search', 'verb' => 'GET'],

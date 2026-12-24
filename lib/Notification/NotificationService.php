@@ -109,6 +109,42 @@ class NotificationService {
 		}
 	}
 
+	/**
+	 * Stores ids and the deadline day only, so the Notifier resolves name and wording at display time.
+	 *
+	 * @param string $reminderType 'first' or 'final'
+	 * @param string $kind 'cancellation', 'expiry' or 'cancelled'
+	 * @return bool True if the notification was handed to Nextcloud
+	 */
+	public function notifyDeadlineReminder(Contract $contract, string $userId, string $reminderType, string $kind, \DateTime $deadline): bool {
+		try {
+			if (!$this->userManager->userExists($userId)) {
+				return false;
+			}
+
+			$notification = $this->notificationManager->createNotification();
+			$notification->setApp(Application::APP_ID);
+			$notification->setUser($userId);
+			$notification->setDateTime(new \DateTime());
+			$notification->setObject('contract', (string)$contract->getId());
+			$notification->setSubject(Notifier::SUBJECT_DEADLINE, [
+				'kind' => $kind,
+				'reminderType' => $reminderType,
+				'deadline' => $deadline->format('Y-m-d'),
+			]);
+
+			$this->notificationManager->notify($notification);
+			return true;
+		} catch (\Throwable $e) {
+			$this->logger->error('Failed to send the deadline reminder notification: ' . $e->getMessage(), [
+				'app' => Application::APP_ID,
+				'contractId' => $contract->getId(),
+				'exception' => $e,
+			]);
+			return false;
+		}
+	}
+
 	/** Only Nextcloud admins can enter a key, so nobody else is reminded. */
 	public function notifyAdminsAboutTrial(string $stage, int $trialEnd): void {
 		try {
