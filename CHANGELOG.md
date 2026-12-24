@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Link zum Quellcode**: Unten in der Navigation führt „Quellcode (AGPL)“ zum Quellcode der installierten Version. (#608)
+
 ### Changed
 - KI-Zugriff über MCP: Die Sperre in der Verwaltung gilt jetzt für die ganze Person, also für alle ihre Schlüssel und verbundenen Werkzeuge, auch für später angelegte. Die Knöpfe heißen „Person sperren“ und „Person entsperren“. Ein Widerruf hebt eine Sperre nicht auf. Für Schlüssel gibt es keine Fehlversuchsbremse mehr, ein gültiger Schlüssel hinter einem gemeinsamen Proxy bleibt dadurch nutzbar. Wer die VertragsWerk-Rolle verliert, kann die eigenen Schlüssel weiter widerrufen, und zwar auf der Seite „Kein Zugriff“. Wartung: nc-app-tooling 1.33.0.
 - Wartung: nc-app-tooling 1.31.0. Das Release liefert `vendor/` aus dem letzten Commit statt aus dem Arbeitsordner aus und prüft die Pakete vorher auf bekannte Sicherheitslücken. Die CI meldet, wenn `vendor/` nicht zu `composer.lock` passt.

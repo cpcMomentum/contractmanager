@@ -21,6 +21,7 @@
         "lint:fix": "eslint --ext .js,.ts,.vue src --fix",
         "prepare": "git config core.hooksPath .githooks || true",
         "whatsnew:check": "nc-whatsnew-check",
+        "website:check": "node bin/website-news-check.mjs",
         "timezone:check": "nc-timezone-check",
         "design:check": "nc-design-check"
     },
