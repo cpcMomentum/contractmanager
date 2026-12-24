@@ -7,6 +7,7 @@ namespace OCA\ContractManager\Tests\Unit\Controller;
 use OCA\ContractManager\Api\Capabilities;
 use OCA\ContractManager\Controller\ApiV1Controller;
 use OCA\ContractManager\Service\ApiContractService;
+use OCA\ContractManager\Service\MobileAccess;
 use OCA\ContractManager\Service\PermissionService;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\StreamResponse;
@@ -22,6 +23,7 @@ class ApiV1ControllerTest extends TestCase {
 	private ApiContractService $contracts;
 	private Capabilities $capabilities;
 	private PermissionService $permissions;
+	private MobileAccess $access;
 	/** @var array<string, mixed> */
 	private array $params = [];
 
@@ -35,13 +37,15 @@ class ApiV1ControllerTest extends TestCase {
 		$this->capabilities = $this->createMock(Capabilities::class);
 		$this->permissions = $this->createMock(PermissionService::class);
 		$this->permissions->method('hasAccess')->willReturn(true);
+		$this->access = $this->createMock(MobileAccess::class);
+		$this->access->method('isOpenFor')->willReturn(true);
 		$this->logger = $this->createMock(\Psr\Log\LoggerInterface::class);
 	}
 
 	private function controller(?string $userId = 'alice'): ApiV1Controller {
 		$l = $this->createMock(IL10N::class);
 		$l->method('t')->willReturnArgument(0);
-		return new ApiV1Controller($this->request, $this->contracts, $this->capabilities, $this->permissions, $l, $this->logger, $userId);
+		return new ApiV1Controller($this->request, $this->contracts, $this->capabilities, $this->permissions, $this->access, $l, $this->logger, $userId);
 	}
 
 	/** @return array<string, string> only the headers the controller set; getHeaders() needs a running server */
@@ -94,6 +98,57 @@ class ApiV1ControllerTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
 		$this->assertSame('FORBIDDEN', $response->getData()['code']);
+	}
+
+	private function closeMobileAccess(): void {
+		$this->access = $this->createMock(MobileAccess::class);
+		$this->access->method('isOpenFor')->with('alice')->willReturn(false);
+	}
+
+	/** @param list<mixed> $args */
+	#[DataProvider('dataEndpoints')]
+	public function testWithoutMobileAccessNoDataLeavesTheServer(string $method, array $args): void {
+		$this->closeMobileAccess();
+		$this->contracts->expects($this->never())->method($this->anything());
+
+		$response = $this->controller()->$method(...$args);
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertSame('MOBILE_ACCESS_REQUIRED', $response->getData()['code']);
+		$this->assertNotSame('', $response->getData()['error']);
+	}
+
+	/** @param list<mixed> $args */
+	#[DataProvider('dataEndpoints')]
+	public function testTheRoleIsCheckedBeforeTheMobileAccess(string $method, array $args): void {
+		$this->permissions = $this->createMock(PermissionService::class);
+		$this->permissions->method('hasAccess')->willReturn(false);
+		$this->access = $this->createMock(MobileAccess::class);
+		$this->access->expects($this->never())->method('isOpenFor');
+
+		$this->assertSame('FORBIDDEN', $this->controller()->$method(...$args)->getData()['code']);
+	}
+
+	public function testCapabilitiesStayOpenWithoutMobileAccess(): void {
+		$this->closeMobileAccess();
+		$this->capabilities->method('forUser')->willReturn(['apiVersion' => 1]);
+
+		$this->assertSame(Http::STATUS_OK, $this->controller()->capabilities()->getStatus());
+	}
+
+	public function testEveryDataRouteUnderApiV1IsCoveredByTheGateTests(): void {
+		$routes = require __DIR__ . '/../../../appinfo/routes.php';
+		$found = [];
+		foreach ([...$routes['routes'], ...($routes['ocs'] ?? [])] as $route) {
+			if (str_starts_with($route['url'], '/api/v1/') && !str_starts_with($route['url'], '/api/v1/license/') && $route['name'] !== 'apiV1#capabilities') {
+				$found[] = $route['name'];
+			}
+		}
+
+		$this->assertEqualsCanonicalizing(
+			array_map(static fn (array $endpoint): string => 'apiV1#' . $endpoint[0], array_values(self::dataEndpoints())),
+			$found,
+		);
 	}
 
 	// ---------- list ----------

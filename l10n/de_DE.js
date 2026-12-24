@@ -656,6 +656,8 @@ OC.L10N.register(
     "Gekündigter Vertrag „%1$s“ läuft am %2$s aus" : "Gekündigter Vertrag „%1$s“ läuft am %2$s aus",
     "Vertrag „%1$s“ läuft am %2$s aus" : "Vertrag „%1$s“ läuft am %2$s aus",
     "Letzte Erinnerung vor Fristablauf." : "Letzte Erinnerung vor Fristablauf.",
+    "Der Zugang für die Handy-App ist nicht freigeschaltet" : "Der Zugang für die Handy-App ist nicht freigeschaltet",
+    "Der Kauf ist gerade nicht möglich. Bitte später erneut versuchen." : "Der Kauf ist gerade nicht möglich. Bitte später erneut versuchen.",
     "Dokument nicht gefunden" : "Dokument nicht gefunden",
     "Ungültiger Wert" : "Ungültiger Wert",
     "In der Nextcloud-Glocke benachrichtigen" : "In der Nextcloud-Glocke benachrichtigen",

@@ -17,6 +17,8 @@ use OCA\ContractManager\Mcp\VertragsWerkMcp;
 use OCA\ContractManager\Mcp\VertragsWerkTools;
 use OCA\ContractManager\Notification\Notifier;
 use OCA\ContractManager\Search\ContractSearchProvider;
+use OCA\ContractManager\Service\Seat\SeatService;
+use OCA\ContractManager\Service\VertragsWerkSeat;
 use OCA\ContractManager\SetupCheck\McpSetupCheck;
 use OCA\ContractManager\UserMigration\ContractMigrator;
 use OCP\AppFramework\App;
@@ -25,6 +27,7 @@ use OCP\AppFramework\Bootstrap\IBootstrap;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\Group\Events\GroupDeletedEvent;
 use OCP\User\Events\UserDeletedEvent;
+use Psr\Container\ContainerInterface;
 
 class Application extends App implements IBootstrap {
     public const APP_ID = 'contractmanager';
@@ -44,6 +47,7 @@ class Application extends App implements IBootstrap {
         $context->registerEventListener(GroupDeletedEvent::class, GroupDeletedListener::class);
         $context->registerNotifierService(Notifier::class);
         $context->registerSetupCheck(McpSetupCheck::class);
+        $context->registerService(SeatService::class, static fn (ContainerInterface $c): SeatService => VertragsWerkSeat::create($c));
         $context->registerServiceAlias(AiApp::class, VertragsWerkAi::class);
         $context->registerServiceAlias(McpApp::class, VertragsWerkMcp::class);
         $context->registerServiceAlias(ToolProvider::class, VertragsWerkTools::class);

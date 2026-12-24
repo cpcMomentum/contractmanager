@@ -703,6 +703,8 @@
 		"Gekündigter Vertrag „%1$s“ läuft am %2$s aus": "Cancelled contract “%1$s” runs out on %2$s",
 		"Vertrag „%1$s“ läuft am %2$s aus": "Contract “%1$s” runs out on %2$s",
 		"Letzte Erinnerung vor Fristablauf.": "Last reminder before the deadline.",
+		"Der Zugang für die Handy-App ist nicht freigeschaltet": "Access for the mobile app is not enabled",
+		"Der Kauf ist gerade nicht möglich. Bitte später erneut versuchen.": "The purchase is not possible right now. Please try again later.",
 		"Dokument nicht gefunden": "Document not found",
 		"Ungültiger Wert": "Invalid value",
 		"In der Nextcloud-Glocke benachrichtigen": "Notify in the Nextcloud bell",

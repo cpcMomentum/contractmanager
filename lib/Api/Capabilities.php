@@ -14,7 +14,7 @@ class Capabilities implements ICapability {
 
 	public const API_VERSION = 1;
 
-	public const FEATURES = ['api_v1', 'contracts_search', 'deadlines', 'document', 'costs', 'deadline_notifications'];
+	public const FEATURES = ['api_v1', 'contracts_search', 'deadlines', 'document', 'costs', 'deadline_notifications', 'mobile_subscription'];
 
 	public function __construct(
 		private IAppManager $appManager,

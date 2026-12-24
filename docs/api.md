@@ -7,7 +7,8 @@ Diese Seite beschreibt die lesende API, die VertragsWerk für Klienten ohne Webo
 - Basis: `https://<instanz>/apps/contractmanager/api/v1` (bei Instanzen ohne Pretty URLs `https://<instanz>/index.php/apps/contractmanager/api/v1`)
 - Anmeldung: HTTP Basic mit dem Nextcloud-Konto und einem **App-Passwort** (Anmeldung per Login Flow v2).
 - Jeder Aufruf braucht den Kopf `OCS-APIRequest: true`. Ohne ihn antwortet Nextcloud mit `412 CSRF check failed`, noch bevor die API etwas prüft.
-- Das Konto braucht eine VertragsWerk-Rolle (Admin, Bearbeiter oder Leser). Ohne Rolle antwortet die API mit `403` und `FORBIDDEN`. Nur `GET /capabilities` antwortet jedem angemeldeten Konto.
+- Das Konto braucht eine VertragsWerk-Rolle (Admin, Bearbeiter oder Leser). Ohne Rolle antwortet die API mit `403` und `FORBIDDEN`. Nur `GET /capabilities`, `GET /license/status` und `POST /license/store/refresh` antworten jedem angemeldeten Konto.
+- Datenaufrufe brauchen außerdem einen freigeschalteten **Handy-Zugang**: Firmenlizenz, laufender 30-Tage-Test oder ein eigenes Handy-Abo (siehe unten). Sonst antworten sie mit `403` und `MOBILE_ACCESS_REQUIRED`.
 - Die API liest nur. Sie zeigt genau die Verträge, die das Konto auch in der Vertragsliste sieht: private Verträge nur ihren Beteiligten, nie Verträge aus dem Papierkorb.
 
 | Aufruf | Zweck |
@@ -18,6 +19,9 @@ Diese Seite beschreibt die lesende API, die VertragsWerk für Klienten ohne Webo
 | `GET /contracts/{id}/document` | die Datei des Hauptdokuments |
 | `GET /deadlines` | anstehende Fristen |
 | `GET /costs` | laufende Kosten |
+| `GET /license/status` | Stand des Handy-Zugangs |
+| `POST /license/store/binding` | Kennung für einen Kauf |
+| `POST /license/store/refresh` | Handy-Zugang neu prüfen |
 
 Dieselben Angaben liefert `GET /ocs/v1.php/cloud/capabilities` unter dem Schlüssel `contractmanager`.
 
@@ -33,9 +37,10 @@ Dieselben Angaben liefert `GET /ocs/v1.php/cloud/capabilities` unter dem Schlüs
 | 400 | `VALIDATION_FAILED` | ein Parameter ist nicht lesbar; `errors` ordnet jedem Feld einen Text zu |
 | 401 | – | keine oder ungültige Anmeldung; die Antwort stammt von Nextcloud selbst (`{"message": …}`), Klienten entscheiden nach dem Status |
 | 403 | `FORBIDDEN` | das Konto hat keine VertragsWerk-Rolle |
+| 403 | `MOBILE_ACCESS_REQUIRED` | kein Handy-Zugang; geprüft nach Anmeldung und Rolle |
 | 404 | `CONTRACT_NOT_FOUND` | den Vertrag gibt es nicht, er liegt im Papierkorb oder das Konto darf ihn nicht sehen (die API unterscheidet das bewusst nicht) |
 | 404 | `DOCUMENT_NOT_FOUND` | der Vertrag hat keine Datei, die dieses Konto lesen darf |
-| 429 | – | zu viele Aufrufe (120 je Minute und Konto) |
+| 429 | – | zu viele Aufrufe (120 je Minute und Konto; `binding` und `refresh` je 10) |
 
 ## Capabilities
 
@@ -43,11 +48,29 @@ Dieselben Angaben liefert `GET /ocs/v1.php/cloud/capabilities` unter dem Schlüs
 {
   "version": "1.18.0",
   "apiVersion": 1,
-  "features": ["api_v1", "contracts_search", "deadlines", "document", "costs", "deadline_notifications"]
+  "features": ["api_v1", "contracts_search", "deadlines", "document", "costs", "deadline_notifications", "mobile_subscription"]
 }
 ```
 
 Ein Klient prüft `features`, nicht die Versionsnummer. `version` steht nur in der Antwort für angemeldete Konten, nicht in der anonym lesbaren Capabilities-Liste von Nextcloud. Fehlt ein Schlüssel, ist die Funktion in dieser Version nicht vorhanden.
+
+## Handy-Zugang
+
+Grundlage ist der Vertrag `store-entitlement-v2` (App `contractmanager`, Flag `vw_mobile`). Zugang gibt eine Firmenlizenz, der 30-Tage-Test der Nextcloud oder ein Abo, das eine Person in der Handy-App abschließt. Das Abo gilt nur für diese Person und nur für die Handy-App von VertragsWerk; im Browser und für KI-Werkzeuge ändert es nichts.
+
+`GET /license/status` liest nur den gespeicherten Stand und antwortet nie mit einem Serverfehler:
+
+```json
+{ "mobile": { "contract": 1, "access": true, "state": "store", "via": "store", "until": "2027-01-30T10:00:00Z",
+              "billingIssue": false, "storeActive": true, "canPurchase": false, "refreshDue": false } }
+```
+
+- `state` ist `werkplus`, `store`, `trial`, `none` oder `unreachable`. `unreachable` heißt: der Stand ließ sich nicht bestätigen. Eine Kaufseite zeigt der Klient nur bei `canPurchase: true`; ohne VertragsWerk-Rolle ist der Wert immer `false`.
+- Bei `refreshDue: true` ruft der Klient `POST /license/store/refresh` auf. Der Aufruf fragt den Lizenzserver, höchstens 5 Sekunden lang, und antwortet wie `status`.
+- `POST /license/store/binding` antwortet mit `{"binding": "<uuid>"}`. Der Klient fragt sie vor jedem Kauf und jedem Wiederherstellen neu ab. Sie gibt allein keinen Zugang. Ohne Rolle kommt `403 FORBIDDEN`. Ist der Lizenzserver nicht bereit, kommt `503` (etwa `STORE_UNAVAILABLE`, `UNREACHABLE`, `SERVER_ERROR`), ebenso bei gespeicherten Werten in unbekanntem Format (`SEAT_STORE_UNREADABLE`), bei zu vielen Aufrufen `429`, und wenn der Platz zu einer anderen Nextcloud gehört `409 SEAT_MOVED`. Ohne `binding` beginnt der Klient keinen Kauf, gleich welcher Fehler kommt.
+- Die Datenaufrufe fragen den Lizenzserver nie. Ist der Stand `unreachable`, bleiben sie offen, wenn ein gültig signiertes Token der Person gespeichert ist oder eines der Firma, deren Lizenz sich gerade nicht bestätigen lässt, höchstens 7 Tage nach dem Ende seiner Karenz.
+- Nach `MOBILE_ACCESS_REQUIRED` ruft der Klient `status` auf und richtet sich allein nach dieser Antwort.
+- Meldet das Protokoll eine „Ablage in unbekanntem Format“, setzt `occ contractmanager:seat:reset <Konto>` die gespeicherten Werte einer Person zurück. Ein laufendes Abo geht dabei nicht verloren; die Person stellt es in der Handy-App mit „Käufe wiederherstellen“ wieder her.
 
 ## Verträge suchen
 

@@ -75,6 +75,7 @@ Datei-IDs. Ist der Server nicht erreichbar, arbeitet VertragsWerk normal weiter.
     <commands>
         <command>OCA\ContractManager\Command\ExportContracts</command>
         <command>OCA\ContractManager\Command\ImportContracts</command>
+        <command>OCA\ContractManager\Command\SeatReset</command>
     </commands>
 
     <navigations>
