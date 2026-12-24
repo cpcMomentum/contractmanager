@@ -1,4 +1,22 @@
 {
+	"1.18.0": [
+		{
+			"title": {
+				"de": "KI-Zugriff für eine ganze Person sperren",
+				"en": "Block AI access for a whole person"
+			},
+			"text": {
+				"de": "Eine Sperre gilt jetzt für alle Schlüssel und verbundenen Werkzeuge einer Person, auch für später angelegte.",
+				"en": "A block now covers all keys and connected tools of a person, including ones created later."
+			},
+			"icon": "star",
+			"where": {
+				"de": "Verwaltung › KI-Zugriff über MCP",
+				"en": "Administration › AI access through MCP"
+			},
+			"plus": true
+		}
+	],
 	"1.17.3": [],
 	"1.17.2": [
 		{
