@@ -6,6 +6,7 @@ namespace OCA\ContractManager\Tests\Unit\Service;
 
 use DateTime;
 use OCA\ContractManager\Api\ContractListQuery;
+use OCA\ContractManager\Controller\ReportController;
 use OCA\ContractManager\Db\Category;
 use OCA\ContractManager\Db\Contract;
 use OCA\ContractManager\Mcp\ContractAccess;
@@ -13,6 +14,7 @@ use OCA\ContractManager\Service\ApiContractService;
 use OCA\ContractManager\Service\CategoryService;
 use OCA\ContractManager\Service\ContractDocumentService;
 use OCA\ContractManager\Service\ContractService;
+use OCA\ContractManager\Service\EntitlementService;
 use OCA\ContractManager\Service\ForbiddenException;
 use OCA\ContractManager\Service\NotFoundException;
 use OCA\ContractManager\Service\PermissionService;
@@ -35,6 +37,9 @@ class ApiContractServiceTest extends TestCase {
 	private ReportService $reports;
 	private ContractDocumentService $documents;
 	private SettingsService $settings;
+	private EntitlementService $entitlement;
+	/** @var list<string> */
+	private array $flags = [ReportController::FLAG];
 	private ApiContractService $service;
 
 	protected function setUp(): void {
@@ -59,6 +64,9 @@ class ApiContractServiceTest extends TestCase {
 		$this->documents = $this->createMock(ContractDocumentService::class);
 		$this->documents->method('describe')->willReturn(['type' => 'none']);
 
+		$this->entitlement = $this->createMock(EntitlementService::class);
+		$this->entitlement->method('hasFeature')->willReturnCallback(fn (string $flag): bool => in_array($flag, $this->flags, true));
+
 		$this->service = new ApiContractService(
 			$this->contracts,
 			$this->permissions,
@@ -68,6 +76,7 @@ class ApiContractServiceTest extends TestCase {
 			$categories,
 			$this->reports,
 			$this->documents,
+			$this->entitlement,
 		);
 
 		$this->visible = [$this->rent(), $this->mobile(), $this->newspaper()];
@@ -230,7 +239,7 @@ class ApiContractServiceTest extends TestCase {
 		$permissions->method('isAdmin')->with('root')->willReturn(true);
 		$contracts = $this->createMock(ContractService::class);
 		$contracts->expects($this->once())->method('findAllVisible')->with('root', true)->willReturn([]);
-		$service = new ApiContractService($contracts, $permissions, new ContractAccess($contracts, $permissions), $this->figuresFor($this), $this->settings, $this->createMock(CategoryService::class), $this->reports, $this->documents);
+		$service = new ApiContractService($contracts, $permissions, new ContractAccess($contracts, $permissions), $this->figuresFor($this), $this->settings, $this->createMock(CategoryService::class), $this->reports, $this->documents, $this->entitlement);
 
 		$service->list('root', $this->query());
 	}
@@ -302,7 +311,7 @@ class ApiContractServiceTest extends TestCase {
 		$contracts = $this->createMock(ContractService::class);
 		$contracts->method('find')->willReturn($this->mobile());
 		$contracts->expects($this->once())->method('checkReadAccess')->with($this->isInstanceOf(Contract::class), 'root', true);
-		$service = new ApiContractService($contracts, $permissions, new ContractAccess($contracts, $permissions), $this->figuresFor($this), $this->settings, $this->createMock(CategoryService::class), $this->reports, $this->documents);
+		$service = new ApiContractService($contracts, $permissions, new ContractAccess($contracts, $permissions), $this->figuresFor($this), $this->settings, $this->createMock(CategoryService::class), $this->reports, $this->documents, $this->entitlement);
 
 		$this->assertNotNull($service->find('root', 11));
 	}
@@ -322,7 +331,7 @@ class ApiContractServiceTest extends TestCase {
 		$file = $this->createMock(\OCP\Files\File::class);
 		$documents = $this->createMock(ContractDocumentService::class);
 		$documents->expects($this->once())->method('open')->with($contract, 'alice')->willReturn($file);
-		$service = new ApiContractService($this->contracts, $this->permissions, new ContractAccess($this->contracts, $this->permissions), $this->figuresFor($this), $this->settings, $this->createMock(CategoryService::class), $this->reports, $documents);
+		$service = new ApiContractService($this->contracts, $this->permissions, new ContractAccess($this->contracts, $this->permissions), $this->figuresFor($this), $this->settings, $this->createMock(CategoryService::class), $this->reports, $documents, $this->entitlement);
 
 		$this->assertSame($file, $service->openDocument('alice', 12));
 	}
@@ -408,7 +417,7 @@ class ApiContractServiceTest extends TestCase {
 			'totals' => [$sum(null, 1239.9)],
 			'irregular' => [['name' => 'Jahresbeitrag'], ['name' => 'Wartung']],
 		]);
-		$service = new ApiContractService($this->contracts, $this->permissions, new ContractAccess($this->contracts, $this->permissions), $this->figuresFor($this), $this->settings, $this->createMock(CategoryService::class), $this->reports, $this->documents);
+		$service = new ApiContractService($this->contracts, $this->permissions, new ContractAccess($this->contracts, $this->permissions), $this->figuresFor($this), $this->settings, $this->createMock(CategoryService::class), $this->reports, $this->documents, $this->entitlement);
 
 		$costs = $service->costs('alice');
 
@@ -420,7 +429,23 @@ class ApiContractServiceTest extends TestCase {
 		], $costs['totals']);
 		$this->assertSame('Miete', $costs['byCategory'][0]['label']);
 		$this->assertNull($costs['byCategory'][1]['label']);
+		$this->assertTrue($costs['byCategoryAvailable']);
 		$this->assertArrayNotHasKey('byVendor', $costs);
+	}
+
+	public function testWithoutWerkPlusOnlyTheTotalsAreHandedOut(): void {
+		$this->flags = [];
+		$sum = ['label' => 'Miete', 'currency' => 'EUR', 'amountType' => 'netto', 'count' => 1, 'costs' => 1200.0, 'income' => 0.0, 'monthly' => 1200.0, 'yearly' => 14400.0];
+		$this->reports->method('costOverview')->willReturn([
+			'today' => new DateTime(self::TODAY), 'hasIncome' => false, 'byCategory' => [$sum], 'byVendor' => [$sum], 'totals' => [$sum], 'irregular' => [],
+		]);
+
+		$costs = $this->service->costs('alice');
+
+		$this->assertSame(1200.0, $costs['totals'][0]['monthly']);
+		$this->assertSame([], $costs['byCategory']);
+		$this->assertFalse($costs['byCategoryAvailable']);
+		$this->assertStringNotContainsString('Miete', json_encode($costs));
 	}
 
 	public function testMoneyIsRoundedToCents(): void {
@@ -429,7 +454,7 @@ class ApiContractServiceTest extends TestCase {
 			'today' => new DateTime(self::TODAY), 'hasIncome' => false, 'byCategory' => [], 'byVendor' => [], 'irregular' => [],
 			'totals' => [['label' => null, 'currency' => 'EUR', 'amountType' => 'brutto', 'count' => 1, 'costs' => 10.123456, 'income' => 0.0, 'monthly' => 10.123456, 'yearly' => 121.481472]],
 		]);
-		$service = new ApiContractService($this->contracts, $this->permissions, new ContractAccess($this->contracts, $this->permissions), $this->figuresFor($this), $this->settings, $this->createMock(CategoryService::class), $this->reports, $this->documents);
+		$service = new ApiContractService($this->contracts, $this->permissions, new ContractAccess($this->contracts, $this->permissions), $this->figuresFor($this), $this->settings, $this->createMock(CategoryService::class), $this->reports, $this->documents, $this->entitlement);
 
 		$total = $service->costs('alice')['totals'][0];
 

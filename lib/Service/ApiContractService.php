@@ -6,6 +6,7 @@ namespace OCA\ContractManager\Service;
 
 use DateTime;
 use OCA\ContractManager\Api\ContractListQuery;
+use OCA\ContractManager\Controller\ReportController;
 use OCA\ContractManager\Db\Contract;
 use OCA\ContractManager\Mcp\ContractAccess;
 use OCP\Files\File;
@@ -25,6 +26,7 @@ class ApiContractService {
 		private CategoryService $categories,
 		private ReportService $reports,
 		private ContractDocumentService $documents,
+		private EntitlementService $entitlement,
 	) {
 	}
 
@@ -129,7 +131,7 @@ class ApiContractService {
 	}
 
 	/**
-	 * Sums per currency and amount type, in total and per category; the per-vendor breakdown stays with the WerkPlus reports.
+	 * Sums per currency and amount type, in total and, with WerkPlus, per category; the per-vendor breakdown stays with the reports.
 	 *
 	 * @return array<string, mixed>
 	 */
@@ -149,11 +151,14 @@ class ApiContractService {
 			return $labelled ? ['label' => $sum['label']] + $row : $row;
 		}, $list);
 
+		$byCategory = $this->entitlement->hasFeature(ReportController::FLAG);
+
 		return [
 			'today' => $overview['today']->format('Y-m-d'),
 			'hasIncome' => $overview['hasIncome'],
 			'totals' => $sums($overview['totals'], false),
-			'byCategory' => $sums($overview['byCategory'], true),
+			'byCategoryAvailable' => $byCategory,
+			'byCategory' => $byCategory ? $sums($overview['byCategory'], true) : [],
 			'irregularCount' => count($overview['irregular']),
 		];
 	}

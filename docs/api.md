@@ -147,12 +147,14 @@ Das Hauptdokument ist entweder ein Weblink oder ein Pfad in den Dateien dessen, 
 {
   "today": "2026-12-15", "hasIncome": false, "irregularCount": 1,
   "totals": [{ "currency": "EUR", "amountType": "netto", "count": 3, "costs": 1248.15, "income": 0, "monthly": 1248.15, "yearly": 14977.8 }],
+  "byCategoryAvailable": true,
   "byCategory": [{ "label": "Miete", "currency": "EUR", "amountType": "netto", "count": 1, "costs": 1200, "income": 0, "monthly": 1200, "yearly": 14400 }]
 }
 ```
 
 - Summen gibt es je Währung **und** je netto/brutto; sie werden nie vermischt oder umgerechnet.
 - `monthly` ist die Summe auf einen Monat umgerechnet, `yearly` das Zwölffache. Negative Beträge sind Einnahmen und stehen in `income`.
+- Die Aufteilung nach Kategorie gehört zu WerkPlus (`vw_reports`). Ohne WerkPlus ist `byCategoryAvailable` `false` und `byCategory` leer; `totals` gibt es immer.
 - `label` ist der Kategoriename, `null` für Verträge ohne Kategorie.
 - `irregularCount` zählt laufende Verträge mit einmaliger Zahlung oder ohne Zahlungsintervall; sie lassen sich nicht auf einen Monat umrechnen und stehen in keiner Summe.
 - Die Aufteilung nach Vertragspartner gehört zu den WerkPlus-Berichten und steht hier nicht.
