@@ -66,6 +66,16 @@
 							</p>
 						</div>
 
+						<!-- Channel: Nextcloud bell and the mobile app -->
+						<div class="settings-item">
+							<NcCheckboxRadioSwitch v-model="notificationReminder" @update:model-value="onNotificationReminderChange">
+								{{ t('contractmanager', 'In der Nextcloud-Glocke benachrichtigen') }}
+							</NcCheckboxRadioSwitch>
+							<p class="settings-description">
+								{{ t('contractmanager', 'Die Erinnerung erscheint in der Benachrichtigungsleiste von Nextcloud und in der mobilen App.') }}
+							</p>
+						</div>
+
 						<!-- Channel: personal Talk chat -->
 						<div class="settings-item">
 							<label class="settings-label">{{ t('contractmanager', 'Eigener Nextcloud Talk Chat (optional)') }}</label>
@@ -373,6 +383,7 @@ export default {
 		return {
 			activeSection: 'notifications',
 			emailReminder: false,
+			notificationReminder: false,
 			reminderMode: 'own',
 			userReminders: {
 				talkChatToken: '',
@@ -443,6 +454,7 @@ export default {
 			try {
 				const settings = await SettingsService.getUserSettings()
 				this.emailReminder = settings.emailReminder
+				this.notificationReminder = settings.notificationReminder === true
 				this.reminderMode = settings.reminderMode || 'own'
 				this.userReminders = {
 					talkChatToken: settings.talkChatToken || '',
@@ -677,6 +689,17 @@ export default {
 				console.error('Failed to save lead currency:', error)
 				showError(t('contractmanager', 'Fehler beim Speichern'))
 				this.defaultCurrency = previous
+			}
+		},
+
+		async onNotificationReminderChange(value) {
+			try {
+				await SettingsService.updateUserSettings({ notificationReminder: value })
+				showSuccess(t('contractmanager', 'Einstellung gespeichert'))
+			} catch (error) {
+				console.error('Failed to save user settings:', error)
+				showError(t('contractmanager', 'Fehler beim Speichern'))
+				this.notificationReminder = !value
 			}
 		},
 

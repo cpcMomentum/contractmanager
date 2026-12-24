@@ -34,6 +34,7 @@ vi.mock('../services/ContractService', () => ({ default: { searchUsers: vi.fn().
 vi.mock('../services/SettingsService', () => ({
 	default: {
 		getUserSettings: vi.fn().mockResolvedValue({}),
+		updateUserSettings: vi.fn().mockResolvedValue({}),
 		getAdminSettings: vi.fn().mockResolvedValue({}),
 		getPermissionSettings: vi.fn().mockResolvedValue({ editors: [], viewers: [] }),
 		searchUsersAndGroups: vi.fn().mockResolvedValue([]),
@@ -172,5 +173,44 @@ describe('KI-Anbieter wechseln', () => {
 
 	it('behält die URL eines eigenen Servers', async () => {
 		expect(await switchProvider('http://192.168.10.63:1234/v1')).toBe('http://192.168.10.63:1234/v1')
+	})
+})
+
+describe('Erinnerung in der Nextcloud-Glocke (SettingsView)', () => {
+	type Vm = { notificationReminder: boolean, onNotificationReminderChange: (value: boolean) => Promise<void> }
+
+	it('ist aus, solange der Server nichts anderes meldet', async () => {
+		const wrapper = await mountPage(SettingsView)
+
+		expect((wrapper.vm as unknown as Vm).notificationReminder).toBe(false)
+		expect(wrapper.text()).toContain('In der Nextcloud-Glocke benachrichtigen')
+	})
+
+	it('übernimmt den Wert des Servers', async () => {
+		vi.mocked(SettingsService.getUserSettings).mockResolvedValueOnce({ notificationReminder: true })
+		const wrapper = await mountPage(SettingsView)
+
+		expect((wrapper.vm as unknown as Vm).notificationReminder).toBe(true)
+	})
+
+	it('speichert die Änderung', async () => {
+		const wrapper = await mountPage(SettingsView)
+
+		await (wrapper.vm as unknown as Vm).onNotificationReminderChange(true)
+
+		expect(SettingsService.updateUserSettings).toHaveBeenCalledWith({ notificationReminder: true })
+	})
+
+	it('nimmt die Änderung zurück, wenn das Speichern scheitert', async () => {
+		const wrapper = await mountPage(SettingsView)
+		const vm = wrapper.vm as unknown as Vm
+		vi.mocked(SettingsService.updateUserSettings).mockRejectedValueOnce(new Error('offline'))
+		vi.spyOn(console, 'error').mockImplementation(() => {})
+		vm.notificationReminder = true
+
+		await vm.onNotificationReminderChange(true)
+
+		expect(vm.notificationReminder).toBe(false)
+		expect(showError).toHaveBeenCalled()
 	})
 })

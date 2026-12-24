@@ -5,6 +5,7 @@ const baseUrl = generateUrl('/apps/contractmanager/api/settings')
 
 export interface UserSettings {
 	emailReminder?: boolean
+	notificationReminder?: boolean
 	reminderMode?: 'all' | 'own' | 'none'
 	reminderDays1Personal?: number | null
 	reminderDays2Personal?: number | null

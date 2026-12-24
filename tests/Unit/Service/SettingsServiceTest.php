@@ -296,6 +296,112 @@ class SettingsServiceTest extends TestCase {
 	}
 
 	// ========================================
+	// User Notification Reminder Tests (Nextcloud bell)
+	// ========================================
+
+	public function testGetUserNotificationReminderIsOffUntilTheUserSwitchesItOn(): void {
+		$this->assertFalse(SettingsService::DEFAULT_NOTIFICATION_REMINDER);
+		$this->config->expects($this->once())
+			->method('getUserValue')
+			->with('testuser', Application::APP_ID, 'notification_reminder', '0')
+			->willReturnArgument(3);
+
+		$this->assertFalse($this->service->getUserNotificationReminder('testuser'));
+	}
+
+	public function testGetUserNotificationReminderReturnsTrueWhenSwitchedOn(): void {
+		$this->config->method('getUserValue')
+			->with('testuser', Application::APP_ID, 'notification_reminder', '0')
+			->willReturn('1');
+
+		$this->assertTrue($this->service->getUserNotificationReminder('testuser'));
+	}
+
+	public function testSetUserNotificationReminderStoresTheFlag(): void {
+		$this->config->expects($this->once())
+			->method('setUserValue')
+			->with('testuser', Application::APP_ID, 'notification_reminder', '0');
+
+		$this->service->setUserNotificationReminder('testuser', false);
+	}
+
+	// ========================================
+	// Per-user preferences kept in the user's config
+	// ========================================
+
+	/** Config that remembers what is written, so a setter and its getter can be checked together. */
+	private function rememberingConfig(): void {
+		$values = [];
+		$this->config->method('setUserValue')->willReturnCallback(function (string $uid, string $app, string $key, string $value) use (&$values): void {
+			$values[$uid . '/' . $key] = $value;
+		});
+		$this->config->method('getUserValue')->willReturnCallback(
+			function (string $uid, string $app, string $key, string $default = '') use (&$values): string {
+				return $values[$uid . '/' . $key] ?? $default;
+			}
+		);
+	}
+
+	public function testSortPreferencesAreStoredAndReadBack(): void {
+		$this->rememberingConfig();
+		$this->assertSame('endDate', $this->service->getUserSortBy('alice'));
+		$this->assertSame('asc', $this->service->getUserSortDirection('alice'));
+
+		$this->service->setUserSortBy('alice', 'cost');
+		$this->service->setUserSortDirection('alice', 'desc');
+
+		$this->assertSame('cost', $this->service->getUserSortBy('alice'));
+		$this->assertSame('desc', $this->service->getUserSortDirection('alice'));
+	}
+
+	public function testUnknownSortValuesAreIgnored(): void {
+		$this->rememberingConfig();
+
+		$this->service->setUserSortBy('alice', 'drop table');
+		$this->service->setUserSortDirection('alice', 'sideways');
+
+		$this->assertSame('endDate', $this->service->getUserSortBy('alice'));
+		$this->assertSame('asc', $this->service->getUserSortDirection('alice'));
+	}
+
+	public function testDefaultAmountTypeAcceptsOnlyKnownValues(): void {
+		$this->rememberingConfig();
+		$this->assertSame('netto', $this->service->getUserDefaultAmountType('alice'));
+
+		$this->service->setUserDefaultAmountType('alice', 'brutto');
+		$this->assertSame('brutto', $this->service->getUserDefaultAmountType('alice'));
+
+		$this->service->setUserDefaultAmountType('alice', 'gross');
+		$this->assertSame('brutto', $this->service->getUserDefaultAmountType('alice'));
+	}
+
+	public function testDefaultCurrencyFallsBackToEuroForUnknownValues(): void {
+		$this->rememberingConfig();
+		$this->assertSame('EUR', $this->service->getUserDefaultCurrency('alice'));
+
+		$this->service->setUserDefaultCurrency('alice', 'CHF');
+		$this->assertSame('CHF', $this->service->getUserDefaultCurrency('alice'));
+
+		$this->service->setUserDefaultCurrency('alice', 'XXX');
+		$this->assertSame('CHF', $this->service->getUserDefaultCurrency('alice'));
+	}
+
+	public function testBackupPreferencesAreStoredAndReadBack(): void {
+		$this->rememberingConfig();
+		$this->assertSame(SettingsService::BACKUP_INTERVAL_WEEKLY, $this->service->getUserBackupInterval('alice'));
+		$this->assertSame(0, $this->service->getUserBackupLastRun('alice'));
+		$this->assertSame(0, $this->service->getUserBackupLastSuccess('alice'));
+
+		$this->service->setUserBackupInterval('alice', SettingsService::BACKUP_INTERVAL_DAILY);
+		$this->service->setUserBackupLastRun('alice', 1796000000);
+		$this->service->setUserBackupLastSuccess('alice', 1796000100);
+
+		$this->assertSame(SettingsService::BACKUP_INTERVAL_DAILY, $this->service->getUserBackupInterval('alice'));
+		$this->assertSame(1796000000, $this->service->getUserBackupLastRun('alice'));
+		$this->assertSame(1796000100, $this->service->getUserBackupLastSuccess('alice'));
+	}
+
+	// ========================================
 	// AI API URL Validation Tests (Issue #123)
 	// ========================================
 

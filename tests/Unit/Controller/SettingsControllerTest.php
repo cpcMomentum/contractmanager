@@ -74,6 +74,72 @@ class SettingsControllerTest extends TestCase {
 	// API Key Masking (Issue #126)
 	// ========================================
 
+	public function testGetReportsTheBellSwitch(): void {
+		$this->settingsService->method('getUserNotificationReminder')->with('admin')->willReturn(true);
+
+		$data = $this->controller->get()->getData();
+
+		$this->assertTrue($data['notificationReminder']);
+	}
+
+	public function testUpdateStoresTheBellSwitchAndEchoesIt(): void {
+		$this->settingsService->expects($this->once())->method('setUserNotificationReminder')->with('admin', false);
+		$this->settingsService->method('getUserNotificationReminder')->willReturn(false);
+
+		$data = $this->controller->update(notificationReminder: false)->getData();
+
+		$this->assertFalse($data['notificationReminder']);
+	}
+
+	public function testUpdateHandsEveryPreferenceToTheService(): void {
+		$this->settingsService->expects($this->once())->method('setUserEmailReminder')->with('admin', true);
+		$this->settingsService->expects($this->once())->method('setUserReminderMode')->with('admin', 'all');
+		$this->settingsService->expects($this->once())->method('setUserReminderDays1')->with('admin', 21);
+		$this->settingsService->expects($this->once())->method('setUserReminderDays2')->with('admin', null);
+		$this->settingsService->expects($this->once())->method('setUserSortBy')->with('admin', 'name');
+		$this->settingsService->expects($this->once())->method('setUserSortDirection')->with('admin', 'desc');
+		$this->settingsService->expects($this->once())->method('setUserDefaultAmountType')->with('admin', 'brutto');
+		$this->settingsService->expects($this->once())->method('setUserDefaultCurrency')->with('admin', 'CHF');
+		$this->settingsService->expects($this->once())->method('setUserBackupEnabled')->with('admin', true);
+		$this->settingsService->expects($this->once())->method('setUserBackupHour')->with('admin', null);
+
+		$this->controller->update(
+			emailReminder: true,
+			reminderMode: 'all',
+			reminderDays1Personal: 21,
+			reminderDays2Personal: 0,
+			sortBy: 'name',
+			sortDirection: 'desc',
+			defaultAmountType: 'brutto',
+			defaultCurrency: 'CHF',
+			backupEnabled: true,
+			backupHour: -1,
+		);
+	}
+
+	private function anonymousController(): SettingsController {
+		return new SettingsController(
+			$this->request, null, $this->settingsService, $this->permissionService, $this->autoBackupService,
+			$this->userManager, $this->groupManager, $this->l, $this->urlGenerator, $this->secureRandom, $this->logger, $this->aiClient,
+		);
+	}
+
+	public function testReadingTheSettingsNeedsALogin(): void {
+		$this->assertSame(401, $this->anonymousController()->get()->getStatus());
+	}
+
+	public function testChangingTheSettingsNeedsALogin(): void {
+		$this->settingsService->expects($this->never())->method('setUserNotificationReminder');
+
+		$this->assertSame(401, $this->anonymousController()->update(notificationReminder: true)->getStatus());
+	}
+
+	public function testUpdateLeavesTheBellSwitchAloneWhenNotSent(): void {
+		$this->settingsService->expects($this->never())->method('setUserNotificationReminder');
+
+		$this->controller->update(emailReminder: true);
+	}
+
 	public function testGetAdminReturnsMaskWhenKeyIsSet(): void {
 		$this->settingsService->method('getAiApiKey')->willReturn('sk-real-secret-123');
 
