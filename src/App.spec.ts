@@ -43,7 +43,7 @@ const { box } = vi.hoisted(() => ({
 }))
 vi.mock('@nextcloud/vue/components/NcContent', () => box('NcContent'))
 vi.mock('@nextcloud/vue/components/NcAppContent', () => box('NcAppContent'))
-vi.mock('@nextcloud/vue/components/NcAppNavigation', () => box('NcAppNavigation'))
+vi.mock('@nextcloud/vue/components/NcAppNavigation', () => box('NcAppNavigation', '<nav><slot /><slot name="footer" /></nav>'))
 vi.mock('@nextcloud/vue/components/NcAppNavigationItem', () => box('NcAppNavigationItem'))
 vi.mock('@nextcloud/vue/components/NcCounterBubble', () => box('NcCounterBubble'))
 vi.mock('@nextcloud/vue/components/NcTextField', () => box('NcTextField'))
@@ -55,6 +55,7 @@ vi.mock('./views/TrashView.vue', () => box('TrashView'))
 vi.mock('./views/SettingsView.vue', () => box('SettingsView'))
 vi.mock('./views/AdminView.vue', () => box('AdminView'))
 vi.mock('./components/WhatsNewDialog.vue', () => box('WhatsNewDialog'))
+vi.mock('./components/SourceCodeLink.vue', () => box('SourceCodeLink'))
 vi.mock('./components/McpKeysSettings.vue', () => ({
 	default: { name: 'McpKeysSettings', props: ['quiet'], template: '<div class="stub-mcp-keys" />' },
 }))
@@ -95,5 +96,17 @@ describe('App with a role', () => {
 		const wrapper = await mountApp()
 
 		expect(wrapper.findComponent({ name: 'McpKeysSettings' }).exists()).toBe(false)
+	})
+})
+
+describe('App with a VertragsWerk role', () => {
+	it('shows the source code link to a person without admin rights', async () => {
+		contracts.hasRole = true
+		const wrapper = mount(App, {
+			global: { plugins: [createPinia()], mocks: { t: translate, n: translatePlural, $isAdmin: false } },
+		})
+		await flushPromises()
+
+		expect(wrapper.findComponent({ name: 'SourceCodeLink' }).exists()).toBe(true)
 	})
 })

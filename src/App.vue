@@ -103,7 +103,7 @@
 					</template>
 				</NcAppNavigationItem>
 
-				<!-- Reihenfolge nach Design-System: Neuerungen · Einstellungen · Verwaltung -->
+				<!-- Reihenfolge nach Design-System: Neuerungen · Einstellungen · Verwaltung · Quellcode -->
 				<template #footer>
 					<!-- Dauerhafter Zugang zu den Neuerungen (#427): oeffnet das
 					     „Was ist neu?"-Fenster im Archiv-Modus (alle bisherigen Punkte).
@@ -129,6 +129,7 @@
 							<ShieldAccountIcon :size="20" />
 						</template>
 					</NcAppNavigationItem>
+					<SourceCodeLink />
 				</template>
 			</NcAppNavigation>
 
@@ -171,6 +172,7 @@ import SettingsView from './views/SettingsView.vue'
 import AdminView from './views/AdminView.vue'
 import WhatsNewDialog from './components/WhatsNewDialog.vue'
 import McpKeysSettings from './components/McpKeysSettings.vue'
+import SourceCodeLink from './components/SourceCodeLink.vue'
 import { mapState, mapActions } from 'pinia'
 import { useContractsStore } from './store/contracts'
 import { useCategoriesStore } from './store/categories'
@@ -203,6 +205,7 @@ export default {
 		AdminView,
 		WhatsNewDialog,
 		McpKeysSettings,
+		SourceCodeLink,
 	},
 	data() {
 		return {

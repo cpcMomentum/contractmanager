@@ -355,6 +355,7 @@ OC.L10N.register(
     "Mehr zu WerkPlus" : "Mehr zu WerkPlus",
     "Alles klar" : "Alles klar",
     "Was ist neu in VertragsWerk" : "Was ist neu in VertragsWerk",
+    "Quellcode (AGPL)" : "Quellcode (AGPL)",
     "Neuerungen" : "Neuerungen",
     "Noch keine Neuerungen." : "Noch keine Neuerungen.",
     "Gelöscht von" : "Gelöscht von",
