@@ -5,37 +5,54 @@ declare(strict_types=1);
 namespace OCA\ContractManager\Tests\Unit\Service;
 
 use OCA\ContractManager\Service\DownloadPolicy;
-use OCP\Files\Folder;
-use PHPUnit\Framework\Attributes\PreserveGlobalState;
-use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use OCP\Files\File;
+use OCP\Files\Storage\ISharedStorage;
+use OCP\Files\Storage\IStorage;
+use OCP\Share\IAttributes;
+use OCP\Share\IShare;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class DownloadPolicyTest extends TestCase {
 
-	public function testWithoutFilesSharingEverythingIsAllowed(): void {
-		if (class_exists('OCA\\Files_Sharing\\ViewOnly', false)) {
-			$this->markTestSkipped('Files_Sharing is loaded');
-		}
+	public function testAnOwnFileIsAllowed(): void {
+		$storage = $this->createMock(IStorage::class);
+		$storage->method('instanceOfStorage')->with(ISharedStorage::class)->willReturn(false);
 
-		$this->assertTrue((new DownloadPolicy())->allows($this->createMock(Folder::class), 'a.pdf'));
+		$this->assertTrue((new DownloadPolicy())->allows($this->fileOn($storage)));
 	}
 
-	#[RunInSeparateProcess]
-	#[PreserveGlobalState(false)]
-	public function testItAsksFilesSharingAndFollowsItsAnswer(): void {
-		eval('namespace OCA\\Files_Sharing { class ViewOnly {
-			public static array $seen = [];
-			public static bool $answer = true;
-			public function __construct(public $folder) {}
-			public function check(array $paths): bool { self::$seen = $paths; return self::$answer; }
-		} }');
-		$home = $this->createMock(Folder::class);
-		$policy = new DownloadPolicy();
+	/** @return array<string, array{?bool, bool}> */
+	public static function downloadAttributes(): array {
+		return ['nicht gesetzt' => [null, true], 'erlaubt' => [true, true], 'gesperrt' => [false, false]];
+	}
 
-		$this->assertTrue($policy->allows($home, 'Verträge/miete.pdf'));
-		$this->assertSame(['Verträge/miete.pdf'], \OCA\Files_Sharing\ViewOnly::$seen);
+	#[DataProvider('downloadAttributes')]
+	public function testASharedFileFollowsTheDownloadAttribute(?bool $attribute, bool $allowed): void {
+		$attributes = $this->createMock(IAttributes::class);
+		$attributes->method('getAttribute')->with('permissions', 'download')->willReturn($attribute);
 
-		\OCA\Files_Sharing\ViewOnly::$answer = false;
-		$this->assertFalse($policy->allows($home, 'Verträge/miete.pdf'));
+		$this->assertSame($allowed, (new DownloadPolicy())->allows($this->sharedFile($attributes)));
+	}
+
+	public function testAShareWithoutAttributesIsAllowed(): void {
+		$this->assertTrue((new DownloadPolicy())->allows($this->sharedFile(null)));
+	}
+
+	private function sharedFile(?IAttributes $attributes): File {
+		$share = $this->createMock(IShare::class);
+		$share->method('getAttributes')->willReturn($attributes);
+		$storage = $this->createMock(ISharedStorage::class);
+		$storage->method('instanceOfStorage')->with(ISharedStorage::class)->willReturn(true);
+		$storage->method('getShare')->willReturn($share);
+
+		return $this->fileOn($storage);
+	}
+
+	private function fileOn(IStorage $storage): File {
+		$file = $this->createMock(File::class);
+		$file->method('getStorage')->willReturn($storage);
+
+		return $file;
 	}
 }

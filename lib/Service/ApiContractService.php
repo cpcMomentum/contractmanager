@@ -190,11 +190,17 @@ class ApiContractService {
 			'currency' => $contract->getCurrency() ?: 'EUR',
 			'costInterval' => $contract->getCostInterval(),
 			'amountType' => $contract->getAmountType(),
-			'monthlyCost' => $cost === null ? null : ContractFigures::monthlyCost($cost, $contract->getCostInterval()),
+			'monthlyCost' => $cost === null ? null : $this->monthly($cost, $contract->getCostInterval()),
 			'isPrivate' => (bool)$contract->getIsPrivate(),
 			'archived' => (bool)$contract->getArchived(),
 			'hasDocument' => trim((string)$contract->getMainDocument()) !== '',
 		];
+	}
+
+	private function monthly(float $cost, ?string $interval): ?float {
+		$monthly = ContractFigures::monthlyCost($cost, $interval);
+
+		return $monthly === null ? null : round($monthly, 2);
 	}
 
 	/** @param array<string, mixed> $row */

@@ -402,6 +402,32 @@ class ReminderService {
 	}
 
 	/**
+	 * What a reminder for this contract would say to this user right now, or null once there is nothing to remind about.
+	 *
+	 * @return array{kind: string, deadline: DateTime}|null
+	 */
+	public function currentReminder(Contract $contract, string $userId): ?array {
+		if ($contract->isDeleted() || !$this->isContractEligibleForReminder($contract)) {
+			return null;
+		}
+		$today = $this->today($userId);
+		$deadline = $this->getReminderDeadline($contract, $userId, $today);
+		if ($deadline === null || $deadline < $today) {
+			return null;
+		}
+
+		return ['kind' => $this->reminderKind($contract), 'deadline' => $deadline];
+	}
+
+	private function reminderKind(Contract $contract): string {
+		return match (true) {
+			$contract->getStatus() === Contract::STATUS_CANCELLED => 'cancelled',
+			$contract->getContractType() === Contract::TYPE_AUTO_RENEWAL => 'cancellation',
+			default => 'expiry',
+		};
+	}
+
+	/**
 	 * Every upcoming deadline a given user would be reminded about — the exact
 	 * same eligibility, access and reminder-mode rules as the notifications, but
 	 * across ALL future deadlines rather than only the active reminder window.
@@ -609,15 +635,10 @@ class ReminderService {
 			}
 		}
 
-		// 3. Nextcloud notification (bell and mobile app), on unless the user switched it off
-		if ($this->settingsService->getUserNotificationReminder($userId)) {
+		// 3. Nextcloud notification (bell and mobile app); the Notifier drops it for accounts without a role
+		if ($this->settingsService->getUserNotificationReminder($userId) && $this->permissionService->hasAccess($userId)) {
 			try {
-				$kind = match ($contractType) {
-					Contract::STATUS_CANCELLED => 'cancelled',
-					Contract::TYPE_AUTO_RENEWAL => 'cancellation',
-					default => 'expiry',
-				};
-				if ($this->notifications->notifyDeadlineReminder($contract, $userId, $reminderType, $kind, $deadline)) {
+				if ($this->notifications->notifyDeadlineReminder($contract, $userId, $reminderType, $this->reminderKind($contract), $deadline)) {
 					$delivered = true;
 				}
 			} catch (\Exception $e) {

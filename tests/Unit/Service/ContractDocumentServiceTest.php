@@ -123,12 +123,20 @@ class ContractDocumentServiceTest extends TestCase {
 		$this->assertNull($this->service->open($this->contract('/Verträge/miete.pdf'), 'alice'));
 	}
 
-	public function testThePolicyIsAskedWithThePathInTheHomeFolder(): void {
+	public function testThePolicyIsAskedAboutTheFileItself(): void {
+		$file = $this->file();
 		$policy = $this->createMock(DownloadPolicy::class);
-		$policy->expects($this->once())->method('allows')->with($this->home, 'Verträge/miete.pdf')->willReturn(true);
-		$this->home->method('get')->willReturn($this->file());
+		$policy->expects($this->once())->method('allows')->with($file)->willReturn(true);
+		$this->home->method('get')->with('Verträge/miete.pdf')->willReturn($file);
 
-		$this->assertNotNull((new ContractDocumentService($this->root, $policy, $this->logger))->open($this->contract('/Verträge/miete.pdf'), 'alice'));
+		$this->assertSame($file, (new ContractDocumentService($this->root, $policy, $this->logger))->open($this->contract('/Verträge/miete.pdf'), 'alice'));
+	}
+
+	public function testAFileTheAccountDoesNotHaveIsNoLogEntry(): void {
+		$this->home->method('get')->willThrowException(new \OCP\Files\NotFoundException('/alice/files/a.pdf'));
+		$this->logger->expects($this->never())->method($this->anything());
+
+		$this->assertSame('unavailable', $this->service->describe($this->contract('/a.pdf'), 'alice')['type']);
 	}
 
 	public function testAStorageErrorIsUnavailableInsteadOfA500(): void {

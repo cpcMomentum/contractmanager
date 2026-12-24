@@ -33,6 +33,7 @@ class ReminderServiceTest extends TestCase {
 	private TalkService $talkService;
 	private EmailService $emailService;
 	private NotificationService $notifications;
+	private bool $recipientHasRole = true;
 	private LoggerInterface $logger;
 	private PermissionService $permissionService;
 	private ReminderOptOutMapper $optOutMapper;
@@ -732,6 +733,7 @@ class ReminderServiceTest extends TestCase {
 		$this->settingsService->method('getUserReminderMode')->willReturn(SettingsService::REMINDER_MODE_OWN);
 		$this->settingsService->method('getUserTalkChatToken')->willReturn(null);
 		$this->permissionService->method('getAllUsersWithAccess')->willReturn(['testuser']);
+		$this->permissionService->method('hasAccess')->willReturnCallback(fn (): bool => $this->recipientHasRole);
 		$this->permissionService->method('canUserSeeContract')->willReturn(true);
 		$this->optOutMapper->method('findOptedOutUsers')->willReturn([]);
 		$this->reminderSentMapper->method('hasBeenSent')->willReturn(false);
@@ -761,6 +763,68 @@ class ReminderServiceTest extends TestCase {
 		$this->reminderSentMapper->expects($this->never())->method('insert');
 
 		$this->assertSame(0, $this->service->checkAndSendReminders());
+	}
+
+	public function testWithoutARoleTheBellStaysSilentAndTheReminderOpen(): void {
+		$this->stageDueContract();
+		$this->recipientHasRole = false;
+		$this->settingsService->method('getUserEmailReminder')->willReturn(false);
+		$this->settingsService->method('getUserNotificationReminder')->willReturn(true);
+		$this->notifications->expects($this->never())->method('notifyDeadlineReminder');
+		$this->reminderSentMapper->expects($this->never())->method('insert');
+
+		$this->assertSame(0, $this->service->checkAndSendReminders());
+	}
+
+	public function testAnOwnerWithoutARoleStillGetsTheEmail(): void {
+		$this->stageDueContract();
+		$this->recipientHasRole = false;
+		$this->settingsService->method('getUserEmailReminder')->willReturn(true);
+		$this->settingsService->method('getUserNotificationReminder')->willReturn(true);
+		$this->emailService->expects($this->once())->method('sendReminder')->willReturn(true);
+		$this->reminderSentMapper->expects($this->once())->method('insert')->willReturn(new ReminderSent());
+
+		$this->assertSame(1, $this->service->checkAndSendReminders());
+	}
+
+	/** @return array<string, array{string, string, string}> */
+	public static function currentReminders(): array {
+		return [
+			'Kündigungsfrist' => [Contract::STATUS_ACTIVE, Contract::TYPE_AUTO_RENEWAL, 'cancellation'],
+			'Laufzeitende' => [Contract::STATUS_ACTIVE, Contract::TYPE_FIXED, 'expiry'],
+			'gekündigt' => [Contract::STATUS_CANCELLED, Contract::TYPE_AUTO_RENEWAL, 'cancelled'],
+		];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('currentReminders')]
+	public function testCurrentReminderNamesKindAndDay(string $status, string $type, string $kind): void {
+		$this->clockUtc = '2026-12-21 10:00:00';
+		$contract = $this->createContract(new DateTime('2026-12-31'), '10 days', $type, '12 months');
+		$contract->setStatus($status);
+
+		$current = $this->service->currentReminder($contract, 'testuser');
+
+		$this->assertSame($kind, $current['kind']);
+		// The last day itself still counts.
+		$this->assertSame($kind === 'cancellation' ? '2026-12-21' : '2026-12-31', $current['deadline']->format('Y-m-d'));
+	}
+
+	public function testCurrentReminderIsGoneOnceItNoLongerApplies(): void {
+		$this->clockUtc = '2026-12-21 10:00:00';
+		$fresh = fn (string $end = '2026-12-31'): Contract => $this->createContract(new DateTime($end), '');
+		$trashed = $fresh();
+		$trashed->setDeletedAt(new DateTime());
+		$archived = $fresh();
+		$archived->setArchived(1);
+		$ended = $fresh();
+		$ended->setStatus(Contract::STATUS_ENDED);
+		$muted = $fresh();
+		$muted->setReminderEnabled(0);
+
+		foreach (['trashed' => $trashed, 'archived' => $archived, 'ended' => $ended, 'muted' => $muted, 'passed' => $fresh('2026-12-20')] as $case => $contract) {
+			$this->assertNull($this->service->currentReminder($contract, 'testuser'), $case);
+		}
+		$this->assertNotNull($this->service->currentReminder($fresh(), 'testuser'));
 	}
 
 	public function testAFailedBellDoesNotCountAsDelivered(): void {
@@ -807,6 +871,7 @@ class ReminderServiceTest extends TestCase {
 		$this->settingsService->method('getUserEmailReminder')->willReturn(false);
 		$this->settingsService->method('getUserNotificationReminder')->willReturn(true);
 		$this->permissionService->method('getAllUsersWithAccess')->willReturn(['testuser']);
+		$this->permissionService->method('hasAccess')->willReturn(true);
 		$this->permissionService->method('canUserSeeContract')->willReturn(true);
 		$this->optOutMapper->method('findOptedOutUsers')->willReturn([]);
 		$this->reminderSentMapper->method('hasBeenSent')->willReturn(false);

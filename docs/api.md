@@ -12,7 +12,7 @@ Diese Seite beschreibt die lesende API, die VertragsWerk für Klienten ohne Webo
 
 | Aufruf | Zweck |
 |---|---|
-| `GET /capabilities` | Version, Funktionen und Freischaltungen |
+| `GET /capabilities` | Version und Funktionen |
 | `GET /contracts` | Verträge suchen und seitenweise lesen |
 | `GET /contracts/{id}` | ein Vertrag mit allen Angaben |
 | `GET /contracts/{id}/document` | die Datei des Hauptdokuments |
@@ -163,5 +163,6 @@ Zusätzlich zu E-Mail und Talk meldet VertragsWerk anstehende Fristen als Nextcl
 
 - Wer sie bekommt und wann, bestimmen dieselben Regeln wie bei E-Mail und Talk (Modus, Vorlaufzeit, Abbestellen je Vertrag).
 - Jedes Konto kann sie ein- oder ausschalten: `PUT /api/settings` mit `{"notificationReminder": true}`; `GET /api/settings` nennt den Stand. Standard ist aus (die Vorgabe steht an einer Stelle: `SettingsService::DEFAULT_NOTIFICATION_REMINDER`). In der Oberfläche steht der Schalter unter Einstellungen, Benachrichtigungen.
-- Die Meldung verschwindet von selbst, sobald sie nicht mehr stimmt: der Vertrag liegt im Papierkorb oder im Archiv, ist beendet oder gekündigt worden, die Frist ist verstrichen oder das Konto darf den Vertrag nicht mehr sehen.
-- Es gibt keinen Push aufs Handy; die App holt die Meldungen ab.
+- Die Meldung verschwindet von selbst, sobald sie nicht mehr stimmt: der Vertrag liegt im Papierkorb oder im Archiv, ist beendet oder gekündigt worden, die Erinnerung ist am Vertrag ausgeschaltet, die Frist hat sich verschoben oder ist verstrichen, oder das Konto darf den Vertrag nicht mehr sehen. Sie kommt nicht zurück, wenn der Vertrag danach wieder gilt; die nächste Erinnerung (zweite Vorlaufzeit oder neue Laufzeit) erscheint wie gewohnt.
+- Verantwortliche ohne VertragsWerk-Rolle bekommen keine Meldung in der Glocke, sondern wie bisher E-Mail und Talk.
+- VertragsWerk selbst schickt keinen Push aufs Handy; die App holt die Meldungen ab. Hat die Person die Nextcloud-App auf dem Gerät angemeldet, kann Nextcloud die Meldung wie jede andere Benachrichtigung dorthin schicken, samt Vertragsname.

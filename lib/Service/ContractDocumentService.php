@@ -8,6 +8,8 @@ use OCA\ContractManager\AppInfo\Application;
 use OCA\ContractManager\Db\Contract;
 use OCP\Files\File;
 use OCP\Files\IRootFolder;
+use OCP\Files\NotFoundException;
+use OCP\Files\NotPermittedException;
 use Psr\Log\LoggerInterface;
 
 /** The main document as a client can use it: a path is only ever resolved in the requesting user's own Files, so sharing rules decide. */
@@ -64,13 +66,13 @@ class ContractDocumentService {
 			return null;
 		}
 
-		$relative = ltrim($path, '/');
 		try {
-			$home = $this->rootFolder->getUserFolder($userId);
-			$node = $home->get($relative);
-			if (!$node instanceof File || !$node->isReadable() || !$this->downloads->allows($home, $relative)) {
+			$node = $this->rootFolder->getUserFolder($userId)->get(ltrim($path, '/'));
+			if (!$node instanceof File || !$node->isReadable() || !$this->downloads->allows($node)) {
 				return null;
 			}
+		} catch (NotFoundException|NotPermittedException) {
+			return null;
 		} catch (\Exception $e) {
 			$this->logger->warning('Contract document not readable', ['app' => Application::APP_ID, 'exception' => $e]);
 

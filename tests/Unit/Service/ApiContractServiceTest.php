@@ -133,6 +133,12 @@ class ApiContractServiceTest extends TestCase {
 		$this->assertArrayNotHasKey('notes', $row);
 	}
 
+	public function testTheMonthlyCostIsRoundedToCents(): void {
+		$this->visible = [self::contract(['cost' => '100', 'costInterval' => 'quarterly'], 20)];
+
+		$this->assertSame(33.33, $this->service->list('alice', $this->query())['items'][0]['monthlyCost']);
+	}
+
 	public function testByDefaultTheNextDateComesFirstAndContractsWithoutOneLast(): void {
 		$undated = self::contract(['name' => 'Ohne Datum'], 14);
 		$this->visible[] = $undated;

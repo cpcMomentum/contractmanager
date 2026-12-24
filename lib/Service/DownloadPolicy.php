@@ -4,18 +4,19 @@ declare(strict_types=1);
 
 namespace OCA\ContractManager\Service;
 
-use OCP\Files\Folder;
+use OCP\Files\File;
+use OCP\Files\Storage\ISharedStorage;
 
-/** Honours the "hide download" and view-only shares of Files_Sharing, which a plain read of the file would skip. */
+/** Honours shares without download permission, which a plain read of the file would skip. */
 class DownloadPolicy {
 
-	private const VIEW_ONLY = 'OCA\\Files_Sharing\\ViewOnly';
-
-	public function allows(Folder $userFolder, string $path): bool {
-		if (!class_exists(self::VIEW_ONLY)) {
+	public function allows(File $file): bool {
+		$storage = $file->getStorage();
+		if (!$storage->instanceOfStorage(ISharedStorage::class)) {
 			return true;
 		}
 
-		return (new (self::VIEW_ONLY)($userFolder))->check([$path]);
+		/** @var ISharedStorage $storage */
+		return $storage->getShare()->getAttributes()?->getAttribute('permissions', 'download') !== false;
 	}
 }

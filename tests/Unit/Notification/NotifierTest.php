@@ -18,6 +18,7 @@ use OCP\IUserManager;
 use OCP\L10N\IFactory;
 use OCA\ContractManager\Service\EntitlementService;
 use OCA\ContractManager\Service\PermissionService;
+use OCA\ContractManager\Service\ReminderService;
 use OCA\ContractManager\Service\TrialNoticeService;
 use OCA\ContractManager\Service\WerkPlusLinks;
 use OCP\Notification\AlreadyProcessedException;
@@ -33,6 +34,8 @@ class NotifierTest extends TestCase {
 	private array $deps = [];
 	private ContractMapper $contractMapper;
 	private PermissionService $permissions;
+	/** @var array{kind: string, deadline: DateTime}|null What the reminder service would remind about now. */
+	private ?array $due = null;
 	private const TRIAL_END = 1796134323;
 
 	private int $now = self::TRIAL_END - 3 * 86400;
@@ -77,7 +80,11 @@ class NotifierTest extends TestCase {
 		$this->permissions->method('hasAccess')->willReturn(true);
 		$this->permissions->method('canUserSeeContract')->willReturn(true);
 
-		$this->deps = [$urlGenerator, $l10nFactory, $this->contractMapper, $userManager, $dates, $timeZones, $time, $entitlement, $this->permissions];
+		$this->due = ['kind' => 'cancellation', 'deadline' => new DateTime('2026-12-31')];
+		$reminders = $this->createMock(ReminderService::class);
+		$reminders->method('currentReminder')->willReturnCallback(fn (): ?array => $this->due);
+
+		$this->deps = [$urlGenerator, $l10nFactory, $this->contractMapper, $userManager, $dates, $timeZones, $time, $entitlement, $this->permissions, $reminders];
 		$this->notifier = new Notifier(...$this->deps);
 	}
 
@@ -154,7 +161,7 @@ class NotifierTest extends TestCase {
 		$l10nFactory = $this->createMock(IFactory::class);
 		$l10nFactory->method('get')->willReturn($l);
 
-		$notifier = new Notifier($urlGenerator, $l10nFactory, $this->createMock(ContractMapper::class), $this->createMock(IUserManager::class), $this->createMock(IDateTimeFormatter::class), $this->createMock(IDateTimeZone::class), $this->createMock(ITimeFactory::class), $this->createMock(EntitlementService::class), $this->createMock(PermissionService::class));
+		$notifier = new Notifier($urlGenerator, $l10nFactory, $this->createMock(ContractMapper::class), $this->createMock(IUserManager::class), $this->createMock(IDateTimeFormatter::class), $this->createMock(IDateTimeZone::class), $this->createMock(ITimeFactory::class), $this->createMock(EntitlementService::class), $this->createMock(PermissionService::class), $this->createMock(ReminderService::class));
 
 		$notification = $this->notification('contractmanager', Notifier::SUBJECT_USER_DELETED, [
 			'deletedUser' => 'alice',
@@ -254,16 +261,10 @@ class NotifierTest extends TestCase {
 		$this->notifier->prepare($this->trashNotification(), 'de');
 	}
 
-	private function deadlineContract(string $status = Contract::STATUS_ACTIVE, int $archived = 0, bool $trashed = false, string $type = Contract::TYPE_AUTO_RENEWAL): Contract {
+	private function deadlineContract(): Contract {
 		$contract = new Contract();
 		$contract->setId(42);
 		$contract->setName('Mobilfunk');
-		$contract->setContractType($type);
-		$contract->setStatus($status);
-		$contract->setArchived($archived);
-		if ($trashed) {
-			$contract->setDeletedAt(new DateTime('2026-12-01T10:00:00+00:00'));
-		}
 		return $contract;
 	}
 
@@ -288,11 +289,8 @@ class NotifierTest extends TestCase {
 
 	#[\PHPUnit\Framework\Attributes\DataProvider('deadlineKinds')]
 	public function testDeadlineSubjectNamesTheContractAndTheDate(string $kind, string $word): void {
-		$this->contractMapper->method('find')->with(42)->willReturn(match ($kind) {
-			'cancelled' => $this->deadlineContract(Contract::STATUS_CANCELLED),
-			'expiry' => $this->deadlineContract(type: Contract::TYPE_FIXED),
-			default => $this->deadlineContract(),
-		});
+		$this->contractMapper->method('find')->with(42)->willReturn($this->deadlineContract());
+		$this->due['kind'] = $kind;
 		$notification = $this->deadlineNotification($kind);
 
 		$notification->expects($this->once())
@@ -360,35 +358,6 @@ class NotifierTest extends TestCase {
 		$this->notifier->prepare($this->deadlineNotification(), 'de');
 	}
 
-	public function testDeadlineReminderVanishesWhenTheContractIsTrashed(): void {
-		$this->contractMapper->method('find')->willReturn($this->deadlineContract(trashed: true));
-
-		$this->expectException(AlreadyProcessedException::class);
-		$this->notifier->prepare($this->deadlineNotification(), 'de');
-	}
-
-	public function testDeadlineReminderVanishesWhenTheContractIsArchived(): void {
-		$this->contractMapper->method('find')->willReturn($this->deadlineContract(archived: 1));
-
-		$this->expectException(AlreadyProcessedException::class);
-		$this->notifier->prepare($this->deadlineNotification(), 'de');
-	}
-
-	public function testDeadlineReminderVanishesWhenTheContractHasEnded(): void {
-		$this->contractMapper->method('find')->willReturn($this->deadlineContract(Contract::STATUS_ENDED));
-
-		$this->expectException(AlreadyProcessedException::class);
-		$this->notifier->prepare($this->deadlineNotification(), 'de');
-	}
-
-	public function testDeadlineReminderVanishesWhenTheDeadlineHasPassed(): void {
-		$this->now = gmmktime(12, 0, 0, 1, 2, 2027);
-		$this->contractMapper->method('find')->willReturn($this->deadlineContract());
-
-		$this->expectException(AlreadyProcessedException::class);
-		$this->notifier->prepare($this->deadlineNotification(), 'de');
-	}
-
 	public function testDeadlineReminderVanishesWhenTheRecipientLostTheirRole(): void {
 		$permissions = $this->createMock(PermissionService::class);
 		$permissions->method('hasAccess')->willReturn(false);
@@ -401,17 +370,25 @@ class NotifierTest extends TestCase {
 		(new Notifier(...$deps))->prepare($this->deadlineNotification(), 'de');
 	}
 
-	public function testDeadlineReminderOfTheLastDayIsStillShown(): void {
-		$this->now = gmmktime(10, 0, 0, 12, 31, 2026);
+	public function testDeadlineReminderVanishesWhenNothingIsDueAnyMore(): void {
+		$this->due = null;
 		$this->contractMapper->method('find')->willReturn($this->deadlineContract());
-		$notification = $this->deadlineNotification();
-		$notification->expects($this->once())->method('setParsedSubject')->willReturnSelf();
 
-		$this->notifier->prepare($notification, 'de');
+		$this->expectException(AlreadyProcessedException::class);
+		$this->notifier->prepare($this->deadlineNotification(), 'de');
+	}
+
+	public function testDeadlineReminderVanishesWhenTheDeadlineMoved(): void {
+		$this->due['deadline'] = new DateTime('2027-03-31');
+		$this->contractMapper->method('find')->willReturn($this->deadlineContract());
+
+		$this->expectException(AlreadyProcessedException::class);
+		$this->notifier->prepare($this->deadlineNotification(), 'de');
 	}
 
 	public function testDeadlineReminderVanishesWhenTheContractWasCancelledSince(): void {
-		$this->contractMapper->method('find')->willReturn($this->deadlineContract(Contract::STATUS_CANCELLED));
+		$this->due['kind'] = 'cancelled';
+		$this->contractMapper->method('find')->willReturn($this->deadlineContract());
 
 		$this->expectException(AlreadyProcessedException::class);
 		$this->notifier->prepare($this->deadlineNotification('cancellation'), 'de');

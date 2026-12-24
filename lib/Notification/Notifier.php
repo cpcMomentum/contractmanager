@@ -9,6 +9,7 @@ use OCA\ContractManager\Db\Contract;
 use OCA\ContractManager\Db\ContractMapper;
 use OCA\ContractManager\Service\EntitlementService;
 use OCA\ContractManager\Service\PermissionService;
+use OCA\ContractManager\Service\ReminderService;
 use OCA\ContractManager\Service\TrialNoticeService;
 use OCA\ContractManager\Service\WerkPlusLinks;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -45,6 +46,7 @@ class Notifier implements INotifier {
 		private ITimeFactory $timeFactory,
 		private EntitlementService $entitlement,
 		private PermissionService $permissions,
+		private ReminderService $reminders,
 	) {
 	}
 
@@ -120,29 +122,17 @@ class Notifier implements INotifier {
 		}
 
 		$userId = $notification->getUser();
-		$now = $this->timeFactory->getTime();
-		$today = (new \DateTimeImmutable('@' . $now))->setTimezone($this->timeZones->getTimeZone($now, $userId))->format('Y-m-d');
+		$current = $this->reminders->currentReminder($contract, $userId);
 
-		if ($contract->isDeleted()
-			|| $contract->getArchived() === 1
-			|| $contract->getStatus() === Contract::STATUS_ENDED
-			|| ($params['kind'] ?? '') !== $this->currentKind($contract)
-			|| (string)($params['deadline'] ?? '') < $today
+		if ($current === null
+			|| $current['kind'] !== ($params['kind'] ?? '')
+			|| $current['deadline']->format('Y-m-d') !== ($params['deadline'] ?? '')
 			|| !$this->permissions->hasAccess($userId)
 			|| !$this->permissions->canUserSeeContract($contract, $userId)) {
 			throw new AlreadyProcessedException();
 		}
 
 		return $contract;
-	}
-
-	/** The wording the reminder would be sent with now, as ReminderService picks it. */
-	private function currentKind(Contract $contract): string {
-		return match (true) {
-			$contract->getStatus() === Contract::STATUS_CANCELLED => 'cancelled',
-			$contract->getContractType() === Contract::TYPE_AUTO_RENEWAL => 'cancellation',
-			default => 'expiry',
-		};
 	}
 
 	/**
