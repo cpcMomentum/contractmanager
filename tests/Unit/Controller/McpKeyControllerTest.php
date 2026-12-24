@@ -67,25 +67,50 @@ class McpKeyControllerTest extends TestCase {
 			'keyDays' => 90,
 			'maxKeys' => McpKeyStore::MAX_PER_USER,
 			'keys' => [['id' => 1]],
+			'allowed' => true,
 		], $response->getData());
 	}
 
-	public function testAccountsWithoutRoleGet403OnEveryEndpoint(): void {
+	public function testAccountsWithoutRoleStillSeeTheirOwnKeysButMayNotCreate(): void {
 		$this->hasRole = false;
+		$this->keys->method('keyDays')->willReturn(90);
+		$this->keys->expects($this->once())->method('keysOf')->with('anna')->willReturn([['id' => 1]]);
+
+		$response = $this->controller()->index();
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertFalse($response->getData()['allowed']);
+		$this->assertSame([['id' => 1]], $response->getData()['keys']);
+	}
+
+	public function testAccountsWithoutRoleCannotCreate(): void {
+		$this->hasRole = false;
+		$this->keys->expects($this->never())->method('create');
+
+		$create = $this->controller()->create('x');
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $create->getStatus());
+		$this->assertSame('Ohne VertragsWerk-Rolle gibt es keinen KI-Zugriff.', $create->getData()['error']);
+	}
+
+	public function testAccountsWithoutRoleCanRevokeTheirOwnKeysButNotOthers(): void {
+		$this->hasRole = false;
+		$this->keys->method('revoke')->willReturnMap([['anna', 1, true], ['anna', 2, false]]);
+		$controller = $this->controller();
+
+		$this->assertSame(Http::STATUS_NO_CONTENT, $controller->destroy(1)->getStatus());
+		$this->assertSame(Http::STATUS_NOT_FOUND, $controller->destroy(2)->getStatus());
+	}
+
+	public function testNoSessionGets403OnEveryEndpoint(): void {
 		$this->keys->expects($this->never())->method('create');
 		$this->keys->expects($this->never())->method('keysOf');
 		$this->keys->expects($this->never())->method('revoke');
-		$controller = $this->controller();
+		$controller = $this->controller(null);
 
-		$index = $controller->index();
-		$this->assertSame(Http::STATUS_FORBIDDEN, $index->getStatus());
-		$this->assertSame('Ohne VertragsWerk-Rolle gibt es keinen KI-Zugriff.', $index->getData()['error']);
+		$this->assertSame(Http::STATUS_FORBIDDEN, $controller->index()->getStatus());
 		$this->assertSame(Http::STATUS_FORBIDDEN, $controller->create('x')->getStatus());
 		$this->assertSame(Http::STATUS_FORBIDDEN, $controller->destroy(1)->getStatus());
-	}
-
-	public function testNoSessionGets403(): void {
-		$this->assertSame(Http::STATUS_FORBIDDEN, $this->controller(null)->index()->getStatus());
 	}
 
 	public function testCreateNeedsThePasswordAndIsOpenToNonAdmins(): void {

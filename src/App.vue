@@ -8,6 +8,11 @@
 				<template #icon>
 					<AccountLockOutlineIcon :size="64" />
 				</template>
+				<template #action>
+					<div class="no-access-keys">
+						<McpKeysSettings :quiet="true" />
+					</div>
+				</template>
 			</NcEmptyContent>
 		</NcAppContent>
 
@@ -98,7 +103,7 @@
 					</template>
 				</NcAppNavigationItem>
 
-				<!-- Reihenfolge nach Design-System: Neuerungen · Einstellungen · Verwaltung -->
+				<!-- Reihenfolge nach Design-System: Neuerungen · Einstellungen · Verwaltung · Quellcode -->
 				<template #footer>
 					<!-- Dauerhafter Zugang zu den Neuerungen (#427): oeffnet das
 					     „Was ist neu?"-Fenster im Archiv-Modus (alle bisherigen Punkte).
@@ -124,6 +129,7 @@
 							<ShieldAccountIcon :size="20" />
 						</template>
 					</NcAppNavigationItem>
+					<SourceCodeLink />
 				</template>
 			</NcAppNavigation>
 
@@ -165,6 +171,8 @@ import TrashView from './views/TrashView.vue'
 import SettingsView from './views/SettingsView.vue'
 import AdminView from './views/AdminView.vue'
 import WhatsNewDialog from './components/WhatsNewDialog.vue'
+import McpKeysSettings from './components/McpKeysSettings.vue'
+import SourceCodeLink from './components/SourceCodeLink.vue'
 import { mapState, mapActions } from 'pinia'
 import { useContractsStore } from './store/contracts'
 import { useCategoriesStore } from './store/categories'
@@ -196,6 +204,8 @@ export default {
 		SettingsView,
 		AdminView,
 		WhatsNewDialog,
+		McpKeysSettings,
+		SourceCodeLink,
 	},
 	data() {
 		return {
@@ -295,6 +305,12 @@ export default {
 </script>
 
 <style scoped>
+.no-access-keys {
+	width: min(720px, 100%);
+	margin-inline: auto;
+	text-align: start;
+}
+
 .active {
 	background-color: var(--color-primary-element-light);
 }

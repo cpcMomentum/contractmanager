@@ -46,6 +46,9 @@ jobs:
       - name: Notification-Vertraege
         run: npx nc-notification-check
 
+      - name: vendor passt zu composer.lock
+        run: npx nc-vendor-check
+
       - name: ESLint
         run: npm run lint
 
@@ -67,6 +70,9 @@ jobs:
       # nc-app-tooling#27 (v1.17.0), vorher als PHPUnit-Methode in jeder App.
       - name: Was-ist-neu-Schema
         run: npm run whatsnew:check
+
+      - name: Website-Neuigkeiten (website-news-v1)
+        run: npm run website:check
 
       # Der MCP-Kern in lib/Mcp/Core kommt nur per nc-mcp-sync aus nc-app-tooling.
       - name: MCP-Kern unveraendert

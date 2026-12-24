@@ -4,17 +4,9 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit247b349b72e12d08e4234eee0e3a841b
+class ComposerStaticInitContractManager
 {
-    public static $files = array (
-        '0e6d7bf4a5811bfa5cf40c5ccd6fae6a' => __DIR__ . '/..' . '/symfony/polyfill-mbstring/bootstrap.php',
-    );
-
     public static $prefixLengthsPsr4 = array (
-        'S' =>
-        array (
-            'Symfony\\Polyfill\\Mbstring\\' => 26,
-        ),
         'O' =>
         array (
             'OCA\\ContractManager\\' => 20,
@@ -22,49 +14,176 @@ class ComposerStaticInit247b349b72e12d08e4234eee0e3a841b
     );
 
     public static $prefixDirsPsr4 = array (
-        'Symfony\\Polyfill\\Mbstring\\' =>
-        array (
-            0 => __DIR__ . '/..' . '/symfony/polyfill-mbstring',
-        ),
         'OCA\\ContractManager\\' =>
         array (
             0 => __DIR__ . '/../..' . '/lib',
         ),
     );
 
-    public static $prefixesPsr0 = array (
-        'S' =>
-        array (
-            'Smalot\\PdfParser\\' =>
-            array (
-                0 => __DIR__ . '/..' . '/smalot/pdfparser/src',
-            ),
-        ),
-    );
-
     public static $classMap = array (
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
-        'Datamatrix' => __DIR__ . '/..' . '/tecnickcom/tcpdf/include/barcodes/datamatrix.php',
-        'PDF417' => __DIR__ . '/..' . '/tecnickcom/tcpdf/include/barcodes/pdf417.php',
-        'QRcode' => __DIR__ . '/..' . '/tecnickcom/tcpdf/include/barcodes/qrcode.php',
-        'TCPDF' => __DIR__ . '/..' . '/tecnickcom/tcpdf/tcpdf.php',
-        'TCPDF2DBarcode' => __DIR__ . '/..' . '/tecnickcom/tcpdf/tcpdf_barcodes_2d.php',
-        'TCPDFBarcode' => __DIR__ . '/..' . '/tecnickcom/tcpdf/tcpdf_barcodes_1d.php',
-        'TCPDF_COLORS' => __DIR__ . '/..' . '/tecnickcom/tcpdf/include/tcpdf_colors.php',
-        'TCPDF_FILTERS' => __DIR__ . '/..' . '/tecnickcom/tcpdf/include/tcpdf_filters.php',
-        'TCPDF_FONTS' => __DIR__ . '/..' . '/tecnickcom/tcpdf/include/tcpdf_fonts.php',
-        'TCPDF_FONT_DATA' => __DIR__ . '/..' . '/tecnickcom/tcpdf/include/tcpdf_font_data.php',
-        'TCPDF_IMAGES' => __DIR__ . '/..' . '/tecnickcom/tcpdf/include/tcpdf_images.php',
-        'TCPDF_STATIC' => __DIR__ . '/..' . '/tecnickcom/tcpdf/include/tcpdf_static.php',
+        'OCA\\ContractManager\\Ai\\Core\\AiApp' => __DIR__ . '/../..' . '/lib/Ai/Core/AiApp.php',
+        'OCA\\ContractManager\\Ai\\Core\\AiClient' => __DIR__ . '/../..' . '/lib/Ai/Core/AiClient.php',
+        'OCA\\ContractManager\\Ai\\Core\\AiException' => __DIR__ . '/../..' . '/lib/Ai/Core/AiException.php',
+        'OCA\\ContractManager\\Ai\\Core\\AiRequest' => __DIR__ . '/../..' . '/lib/Ai/Core/AiRequest.php',
+        'OCA\\ContractManager\\Ai\\Core\\AiResult' => __DIR__ . '/../..' . '/lib/Ai/Core/AiResult.php',
+        'OCA\\ContractManager\\Ai\\Core\\AiSettings' => __DIR__ . '/../..' . '/lib/Ai/Core/AiSettings.php',
+        'OCA\\ContractManager\\Ai\\Core\\AiSource' => __DIR__ . '/../..' . '/lib/Ai/Core/AiSource.php',
+        'OCA\\ContractManager\\Ai\\Core\\AssistantSource' => __DIR__ . '/../..' . '/lib/Ai/Core/AssistantSource.php',
+        'OCA\\ContractManager\\Ai\\Core\\ClaudeSource' => __DIR__ . '/../..' . '/lib/Ai/Core/ClaudeSource.php',
+        'OCA\\ContractManager\\Ai\\Core\\JsonAnswer' => __DIR__ . '/../..' . '/lib/Ai/Core/JsonAnswer.php',
+        'OCA\\ContractManager\\Ai\\Core\\OpenAiCompatibleSource' => __DIR__ . '/../..' . '/lib/Ai/Core/OpenAiCompatibleSource.php',
+        'OCA\\ContractManager\\Ai\\Core\\RequestOptions' => __DIR__ . '/../..' . '/lib/Ai/Core/RequestOptions.php',
+        'OCA\\ContractManager\\Ai\\VertragsWerkAi' => __DIR__ . '/../..' . '/lib/Ai/VertragsWerkAi.php',
+        'OCA\\ContractManager\\AppInfo\\Application' => __DIR__ . '/../..' . '/lib/AppInfo/Application.php',
+        'OCA\\ContractManager\\BackgroundJob\\AutoBackupJob' => __DIR__ . '/../..' . '/lib/BackgroundJob/AutoBackupJob.php',
+        'OCA\\ContractManager\\BackgroundJob\\EntitlementRefreshJob' => __DIR__ . '/../..' . '/lib/BackgroundJob/EntitlementRefreshJob.php',
+        'OCA\\ContractManager\\BackgroundJob\\ReminderJob' => __DIR__ . '/../..' . '/lib/BackgroundJob/ReminderJob.php',
+        'OCA\\ContractManager\\BackgroundJob\\StatusUpdateJob' => __DIR__ . '/../..' . '/lib/BackgroundJob/StatusUpdateJob.php',
+        'OCA\\ContractManager\\BackgroundJob\\TrashCleanupJob' => __DIR__ . '/../..' . '/lib/BackgroundJob/TrashCleanupJob.php',
+        'OCA\\ContractManager\\Command\\ExportContracts' => __DIR__ . '/../..' . '/lib/Command/ExportContracts.php',
+        'OCA\\ContractManager\\Command\\ImportContracts' => __DIR__ . '/../..' . '/lib/Command/ImportContracts.php',
+        'OCA\\ContractManager\\Controller\\CalendarController' => __DIR__ . '/../..' . '/lib/Controller/CalendarController.php',
+        'OCA\\ContractManager\\Controller\\CategoryController' => __DIR__ . '/../..' . '/lib/Controller/CategoryController.php',
+        'OCA\\ContractManager\\Controller\\ContactController' => __DIR__ . '/../..' . '/lib/Controller/ContactController.php',
+        'OCA\\ContractManager\\Controller\\ContractController' => __DIR__ . '/../..' . '/lib/Controller/ContractController.php',
+        'OCA\\ContractManager\\Controller\\ExtractionController' => __DIR__ . '/../..' . '/lib/Controller/ExtractionController.php',
+        'OCA\\ContractManager\\Controller\\ImportController' => __DIR__ . '/../..' . '/lib/Controller/ImportController.php',
+        'OCA\\ContractManager\\Controller\\LicenseController' => __DIR__ . '/../..' . '/lib/Controller/LicenseController.php',
+        'OCA\\ContractManager\\Controller\\McpController' => __DIR__ . '/../..' . '/lib/Controller/McpController.php',
+        'OCA\\ContractManager\\Controller\\McpKeyController' => __DIR__ . '/../..' . '/lib/Controller/McpKeyController.php',
+        'OCA\\ContractManager\\Controller\\McpMetadataController' => __DIR__ . '/../..' . '/lib/Controller/McpMetadataController.php',
+        'OCA\\ContractManager\\Controller\\McpSettingsController' => __DIR__ . '/../..' . '/lib/Controller/McpSettingsController.php',
+        'OCA\\ContractManager\\Controller\\PageController' => __DIR__ . '/../..' . '/lib/Controller/PageController.php',
+        'OCA\\ContractManager\\Controller\\ReportController' => __DIR__ . '/../..' . '/lib/Controller/ReportController.php',
+        'OCA\\ContractManager\\Controller\\SettingsController' => __DIR__ . '/../..' . '/lib/Controller/SettingsController.php',
+        'OCA\\ContractManager\\Controller\\WhatsNewController' => __DIR__ . '/../..' . '/lib/Controller/WhatsNewController.php',
+        'OCA\\ContractManager\\Db\\AccessEntry' => __DIR__ . '/../..' . '/lib/Db/AccessEntry.php',
+        'OCA\\ContractManager\\Db\\AccessEntryMapper' => __DIR__ . '/../..' . '/lib/Db/AccessEntryMapper.php',
+        'OCA\\ContractManager\\Db\\Category' => __DIR__ . '/../..' . '/lib/Db/Category.php',
+        'OCA\\ContractManager\\Db\\CategoryMapper' => __DIR__ . '/../..' . '/lib/Db/CategoryMapper.php',
+        'OCA\\ContractManager\\Db\\Contract' => __DIR__ . '/../..' . '/lib/Db/Contract.php',
+        'OCA\\ContractManager\\Db\\ContractMapper' => __DIR__ . '/../..' . '/lib/Db/ContractMapper.php',
+        'OCA\\ContractManager\\Db\\ReminderOptOut' => __DIR__ . '/../..' . '/lib/Db/ReminderOptOut.php',
+        'OCA\\ContractManager\\Db\\ReminderOptOutMapper' => __DIR__ . '/../..' . '/lib/Db/ReminderOptOutMapper.php',
+        'OCA\\ContractManager\\Db\\ReminderSent' => __DIR__ . '/../..' . '/lib/Db/ReminderSent.php',
+        'OCA\\ContractManager\\Db\\ReminderSentMapper' => __DIR__ . '/../..' . '/lib/Db/ReminderSentMapper.php',
+        'OCA\\ContractManager\\Exception\\InvalidTokenException' => __DIR__ . '/../..' . '/lib/Exception/InvalidTokenException.php',
+        'OCA\\ContractManager\\Exception\\WerkPlusApiException' => __DIR__ . '/../..' . '/lib/Exception/WerkPlusApiException.php',
+        'OCA\\ContractManager\\Listener\\GroupDeletedListener' => __DIR__ . '/../..' . '/lib/Listener/GroupDeletedListener.php',
+        'OCA\\ContractManager\\Listener\\UserDeletedListener' => __DIR__ . '/../..' . '/lib/Listener/UserDeletedListener.php',
+        'OCA\\ContractManager\\Mcp\\ContractAccess' => __DIR__ . '/../..' . '/lib/Mcp/ContractAccess.php',
+        'OCA\\ContractManager\\Mcp\\ContractPresenter' => __DIR__ . '/../..' . '/lib/Mcp/ContractPresenter.php',
+        'OCA\\ContractManager\\Mcp\\ContractWriter' => __DIR__ . '/../..' . '/lib/Mcp/ContractWriter.php',
+        'OCA\\ContractManager\\Mcp\\Core\\AuthenticatedCaller' => __DIR__ . '/../..' . '/lib/Mcp/Core/AuthenticatedCaller.php',
+        'OCA\\ContractManager\\Mcp\\Core\\BearerAuthenticator' => __DIR__ . '/../..' . '/lib/Mcp/Core/BearerAuthenticator.php',
+        'OCA\\ContractManager\\Mcp\\Core\\Cursor' => __DIR__ . '/../..' . '/lib/Mcp/Core/Cursor.php',
+        'OCA\\ContractManager\\Mcp\\Core\\DateArgument' => __DIR__ . '/../..' . '/lib/Mcp/Core/DateArgument.php',
+        'OCA\\ContractManager\\Mcp\\Core\\EndpointResponse' => __DIR__ . '/../..' . '/lib/Mcp/Core/EndpointResponse.php',
+        'OCA\\ContractManager\\Mcp\\Core\\JsonRpcDispatcher' => __DIR__ . '/../..' . '/lib/Mcp/Core/JsonRpcDispatcher.php',
+        'OCA\\ContractManager\\Mcp\\Core\\McpApp' => __DIR__ . '/../..' . '/lib/Mcp/Core/McpApp.php',
+        'OCA\\ContractManager\\Mcp\\Core\\McpAudit' => __DIR__ . '/../..' . '/lib/Mcp/Core/McpAudit.php',
+        'OCA\\ContractManager\\Mcp\\Core\\McpAuthException' => __DIR__ . '/../..' . '/lib/Mcp/Core/McpAuthException.php',
+        'OCA\\ContractManager\\Mcp\\Core\\McpCredentials' => __DIR__ . '/../..' . '/lib/Mcp/Core/McpCredentials.php',
+        'OCA\\ContractManager\\Mcp\\Core\\McpDiagnosis' => __DIR__ . '/../..' . '/lib/Mcp/Core/McpDiagnosis.php',
+        'OCA\\ContractManager\\Mcp\\Core\\McpEndpoint' => __DIR__ . '/../..' . '/lib/Mcp/Core/McpEndpoint.php',
+        'OCA\\ContractManager\\Mcp\\Core\\McpKeyException' => __DIR__ . '/../..' . '/lib/Mcp/Core/McpKeyException.php',
+        'OCA\\ContractManager\\Mcp\\Core\\McpKeyRepository' => __DIR__ . '/../..' . '/lib/Mcp/Core/McpKeyRepository.php',
+        'OCA\\ContractManager\\Mcp\\Core\\McpKeySchema' => __DIR__ . '/../..' . '/lib/Mcp/Core/McpKeySchema.php',
+        'OCA\\ContractManager\\Mcp\\Core\\McpKeyStore' => __DIR__ . '/../..' . '/lib/Mcp/Core/McpKeyStore.php',
+        'OCA\\ContractManager\\Mcp\\Core\\McpRateLimiter' => __DIR__ . '/../..' . '/lib/Mcp/Core/McpRateLimiter.php',
+        'OCA\\ContractManager\\Mcp\\Core\\McpResponse' => __DIR__ . '/../..' . '/lib/Mcp/Core/McpResponse.php',
+        'OCA\\ContractManager\\Mcp\\Core\\McpSettings' => __DIR__ . '/../..' . '/lib/Mcp/Core/McpSettings.php',
+        'OCA\\ContractManager\\Mcp\\Core\\OidcTokenValidator' => __DIR__ . '/../..' . '/lib/Mcp/Core/OidcTokenValidator.php',
+        'OCA\\ContractManager\\Mcp\\Core\\ProtectedResourceMetadata' => __DIR__ . '/../..' . '/lib/Mcp/Core/ProtectedResourceMetadata.php',
+        'OCA\\ContractManager\\Mcp\\Core\\RequestBody' => __DIR__ . '/../..' . '/lib/Mcp/Core/RequestBody.php',
+        'OCA\\ContractManager\\Mcp\\Core\\ResolvedKey' => __DIR__ . '/../..' . '/lib/Mcp/Core/ResolvedKey.php',
+        'OCA\\ContractManager\\Mcp\\Core\\SchemaValidator' => __DIR__ . '/../..' . '/lib/Mcp/Core/SchemaValidator.php',
+        'OCA\\ContractManager\\Mcp\\Core\\TokenValidator' => __DIR__ . '/../..' . '/lib/Mcp/Core/TokenValidator.php',
+        'OCA\\ContractManager\\Mcp\\Core\\Tool' => __DIR__ . '/../..' . '/lib/Mcp/Core/Tool.php',
+        'OCA\\ContractManager\\Mcp\\Core\\ToolProvider' => __DIR__ . '/../..' . '/lib/Mcp/Core/ToolProvider.php',
+        'OCA\\ContractManager\\Mcp\\Core\\ToolRegistry' => __DIR__ . '/../..' . '/lib/Mcp/Core/ToolRegistry.php',
+        'OCA\\ContractManager\\Mcp\\Core\\ToolResult' => __DIR__ . '/../..' . '/lib/Mcp/Core/ToolResult.php',
+        'OCA\\ContractManager\\Mcp\\McpStatus' => __DIR__ . '/../..' . '/lib/Mcp/McpStatus.php',
+        'OCA\\ContractManager\\Mcp\\Tools\\CreateContract' => __DIR__ . '/../..' . '/lib/Mcp/Tools/CreateContract.php',
+        'OCA\\ContractManager\\Mcp\\Tools\\GetContract' => __DIR__ . '/../..' . '/lib/Mcp/Tools/GetContract.php',
+        'OCA\\ContractManager\\Mcp\\Tools\\ListCategories' => __DIR__ . '/../..' . '/lib/Mcp/Tools/ListCategories.php',
+        'OCA\\ContractManager\\Mcp\\Tools\\ListContracts' => __DIR__ . '/../..' . '/lib/Mcp/Tools/ListContracts.php',
+        'OCA\\ContractManager\\Mcp\\Tools\\SetCancellation' => __DIR__ . '/../..' . '/lib/Mcp/Tools/SetCancellation.php',
+        'OCA\\ContractManager\\Mcp\\Tools\\UpcomingDeadlines' => __DIR__ . '/../..' . '/lib/Mcp/Tools/UpcomingDeadlines.php',
+        'OCA\\ContractManager\\Mcp\\Tools\\UpdateContract' => __DIR__ . '/../..' . '/lib/Mcp/Tools/UpdateContract.php',
+        'OCA\\ContractManager\\Mcp\\VertragsWerkMcp' => __DIR__ . '/../..' . '/lib/Mcp/VertragsWerkMcp.php',
+        'OCA\\ContractManager\\Mcp\\VertragsWerkTools' => __DIR__ . '/../..' . '/lib/Mcp/VertragsWerkTools.php',
+        'OCA\\ContractManager\\Migration\\CleanupExtraFiles' => __DIR__ . '/../..' . '/lib/Migration/CleanupExtraFiles.php',
+        'OCA\\ContractManager\\Migration\\Version010000Date20260116120000' => __DIR__ . '/../..' . '/lib/Migration/Version010000Date20260116120000.php',
+        'OCA\\ContractManager\\Migration\\Version010002Date20260118140000' => __DIR__ . '/../..' . '/lib/Migration/Version010002Date20260118140000.php',
+        'OCA\\ContractManager\\Migration\\Version010003Date20260118160000' => __DIR__ . '/../..' . '/lib/Migration/Version010003Date20260118160000.php',
+        'OCA\\ContractManager\\Migration\\Version010004Date20260121000000' => __DIR__ . '/../..' . '/lib/Migration/Version010004Date20260121000000.php',
+        'OCA\\ContractManager\\Migration\\Version010005Date20260308000000' => __DIR__ . '/../..' . '/lib/Migration/Version010005Date20260308000000.php',
+        'OCA\\ContractManager\\Migration\\Version010006Date20260329000000' => __DIR__ . '/../..' . '/lib/Migration/Version010006Date20260329000000.php',
+        'OCA\\ContractManager\\Migration\\Version010007Date20260329010000' => __DIR__ . '/../..' . '/lib/Migration/Version010007Date20260329010000.php',
+        'OCA\\ContractManager\\Migration\\Version010008Date20260402000000' => __DIR__ . '/../..' . '/lib/Migration/Version010008Date20260402000000.php',
+        'OCA\\ContractManager\\Migration\\Version010009Date20260513000000' => __DIR__ . '/../..' . '/lib/Migration/Version010009Date20260513000000.php',
+        'OCA\\ContractManager\\Migration\\Version010010Date20260521000000' => __DIR__ . '/../..' . '/lib/Migration/Version010010Date20260521000000.php',
+        'OCA\\ContractManager\\Migration\\Version010011Date20260611000000' => __DIR__ . '/../..' . '/lib/Migration/Version010011Date20260611000000.php',
+        'OCA\\ContractManager\\Migration\\Version010012Date20260614000000' => __DIR__ . '/../..' . '/lib/Migration/Version010012Date20260614000000.php',
+        'OCA\\ContractManager\\Migration\\Version010013Date20260616000000' => __DIR__ . '/../..' . '/lib/Migration/Version010013Date20260616000000.php',
+        'OCA\\ContractManager\\Migration\\Version010014Date20261002000000' => __DIR__ . '/../..' . '/lib/Migration/Version010014Date20261002000000.php',
+        'OCA\\ContractManager\\Migration\\Version010015Date20261030000000' => __DIR__ . '/../..' . '/lib/Migration/Version010015Date20261030000000.php',
+        'OCA\\ContractManager\\Migration\\Version010016Date20261205000000' => __DIR__ . '/../..' . '/lib/Migration/Version010016Date20261205000000.php',
+        'OCA\\ContractManager\\Migration\\Version010017Date20261206000000' => __DIR__ . '/../..' . '/lib/Migration/Version010017Date20261206000000.php',
+        'OCA\\ContractManager\\Migration\\Version010018Date20261206180000' => __DIR__ . '/../..' . '/lib/Migration/Version010018Date20261206180000.php',
+        'OCA\\ContractManager\\Migration\\WhatsNewBootstrap' => __DIR__ . '/../..' . '/lib/Migration/WhatsNewBootstrap.php',
+        'OCA\\ContractManager\\Notification\\NotificationService' => __DIR__ . '/../..' . '/lib/Notification/NotificationService.php',
+        'OCA\\ContractManager\\Notification\\Notifier' => __DIR__ . '/../..' . '/lib/Notification/Notifier.php',
+        'OCA\\ContractManager\\Search\\ContractSearchProvider' => __DIR__ . '/../..' . '/lib/Search/ContractSearchProvider.php',
+        'OCA\\ContractManager\\Service\\AiExtractionResult' => __DIR__ . '/../..' . '/lib/Service/AiExtractionResult.php',
+        'OCA\\ContractManager\\Service\\AiExtractionService' => __DIR__ . '/../..' . '/lib/Service/AiExtractionService.php',
+        'OCA\\ContractManager\\Service\\AutoBackupService' => __DIR__ . '/../..' . '/lib/Service/AutoBackupService.php',
+        'OCA\\ContractManager\\Service\\CalendarFeedService' => __DIR__ . '/../..' . '/lib/Service/CalendarFeedService.php',
+        'OCA\\ContractManager\\Service\\CategoryService' => __DIR__ . '/../..' . '/lib/Service/CategoryService.php',
+        'OCA\\ContractManager\\Service\\ContactService' => __DIR__ . '/../..' . '/lib/Service/ContactService.php',
+        'OCA\\ContractManager\\Service\\ContractAccessNotLicensedException' => __DIR__ . '/../..' . '/lib/Service/ContractAccessNotLicensedException.php',
+        'OCA\\ContractManager\\Service\\ContractAccessService' => __DIR__ . '/../..' . '/lib/Service/ContractAccessService.php',
+        'OCA\\ContractManager\\Service\\ContractExportService' => __DIR__ . '/../..' . '/lib/Service/ContractExportService.php',
+        'OCA\\ContractManager\\Service\\ContractFigures' => __DIR__ . '/../..' . '/lib/Service/ContractFigures.php',
+        'OCA\\ContractManager\\Service\\ContractImportService' => __DIR__ . '/../..' . '/lib/Service/ContractImportService.php',
+        'OCA\\ContractManager\\Service\\ContractService' => __DIR__ . '/../..' . '/lib/Service/ContractService.php',
+        'OCA\\ContractManager\\Service\\EmailService' => __DIR__ . '/../..' . '/lib/Service/EmailService.php',
+        'OCA\\ContractManager\\Service\\EntitlementKeys' => __DIR__ . '/../..' . '/lib/Service/EntitlementKeys.php',
+        'OCA\\ContractManager\\Service\\EntitlementService' => __DIR__ . '/../..' . '/lib/Service/EntitlementService.php',
+        'OCA\\ContractManager\\Service\\EntitlementToken' => __DIR__ . '/../..' . '/lib/Service/EntitlementToken.php',
+        'OCA\\ContractManager\\Service\\EntitlementTokenVerifier' => __DIR__ . '/../..' . '/lib/Service/EntitlementTokenVerifier.php',
+        'OCA\\ContractManager\\Service\\ForbiddenException' => __DIR__ . '/../..' . '/lib/Service/ForbiddenException.php',
+        'OCA\\ContractManager\\Service\\GroupResponsibleNotLicensedException' => __DIR__ . '/../..' . '/lib/Service/GroupResponsibleNotLicensedException.php',
+        'OCA\\ContractManager\\Service\\NotFoundException' => __DIR__ . '/../..' . '/lib/Service/NotFoundException.php',
+        'OCA\\ContractManager\\Service\\PdfTextService' => __DIR__ . '/../..' . '/lib/Service/PdfTextService.php',
+        'OCA\\ContractManager\\Service\\PermissionService' => __DIR__ . '/../..' . '/lib/Service/PermissionService.php',
+        'OCA\\ContractManager\\Service\\ReminderService' => __DIR__ . '/../..' . '/lib/Service/ReminderService.php',
+        'OCA\\ContractManager\\Service\\ReportCsvWriter' => __DIR__ . '/../..' . '/lib/Service/ReportCsvWriter.php',
+        'OCA\\ContractManager\\Service\\ReportFormatter' => __DIR__ . '/../..' . '/lib/Service/ReportFormatter.php',
+        'OCA\\ContractManager\\Service\\ReportPdfWriter' => __DIR__ . '/../..' . '/lib/Service/ReportPdfWriter.php',
+        'OCA\\ContractManager\\Service\\ReportService' => __DIR__ . '/../..' . '/lib/Service/ReportService.php',
+        'OCA\\ContractManager\\Service\\ResponsibilityService' => __DIR__ . '/../..' . '/lib/Service/ResponsibilityService.php',
+        'OCA\\ContractManager\\Service\\SettingsService' => __DIR__ . '/../..' . '/lib/Service/SettingsService.php',
+        'OCA\\ContractManager\\Service\\TalkService' => __DIR__ . '/../..' . '/lib/Service/TalkService.php',
+        'OCA\\ContractManager\\Service\\TrialNoticeService' => __DIR__ . '/../..' . '/lib/Service/TrialNoticeService.php',
+        'OCA\\ContractManager\\Service\\ValidationException' => __DIR__ . '/../..' . '/lib/Service/ValidationException.php',
+        'OCA\\ContractManager\\Service\\WerkPlusClient' => __DIR__ . '/../..' . '/lib/Service/WerkPlusClient.php',
+        'OCA\\ContractManager\\Service\\WerkPlusEndNoticeService' => __DIR__ . '/../..' . '/lib/Service/WerkPlusEndNoticeService.php',
+        'OCA\\ContractManager\\Service\\WerkPlusLinks' => __DIR__ . '/../..' . '/lib/Service/WerkPlusLinks.php',
+        'OCA\\ContractManager\\Service\\WerkwolkeStore' => __DIR__ . '/../..' . '/lib/Service/WerkwolkeStore.php',
+        'OCA\\ContractManager\\Service\\WhatsNewService' => __DIR__ . '/../..' . '/lib/Service/WhatsNewService.php',
+        'OCA\\ContractManager\\SetupCheck\\McpSetupCheck' => __DIR__ . '/../..' . '/lib/SetupCheck/McpSetupCheck.php',
+        'OCA\\ContractManager\\UserMigration\\ContractMigrator' => __DIR__ . '/../..' . '/lib/UserMigration/ContractMigrator.php',
     );
 
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit247b349b72e12d08e4234eee0e3a841b::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit247b349b72e12d08e4234eee0e3a841b::$prefixDirsPsr4;
-            $loader->prefixesPsr0 = ComposerStaticInit247b349b72e12d08e4234eee0e3a841b::$prefixesPsr0;
-            $loader->classMap = ComposerStaticInit247b349b72e12d08e4234eee0e3a841b::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitContractManager::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitContractManager::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitContractManager::$classMap;
 
         }, null, ClassLoader::class);
     }

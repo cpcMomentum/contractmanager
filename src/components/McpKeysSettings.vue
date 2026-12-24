@@ -3,91 +3,94 @@
 	SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <template>
-	<div class="mcp-keys">
-		<p class="mcp-keys__hint">
+	<div v-if="visible" class="mcp-keys">
+		<p v-if="!restricted" class="mcp-keys__hint">
 			{{ t('contractmanager', 'Ein KI-Werkzeug wie Claude Code oder Cursor arbeitet mit deinem Schlüssel in deinem Namen. Es sieht und darf genau das, was du in VertragsWerk siehst und darfst. Löschen, Archivieren und Einstellungen bleiben der Oberfläche vorbehalten.') }}
 		</p>
 
 		<NcNoteCard v-if="loadError" type="error" :text="loadError" />
 
 		<template v-if="list">
-			<NcNoteCard v-if="!list.licensed" type="info">
-				<p>{{ t('contractmanager', 'Der KI-Zugriff über MCP ist Teil von WerkPlus. Ohne WerkPlus-Lizenz weist VertragsWerk jede Anfrage von KI-Werkzeugen ab.') }}</p>
-				<WerkPlusUnlockLink />
-			</NcNoteCard>
-			<NcNoteCard v-else-if="!list.enabled" type="info" :text="t('contractmanager', 'Der KI-Zugriff ist noch nicht eingeschaltet. Bitte deine Administration, ihn in der Verwaltung freizugeben.')" />
+			<template v-if="!restricted">
+				<NcNoteCard v-if="!list.licensed" type="info">
+					<p>{{ t('contractmanager', 'Der KI-Zugriff über MCP ist Teil von WerkPlus. Ohne WerkPlus-Lizenz weist VertragsWerk jede Anfrage von KI-Werkzeugen ab.') }}</p>
+					<WerkPlusUnlockLink />
+				</NcNoteCard>
+				<NcNoteCard v-else-if="!list.enabled" type="info" :text="t('contractmanager', 'Der KI-Zugriff ist noch nicht eingeschaltet. Bitte deine Administration, ihn in der Verwaltung freizugeben.')" />
 
-			<div class="mcp-keys__block">
-				<label class="mcp-keys__label" for="mcp-keys-url">{{ t('contractmanager', 'Server-Adresse') }}</label>
-				<div class="mcp-keys__row">
-					<NcTextField id="mcp-keys-url"
-						:model-value="list.url"
-						:label-outside="true"
-						:label="t('contractmanager', 'Server-Adresse')"
-						readonly />
-					<NcButton :disabled="list.url === ''" @click="copyText(list.url)">
-						{{ t('contractmanager', 'Kopieren') }}
-					</NcButton>
-				</div>
-			</div>
-
-			<h4 class="mcp-keys__subheading">
-				{{ t('contractmanager', 'Neuen Schlüssel erzeugen') }}
-			</h4>
-
-			<NcNoteCard v-if="token !== ''" type="success">
-				<p>{{ t('contractmanager', 'Kopiere den Schlüssel jetzt. Er wird nur dieses eine Mal angezeigt.') }}</p>
-				<div class="mcp-keys__row">
-					<NcTextField :model-value="token"
-						:label-outside="true"
-						:label="t('contractmanager', 'Neuer Schlüssel')"
-						readonly />
-					<NcButton @click="copyText(token)">
-						{{ t('contractmanager', 'Kopieren') }}
-					</NcButton>
-					<NcButton @click="token = ''">
-						{{ t('contractmanager', 'Schließen') }}
-					</NcButton>
-				</div>
-				<p>{{ t('contractmanager', 'Fertige Befehle mit diesem Schlüssel:') }}</p>
-				<div v-for="tool in tools" :key="tool.name" class="mcp-keys__command">
-					<h5 class="mcp-keys__tool">
-						{{ tool.name }}
-					</h5>
-					<div class="mcp-keys__row mcp-keys__row--top">
-						<pre class="mcp-keys__code">{{ tool.text }}</pre>
-						<NcButton class="mcp-keys__copy"
-							:aria-label="t('contractmanager', 'Befehl für {tool} kopieren', { tool: tool.name })"
-							@click="copyText(tool.text)">
+				<div class="mcp-keys__block">
+					<label class="mcp-keys__label" for="mcp-keys-url">{{ t('contractmanager', 'Server-Adresse') }}</label>
+					<div class="mcp-keys__row">
+						<NcTextField id="mcp-keys-url"
+							:model-value="list.url"
+							:label-outside="true"
+							:label="t('contractmanager', 'Server-Adresse')"
+							readonly />
+						<NcButton :disabled="list.url === ''" @click="copyText(list.url)">
 							{{ t('contractmanager', 'Kopieren') }}
 						</NcButton>
 					</div>
 				</div>
-			</NcNoteCard>
 
-			<NcNoteCard v-if="createError" type="error" :text="createError" />
+				<h4 class="mcp-keys__subheading">
+					{{ t('contractmanager', 'Neuen Schlüssel erzeugen') }}
+				</h4>
 
-			<div class="mcp-keys__block">
-				<label class="mcp-keys__label" for="mcp-keys-name">{{ t('contractmanager', 'Name des Schlüssels') }}</label>
-				<NcTextField id="mcp-keys-name"
-					v-model="name"
-					class="mcp-keys__name"
-					:label-outside="true"
-					:label="t('contractmanager', 'Name des Schlüssels')"
-					:placeholder="t('contractmanager', 'z. B. Claude Code auf dem Laptop')"
-					:maxlength="64"
-					:disabled="busy"
-					@keydown.enter="create" />
-			</div>
-			<NcCheckboxRadioSwitch v-model="readOnly" type="switch" :disabled="busy">
-				{{ t('contractmanager', 'Nur lesen') }}
-			</NcCheckboxRadioSwitch>
-			<p class="mcp-keys__hint">
-				{{ t('contractmanager', 'Das Werkzeug kann dann nichts ändern.') }}
-			</p>
-			<NcButton variant="primary" :disabled="busy || name.trim() === ''" @click="create">
-				{{ t('contractmanager', 'Schlüssel erzeugen') }}
-			</NcButton>
+				<NcNoteCard v-if="token !== ''" type="success">
+					<p>{{ t('contractmanager', 'Kopiere den Schlüssel jetzt. Er wird nur dieses eine Mal angezeigt.') }}</p>
+					<div class="mcp-keys__row">
+						<NcTextField :model-value="token"
+							:label-outside="true"
+							:label="t('contractmanager', 'Neuer Schlüssel')"
+							readonly />
+						<NcButton @click="copyText(token)">
+							{{ t('contractmanager', 'Kopieren') }}
+						</NcButton>
+						<NcButton @click="token = ''">
+							{{ t('contractmanager', 'Schließen') }}
+						</NcButton>
+					</div>
+					<p>{{ t('contractmanager', 'Fertige Befehle mit diesem Schlüssel:') }}</p>
+					<div v-for="tool in tools" :key="tool.name" class="mcp-keys__command">
+						<h5 class="mcp-keys__tool">
+							{{ tool.name }}
+						</h5>
+						<div class="mcp-keys__row mcp-keys__row--top">
+							<pre class="mcp-keys__code">{{ tool.text }}</pre>
+							<NcButton class="mcp-keys__copy"
+								:aria-label="t('contractmanager', 'Befehl für {tool} kopieren', { tool: tool.name })"
+								@click="copyText(tool.text)">
+								{{ t('contractmanager', 'Kopieren') }}
+							</NcButton>
+						</div>
+					</div>
+				</NcNoteCard>
+
+				<NcNoteCard v-if="createError" type="error" :text="createError" />
+
+				<div class="mcp-keys__block">
+					<label class="mcp-keys__label" for="mcp-keys-name">{{ t('contractmanager', 'Name des Schlüssels') }}</label>
+					<NcTextField id="mcp-keys-name"
+						v-model="name"
+						class="mcp-keys__name"
+						:label-outside="true"
+						:label="t('contractmanager', 'Name des Schlüssels')"
+						:placeholder="t('contractmanager', 'z. B. Claude Code auf dem Laptop')"
+						:maxlength="64"
+						:disabled="busy"
+						@keydown.enter="create" />
+				</div>
+				<NcCheckboxRadioSwitch v-model="readOnly" type="switch" :disabled="busy">
+					{{ t('contractmanager', 'Nur lesen') }}
+				</NcCheckboxRadioSwitch>
+				<p class="mcp-keys__hint">
+					{{ t('contractmanager', 'Das Werkzeug kann dann nichts ändern.') }}
+				</p>
+				<NcButton variant="primary" :disabled="busy || name.trim() === ''" @click="create">
+					{{ t('contractmanager', 'Schlüssel erzeugen') }}
+				</NcButton>
+			</template>
+			<NcNoteCard v-else type="info" :text="t('contractmanager', 'Du hast keinen Zugriff mehr auf VertragsWerk. Deine Schlüssel funktionieren deshalb nicht, würden aber wieder gelten, sobald du den Zugriff zurückbekommst. Hier kannst du sie widerrufen.')" />
 
 			<h4 class="mcp-keys__subheading">
 				{{ t('contractmanager', 'Deine Schlüssel') }}
@@ -137,12 +140,12 @@
 					</tbody>
 				</table>
 			</div>
-			<p class="mcp-keys__hint">
+			<p v-if="!restricted" class="mcp-keys__hint">
 				{{ n('contractmanager', 'Höchstens %n gültiger Schlüssel.', 'Höchstens %n gültige Schlüssel.', list.maxKeys) }}
 				{{ n('contractmanager', 'Ein Schlüssel gilt %n Tag.', 'Ein Schlüssel gilt %n Tage.', list.keyDays) }}
 			</p>
 
-			<div class="mcp-keys__setup">
+			<div v-if="!restricted" class="mcp-keys__setup">
 				<h4 class="mcp-keys__subheading">
 					{{ t('contractmanager', 'Werkzeug einrichten') }}
 				</h4>
@@ -198,6 +201,11 @@ import { copyText } from '../utils/clipboard'
 import { formatUnixDate } from '../utils/dateUtils.js'
 import WerkPlusUnlockLink from './WerkPlusUnlockLink.vue'
 
+const props = defineProps<{
+	/** Auf der Seite ohne Zugriff: kein Fehlerkasten, nichts vor dem Laden. */
+	quiet?: boolean
+}>()
+
 const list = ref<McpKeyList | null>(null)
 const busy = ref(false)
 const loadError = ref('')
@@ -207,6 +215,15 @@ const readOnly = ref(false)
 // Der Klartext lebt nur hier, bis er geschlossen wird.
 const token = ref('')
 const revoking = ref<McpKey | null>(null)
+
+const restricted = computed(() => list.value !== null && !list.value.allowed)
+const visible = computed(() => {
+	if (props.quiet && (list.value === null || loadError.value !== '')) {
+		return false
+	}
+
+	return !(restricted.value && list.value?.keys.length === 0)
+})
 
 const placeholderText = computed(() => t('contractmanager', 'DEIN_SCHLÜSSEL'))
 

@@ -355,6 +355,7 @@ OC.L10N.register(
     "Mehr zu WerkPlus" : "More about WerkPlus",
     "Alles klar" : "Got it",
     "Was ist neu in VertragsWerk" : "What's new in VertragsWerk",
+    "Quellcode (AGPL)" : "Source code (AGPL)",
     "Neuerungen" : "What's new",
     "Noch keine Neuerungen." : "No news yet.",
     "Gelöscht von" : "Deleted by",
@@ -593,8 +594,6 @@ OC.L10N.register(
     "Seit" : "Since",
     "Gesperrt" : "Blocked",
     "Aktiv" : "Active",
-    "Entsperren" : "Unblock",
-    "Sperren" : "Block",
     "Alle Zugänge auf einmal sperrst du, indem du den MCP-Endpunkt ausschaltest." : "You block all accesses at once by switching off the MCP endpoint.",
     "Bitte eine ganze Zahl eingeben." : "Please enter a whole number.",
     "Schlüssel (gelöscht)" : "Key (deleted)",
@@ -652,6 +651,10 @@ OC.L10N.register(
     "Anmeldung über claude.ai (optional)" : "Sign-in via claude.ai (optional)",
     "claude.ai meldet sich ohne Schlüssel über das Nextcloud-Konto an. Dafür braucht es die App „OpenID Connect Provider“ (oidc) und einen Client, den die Administration einmalig per occ zulässt." : "claude.ai signs in with the Nextcloud account instead of a key. This needs the \"OpenID Connect Provider\" app (oidc) and a client that the administration allows once via occ.",
     "_%n zugelassener Client._::_%n zugelassene Clients._" : ["%n allowed client.","%n allowed clients."],
-    "Befehl für {tool} kopieren" : "Copy command for {tool}"
+    "Befehl für {tool} kopieren" : "Copy command for {tool}",
+    "Du hast keinen Zugriff mehr auf VertragsWerk. Deine Schlüssel funktionieren deshalb nicht, würden aber wieder gelten, sobald du den Zugriff zurückbekommst. Hier kannst du sie widerrufen." : "You no longer have access to VertragsWerk. Your keys do not work for that reason, but they would apply again as soon as you get your access back. You can revoke them here.",
+    "Person entsperren" : "Unblock person",
+    "Person sperren" : "Block person",
+    "Eine Sperre gilt für die ganze Person: für alle ihre Schlüssel und verbundenen Werkzeuge, auch für später angelegte." : "A block applies to the whole person: to all their keys and connected tools, including ones created later."
 },
 "nplurals=2; plural=(n != 1);");

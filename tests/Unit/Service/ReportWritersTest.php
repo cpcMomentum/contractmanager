@@ -10,7 +10,7 @@ use OCA\ContractManager\Service\ReportFormatter;
 use OCA\ContractManager\Service\ReportPdfWriter;
 use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
-use Smalot\PdfParser\Parser;
+use OCA\ContractManager\Vendor\Smalot\PdfParser\Parser;
 
 class ReportWritersTest extends TestCase {
 
@@ -153,5 +153,46 @@ class ReportWritersTest extends TestCase {
 		$this->assertStringContainsString('Keine Einträge.', (new Parser())->parseContent($costs)->getText());
 		$this->assertStringContainsString('18.11.2026 bis 18.02.2027', (new Parser())->parseContent($deadlines)->getText());
 		$this->assertStringContainsString('Stand: 18.11.2026', (new Parser())->parseContent($deadlines)->getText());
+	}
+
+	public function testEmptyCellsKeepTheirBottomLine(): void {
+		$rows = [];
+		for ($i = 1; $i <= 5; $i++) {
+			$rows[] = ['deadline' => new DateTime('2026-12-01'), 'renews' => null, 'renewalPeriod' => null,
+				'name' => 'Vertrag ' . $i, 'vendor' => 'Partner', 'cost' => null, 'currency' => 'EUR', 'amountType' => 'netto', 'costInterval' => 'monthly'];
+		}
+		$pdf = (new ReportPdfWriter($this->formatter()))->deadlines(['today' => new DateTime('2026-11-18'), 'until' => new DateTime('2027-02-18'), 'months' => 3, 'rows' => $rows]);
+
+		$this->assertCount(6, $this->bottomLines($pdf, 10 + 30, 34));
+		$this->assertCount(6, $this->bottomLines($pdf, 10 + 30 + 34 + 30 + 70 + 63, 50));
+	}
+
+	public function testFooterShowsLocalizedPageNumbers(): void {
+		$pages = (new Parser())->parseContent((new ReportPdfWriter($this->formatter()))->contracts(self::sheet(60)))->getPages();
+		$this->assertGreaterThan(1, count($pages));
+		foreach ($pages as $i => $page) {
+			$this->assertStringContainsString('Seite ' . ($i + 1) . ' von ' . count($pages), $page->getText());
+		}
+	}
+
+	/** @return list<float> y positions of horizontal lines spanning exactly one column */
+	private function bottomLines(string $pdf, float $xMm, float $widthMm): array {
+		$left = round($xMm * 72 / 25.4, 1);
+		$right = round(($xMm + $widthMm) * 72 / 25.4, 1);
+		$n = '(-?[\d.]+)';
+		preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $pdf, $streams);
+		$found = [];
+		foreach ($streams[1] as $stream) {
+			$content = @gzuncompress($stream) ?: $stream;
+			preg_match_all("/$n $n m\\s+$n $n l\\b/", $content, $lines, PREG_SET_ORDER);
+			foreach ($lines as $line) {
+				$from = min((float)$line[1], (float)$line[3]);
+				$to = max((float)$line[1], (float)$line[3]);
+				if (abs((float)$line[2] - (float)$line[4]) < 0.01 && abs($from - $left) <= 0.2 && abs($to - $right) <= 0.2) {
+					$found[] = (float)$line[2];
+				}
+			}
+		}
+		return $found;
 	}
 }

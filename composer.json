@@ -10,14 +10,18 @@
     ],
     "require": {
         "php": "^8.2",
-        "smalot/pdfparser": "^2.10",
-        "tecnickcom/tcpdf": "^6.6"
+        "ext-mbstring": "*",
+        "smalot/pdfparser": "2.15.0",
+        "tecnickcom/tcpdf": "7.0.31"
     },
     "require-dev": {
         "phpunit/phpunit": "^10.5",
         "nextcloud/ocp": "^32.0 || ^33.0 || ^34.0",
         "symfony/console": "^6.0 || ^7.0",
         "symfony/http-foundation": "^6.4 || ^7.0"
+    },
+    "replace": {
+        "symfony/polyfill-mbstring": "*"
     },
     "autoload": {
         "psr-4": {
@@ -32,20 +36,43 @@
     "scripts": {
         "test": "phpunit",
         "test:unit": "phpunit --testsuite Unit",
-        "strip-tcpdf-fonts": [
-            "find vendor/tecnickcom/tcpdf/fonts -mindepth 1 -maxdepth 1 ! -name 'freesans.*' ! -name 'freesansb.*' ! -name 'helvetica*.php' ! -name 'freefont-20120503' -exec rm -rf {} +",
-            "find vendor/tecnickcom/tcpdf/fonts/freefont-20120503 -type f ! -name AUTHORS ! -name COPYING ! -name README -delete"
-        ],
-        "post-install-cmd": [
-            "@strip-tcpdf-fonts"
-        ],
-        "post-update-cmd": [
-            "@strip-tcpdf-fonts"
-        ]
+        "fonts:build": "sh bin/build-fonts.sh"
     },
     "config": {
         "platform": {
             "php": "8.2"
+        },
+        "autoloader-suffix": "ContractManager"
+    },
+    "extra": {
+        "strauss": {
+            "target_directory": "vendor/prefixed",
+            "namespace_prefix": "OCA\\ContractManager\\Vendor\\",
+            "classmap_prefix": "OCA_ContractManager_Vendor_",
+            "constant_prefix": "CONTRACTMANAGER_VENDOR_",
+            "delete_vendor_packages": true,
+            "override_autoload": {
+                "tecnickcom/tcpdf": {
+                    "classmap": [
+                        "config",
+                        "tcpdf.php",
+                        "tcpdf_autoconfig.php"
+                    ]
+                }
+            },
+            "exclude_from_copy": {
+                "file_patterns": [
+                    "#(^|/)\\.github/#",
+                    "#^tecnickcom/tcpdf/(examples|test|scripts)/#",
+                    "#^tecnickcom/tcpdf/(CHANGELOG\\.TXT|CONTRIBUTING\\.md|MAPPING\\.md|Makefile|mago\\..*|phpunit\\.xml\\.dist)$#",
+                    "#^tecnickcom/tc-lib-pdf/doc/#",
+                    "#^tecnickcom/tc-lib-pdf-font/(util|Makefile)#",
+                    "#/(context7\\.json|codecov\\.yml|CHANGELOG\\.md)$#"
+                ]
+            }
+        },
+        "nc-vendor-build": {
+            "post-build": "bin/prefix-fixups.php"
         }
     }
 }

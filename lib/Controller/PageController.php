@@ -8,6 +8,7 @@ use OCA\ContractManager\AppInfo\Application;
 use OCA\ContractManager\Service\SettingsService;
 use OCA\ContractManager\Service\WerkPlusLinks;
 use OCA\Viewer\Event\LoadViewer;
+use OCP\App\IAppManager;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
@@ -27,6 +28,7 @@ class PageController extends Controller {
 		private IInitialState $initialState,
 		private SettingsService $settingsService,
 		private IEventDispatcher $eventDispatcher,
+		private IAppManager $appManager,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -34,8 +36,7 @@ class PageController extends Controller {
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	public function index(): TemplateResponse {
-		Util::addScript(Application::APP_ID, 'contractmanager-main');
-		Util::addStyle(Application::APP_ID, 'contractmanager-main');
+		$this->loadAssets();
 
 		if (class_exists(LoadViewer::class)) {
 			$this->eventDispatcher->dispatchTyped(new LoadViewer());
@@ -44,7 +45,7 @@ class PageController extends Controller {
 		// Admin-Status über Initial State API bereitstellen
 		$isAdmin = $this->userId !== null && $this->groupManager->isAdmin($this->userId);
 		$this->initialState->provideInitialState('isAdmin', $isAdmin);
-		$this->initialState->provideInitialState('werkplusLinks', WerkPlusLinks::all());
+		$this->initialState->provideInitialState('werkplusLinks', WerkPlusLinks::forPage($this->appManager->getAppVersion(Application::APP_ID)));
 
 		// Benutzer-Präferenzen über Initial State API bereitstellen
 		if ($this->userId !== null) {
@@ -61,5 +62,10 @@ class PageController extends Controller {
 			Application::APP_ID,
 			'main'
 		);
+	}
+
+	protected function loadAssets(): void {
+		Util::addScript(Application::APP_ID, 'contractmanager-main');
+		Util::addStyle(Application::APP_ID, 'contractmanager-main');
 	}
 }
