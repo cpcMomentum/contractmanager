@@ -31,6 +31,8 @@ export interface McpKeyList {
 	keyDays: number
 	maxKeys: number
 	keys: McpKey[]
+	/** Ob die Person Schluessel anlegen darf; ohne Recht bleibt nur das Widerrufen. */
+	allowed: boolean
 }
 
 export interface CreatedMcpKey {

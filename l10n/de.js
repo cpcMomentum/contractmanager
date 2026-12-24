@@ -342,6 +342,7 @@ OC.L10N.register(
     "Mehr zu WerkPlus" : "Mehr zu WerkPlus",
     "Alles klar" : "Alles klar",
     "Was ist neu in VertragsWerk" : "Was ist neu in VertragsWerk",
+    "Quellcode (AGPL)" : "Quellcode (AGPL)",
     "Neuerungen" : "Neuerungen",
     "Noch keine Neuerungen." : "Noch keine Neuerungen.",
     "Gelöscht von" : "Gelöscht von",
@@ -593,8 +594,6 @@ OC.L10N.register(
     "Seit" : "Seit",
     "Gesperrt" : "Gesperrt",
     "Aktiv" : "Aktiv",
-    "Entsperren" : "Entsperren",
-    "Sperren" : "Sperren",
     "Alle Zugänge auf einmal sperrst du, indem du den MCP-Endpunkt ausschaltest." : "Alle Zugänge auf einmal sperrst du, indem du den MCP-Endpunkt ausschaltest.",
     "Bitte eine ganze Zahl eingeben." : "Bitte eine ganze Zahl eingeben.",
     "Schlüssel (gelöscht)" : "Schlüssel (gelöscht)",
@@ -660,6 +659,10 @@ OC.L10N.register(
     "Dokument nicht gefunden" : "Dokument nicht gefunden",
     "Ungültiger Wert" : "Ungültiger Wert",
     "In der Nextcloud-Glocke benachrichtigen" : "In der Nextcloud-Glocke benachrichtigen",
-    "Die Erinnerung erscheint in der Benachrichtigungsleiste von Nextcloud und in der mobilen App." : "Die Erinnerung erscheint in der Benachrichtigungsleiste von Nextcloud und in der mobilen App."
+    "Die Erinnerung erscheint in der Benachrichtigungsleiste von Nextcloud und in der mobilen App." : "Die Erinnerung erscheint in der Benachrichtigungsleiste von Nextcloud und in der mobilen App.",
+    "Du hast keinen Zugriff mehr auf VertragsWerk. Deine Schlüssel funktionieren deshalb nicht, würden aber wieder gelten, sobald du den Zugriff zurückbekommst. Hier kannst du sie widerrufen." : "Du hast keinen Zugriff mehr auf VertragsWerk. Deine Schlüssel funktionieren deshalb nicht, würden aber wieder gelten, sobald du den Zugriff zurückbekommst. Hier kannst du sie widerrufen.",
+    "Person entsperren" : "Person entsperren",
+    "Person sperren" : "Person sperren",
+    "Eine Sperre gilt für die ganze Person: für alle ihre Schlüssel und verbundenen Werkzeuge, auch für später angelegte." : "Eine Sperre gilt für die ganze Person: für alle ihre Schlüssel und verbundenen Werkzeuge, auch für später angelegte."
 },
 "nplurals=2; plural=(n != 1);");

@@ -6,7 +6,7 @@ Hier steht nur, was VertragsWerk über das gemeinsame Design-System hinaus regel
 
 ## Navigation
 
-- Fuß: Neuerungen · Einstellungen · Verwaltung.
+- Fuß: Neuerungen · Einstellungen · Verwaltung · Quellcode.
 - **Einstellungen**: persönlich, Gruppe „Persönlich“ mit Benachrichtigungen, Betragsangabe,
   Automatisches Backup und Kalender-Abo.
 - **Verwaltung**: app-weit, nur für Nextcloud-Admins. Gruppen „Zugriff“ (Berechtigungen,

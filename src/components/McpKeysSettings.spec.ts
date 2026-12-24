@@ -36,6 +36,7 @@ const stand = (overrides: Partial<McpKeyList> = {}): McpKeyList => ({
 	keyDays: 90,
 	maxKeys: 5,
 	keys: [key],
+	allowed: true,
 	...overrides,
 })
 
@@ -232,5 +233,77 @@ describe('McpKeysSettings', () => {
 		await flushPromises()
 
 		expect(wrapper.find('.stub-note--error').text()).toBe('Der Stand des KI-Zugriffs konnte nicht geladen werden.')
+	})
+
+	describe('without the right to create keys', () => {
+		const noAccessHint = 'Du hast keinen Zugriff mehr auf VertragsWerk. Deine Schlüssel funktionieren deshalb nicht, würden aber wieder gelten, sobald du den Zugriff zurückbekommst. Hier kannst du sie widerrufen.'
+
+		it('shows the hint and the keys with revoke, nothing else', async () => {
+			const wrapper = await mountLoaded(stand({ allowed: false, licensed: false }))
+
+			expect(wrapper.text()).toContain(noAccessHint)
+			expect(wrapper.find('tbody th').text()).toContain('Laptop')
+			expect(buttons(wrapper, 'Widerrufen')).toHaveLength(1)
+			expect(wrapper.find('#mcp-keys-url').exists()).toBe(false)
+			expect(wrapper.find('#mcp-keys-name').exists()).toBe(false)
+			expect(buttons(wrapper, 'Schlüssel erzeugen')).toHaveLength(0)
+			expect(wrapper.find('.mcp-keys__setup').exists()).toBe(false)
+			expect(wrapper.find('.werkplus-unlock').exists()).toBe(false)
+			expect(wrapper.text()).not.toContain('WerkPlus')
+			expect(wrapper.text()).not.toContain('Höchstens')
+			expect(wrapper.text()).not.toContain('Ein KI-Werkzeug wie Claude Code')
+		})
+
+		it('does not announce a switched-off endpoint', async () => {
+			const wrapper = await mountLoaded(stand({ allowed: false, enabled: false }))
+
+			expect(wrapper.text()).not.toContain('noch nicht eingeschaltet')
+		})
+
+		it('still revokes after confirmation', async () => {
+			service.revoke.mockResolvedValue(undefined)
+			const wrapper = await mountLoaded(stand({ allowed: false }))
+			await buttons(wrapper, 'Widerrufen')[0]!.trigger('click')
+			service.list.mockResolvedValue(stand({ allowed: false, keys: [] }))
+			await wrapper.find('.stub-dialog').findAll('button').filter((b) => b.text() === 'Widerrufen')[0]!.trigger('click')
+			await flushPromises()
+
+			expect(service.revoke).toHaveBeenCalledWith(7)
+			expect(wrapper.text()).not.toContain(noAccessHint)
+		})
+
+		it('shows nothing without keys', async () => {
+			const wrapper = await mountLoaded(stand({ allowed: false, keys: [] }))
+
+			expect(wrapper.text()).toBe('')
+			expect(wrapper.find('table').exists()).toBe(false)
+		})
+	})
+
+	describe('quiet mode', () => {
+		it('shows no error box when loading fails', async () => {
+			service.list.mockRejectedValue(new Error('network'))
+			const wrapper = mount(McpKeysSettings, { props: { quiet: true } })
+			await flushPromises()
+
+			expect(wrapper.find('.stub-note--error').exists()).toBe(false)
+			expect(wrapper.text()).toBe('')
+		})
+
+		it('shows the keys with revoke once the list is loaded', async () => {
+			service.list.mockResolvedValue(stand({ allowed: false }))
+			const wrapper = mount(McpKeysSettings, { props: { quiet: true } })
+			await flushPromises()
+
+			expect(wrapper.find('tbody th').text()).toContain('Laptop')
+			expect(buttons(wrapper, 'Widerrufen')).toHaveLength(1)
+		})
+
+		it('shows nothing before the list is loaded', () => {
+			service.list.mockReturnValue(new Promise(() => {}))
+			const wrapper = mount(McpKeysSettings, { props: { quiet: true } })
+
+			expect(wrapper.text()).toBe('')
+		})
 	})
 })
