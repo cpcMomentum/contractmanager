@@ -7,16 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-24
+
 ### Added
-- **Link zum Quellcode**: Unten in der Navigation führt „Quellcode (AGPL)“ zum Quellcode der installierten Version. (#608)
+- **Link zum Quellcode**: Unten in der Navigation führt „Quellcode (AGPL)“ zum Quellcode der installierten Version (#608)
 
 ### Changed
-- KI-Zugriff über MCP: Die Sperre in der Verwaltung gilt jetzt für die ganze Person, also für alle ihre Schlüssel und verbundenen Werkzeuge, auch für später angelegte. Die Knöpfe heißen „Person sperren“ und „Person entsperren“. Ein Widerruf hebt eine Sperre nicht auf. Für Schlüssel gibt es keine Fehlversuchsbremse mehr, ein gültiger Schlüssel hinter einem gemeinsamen Proxy bleibt dadurch nutzbar. Wer die VertragsWerk-Rolle verliert, kann die eigenen Schlüssel weiter widerrufen, und zwar auf der Seite „Kein Zugriff“. Wartung: nc-app-tooling 1.33.0.
-- Wartung: nc-app-tooling 1.31.0. Das Release liefert `vendor/` aus dem letzten Commit statt aus dem Arbeitsordner aus und prüft die Pakete vorher auf bekannte Sicherheitslücken. Die CI meldet, wenn `vendor/` nicht zu `composer.lock` passt.
-- Wartung: nc-app-tooling 1.30.0 (prüft beim Release, dass `vendor/` nur Runtime-Pakete aus `composer.lock` enthält)
+- **KI-Zugriff für eine ganze Person sperren (WerkPlus)**: Die Sperre in der Verwaltung gilt jetzt für alle Schlüssel und verbundenen Werkzeuge einer Person, auch für später angelegte. Die Knöpfe heißen „Person sperren“ und „Person entsperren“. Ein Widerruf hebt eine Sperre nicht auf.
+- Für KI-Schlüssel gibt es keine Fehlversuchsbremse mehr. Ein gültiger Schlüssel hinter einem gemeinsamen Proxy bleibt dadurch nutzbar, auch wenn von derselben Adresse falsche Schlüssel kommen.
+- Wer die VertragsWerk-Rolle verliert, kann die eigenen KI-Schlüssel weiter widerrufen, auf der Seite „Kein Zugriff auf VertragsWerk“.
+- Wartung: nc-app-tooling 1.33.0. Das Release liefert die PHP-Bibliotheken aus dem geprüften Stand im Git aus und prüft sie vorher auf bekannte Sicherheitslücken.
 
-### Fixed
-- Sicherheitsaktualisierung der mitgelieferten Pakete: axios 1.23.0 und semver 7.8.6 schließen bekannte Lücken in der Oberfläche.
+### Security
+- Die Bibliotheken für PDF-Berichte und für das Auslesen von PDF-Dateien sind aktualisiert (tcpdf 7, pdfparser 2.15) und schließen bekannte Sicherheitslücken. Sie liegen jetzt in einem eigenen Namensraum und kommen anderen Apps mit denselben Bibliotheken nicht mehr in die Quere (#596)
+- axios 1.23.0 und semver 7.8.6 schließen bekannte Lücken in der Oberfläche
 
 ## [1.17.3] - 2026-12-11
 
@@ -657,7 +661,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - German date format (DD.MM.YYYY)
 - Structured cancellation period input
 
-[Unreleased]: https://github.com/cpcMomentum/contractmanager/compare/v1.17.3...HEAD
+[Unreleased]: https://github.com/cpcMomentum/contractmanager/compare/v1.18.0...HEAD
+[1.18.0]: https://github.com/cpcMomentum/contractmanager/compare/v1.17.3...v1.18.0
 [1.17.3]: https://github.com/cpcMomentum/contractmanager/compare/v1.17.2...v1.17.3
 [1.17.2]: https://github.com/cpcMomentum/contractmanager/compare/v1.17.1...v1.17.2
 [1.17.1]: https://github.com/cpcMomentum/contractmanager/compare/v1.17.0...v1.17.1
